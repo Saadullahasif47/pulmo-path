@@ -1,0 +1,88 @@
+# Mobile quality gate (Master Plan Section 15.4, items 1, 3, 8 and 9 for apps/mobile).
+# Actions are pinned to full commit SHAs. .npmrc resolves only versions published before its
+# `before` date and never runs third-party install scripts.
+name: mobile-check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mobile-quality:
+    name: mobile-quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node (version from .nvmrc)
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      # Resolve first, so every check below runs against exactly what the lock should contain.
+      # The last step fails the job if the committed package-lock.json differs.
+      - name: Resolve lockfile
+        run: npm install --package-lock-only --no-audit
+
+      - name: Upload resolved lockfile
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 7
+
+      # Two React copies break hooks at runtime ("Invalid hook call") while simple tests pass.
+      - name: Exactly one copy of React in the lockfile
+        run: |
+          node -e '
+            const pkgs = require("./package-lock.json").packages;
+            const copies = Object.keys(pkgs).filter((k) => /(^|\/)node_modules\/react$/.test(k));
+            if (copies.length !== 1) {
+              console.error("Expected exactly one react, found:", copies);
+              process.exit(1);
+            }
+            console.log("single react:", copies[0], pkgs[copies[0]].version);
+          '
+
+      - name: Install (no install scripts)
+        run: npm ci --no-audit
+
+      - name: Types (tsc --noEmit)
+        run: npm run typecheck --workspace @lungguard/mobile
+
+      - name: Lint (ESLint)
+        run: npm run lint --workspace @lungguard/mobile
+
+      - name: Format (prettier --check)
+        run: npm run format:check --workspace @lungguard/mobile
+
+      - name: Tests (Jest)
+        run: npm test --workspace @lungguard/mobile -- --ci
+
+      - name: Dependency audit (npm audit, high and critical)
+        run: npm audit --audit-level=high
+
+      - name: Committed package-lock.json matches the resolution
+        run: |
+          if ! git ls-files --error-unmatch package-lock.json > /dev/null 2>&1; then
+            echo "::error::package-lock.json is not committed. Download the package-lock artifact and commit it."
+            exit 1
+          fi
+          if ! git diff --exit-code -- package-lock.json; then
+            echo "::error::package-lock.json is out of date. Download the package-lock artifact and commit it."
+            exit 1
+          fi
