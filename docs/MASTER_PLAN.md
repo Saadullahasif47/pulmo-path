@@ -1,0 +1,92 @@
+# LungGuard AI — Master Plan
+
+## Current version
+
+| Field | Value |
+| --- | --- |
+| Current plan | **v2.1.1** (19 Nov 2026) |
+| File | [`MASTER_PLAN_v2.1.1.pdf`](MASTER_PLAN_v2.1.1.pdf) |
+| SHA-256 | `ae5bb2490840c5522d91f8621ab0e4f329e568f57ba730fae1fb78e3e13f70ca` |
+| Track A regulatory status | **PENDING DRAP/MDB** (undetermined until DRAP/MDB replies in writing) |
+
+The PDF is the single source of truth. It never overrides current law, DRAP decisions,
+ethics approvals or store rules; if they conflict, work stops and the conflict is flagged.
+This file only records the current version, the version history and the Section 18
+progress tracker. It does not change any decision in the plan.
+
+## Version history
+
+v1 to v2.0 are kept as history and are no longer current. Their content is recorded in the
+change log on pages 2–5 of the v2.1.1 PDF; separate files for those versions are not in
+this repository.
+
+| Version | Date | Status |
+| --- | --- | --- |
+| v1 | 18 Nov 2026 | Historical (frozen) |
+| v1.1 | 18 Nov 2026 | Historical |
+| v1.2 | 18 Nov 2026 | Historical |
+| v1.3 | 18 Nov 2026 | Historical |
+| v1.3.1 | 18 Nov 2026 | Historical |
+| v2.0 | 19 Nov 2026 | Historical |
+| v2.1 | 19 Nov 2026 | Superseded by v2.1.1 |
+| v2.1.1 | 19 Nov 2026 | **Current** |
+
+## Build progress tracker (Section 18)
+
+Update after every completed step. Status: PENDING, IN PROGRESS, DONE, BLOCKED.
+Link the evidence file for every gate.
+
+| Step | Description | Status | Date | Evidence / notes |
+| --- | --- | --- | --- | --- |
+| 0.1 | v1 to v2.0 kept as history; v2.1 current; Track A marked pending | DONE | 2026-11-19 | This file (version history, Track A status); [`README.md`](../README.md) |
+| 0.2 | Intended Use v1 written | PENDING | | |
+| 0.3 | Pulmonologist contacted with specific brief | PENDING | | |
+| 0.4 | DRAP classification request sent (Track A + Track B question) | PENDING | | |
+| 0.5 | Partner IRB (NBC-registered) contacted; NBC-R route confirmed | PENDING | | |
+| 0.6 | Regulatory dependency register created | PENDING | | |
+| 0.7 | Licence/data requests sent (ACT, GINA, EPA Punjab, Open-Meteo, TBX11K) | PENDING | | |
+| 0.8 | Source and licence register built | PENDING | | |
+| 0.9 | Engine A exposure proxy specified with real units, comparison domain and version | PENDING | | |
+| 0.10 | Schema redesign finalised | PENDING | | |
+| 0.11 | Threat model and privacy data map | PENDING | | |
+| 0.12 | Repo, CI, local infrastructure | PENDING | | |
+| 0.13 | Auth/tenancy isolation tests written first | PENDING | | |
+| 0.14 | OpenAQ/Open-Meteo dev connectors with provenance | PENDING | | |
+| 0.15 | Expo replay dataset from real history | PENDING | | |
+| 0.16 | AAMOS-00 audit notebook | PENDING | | |
+| 0.17 | Clinical rule spec drafted (values pending) | PENDING | | |
+| 0.18 | 30 user + 5 clinic interviews | PENDING | | |
+| 0.19 | Alembic migrations: consent-ownership FKs, CHECKs, RLS policies, revocation procedure, deny tests | PENDING | | |
+| 0.20 | Safety cases S24–S41 stubbed; Urdu review and comprehension test plan | PENDING | | |
+| 0.21 | Research protocol outcome definitions drafted (before any ML) | PENDING | | |
+| 0.22 | Reference Android phone named; pre-commit, lockfiles and Section 15.4 CI quality gate green on an empty skeleton | PENDING | | |
+| 0.23 | Radiologist contacted for zone annotation (Study 4); terms agreed in writing | PENDING | | |
+| 0.24 | Pakistani TB dataset authors emailed about licence and label confirmation | PENDING | | |
+| 0.25 | Paper 1 protocol v1 written and tagged in git before any training | PENDING | | |
+| G1 | ARCHITECTURE GATE | PENDING | | \*\*\* GATE \*\*\* |
+| 1.x | Auth, MFA, sessions, authz + RLS, consent, DSR, retention, AQ ingestion | PENDING | | |
+| S1 | STAGE 1 COMPLETE — isolation tests pass | PENDING | | |
+| 2.x | ML-1 to ML-4: licence/duplicate audit, frozen splits, lung segmentation, TB classifiers + lung-crop ablation, zone head, calibration and abstention, quality gate, photo set, external evaluation, ONNX export | PENDING | | |
+| S2 | STAGE 2 COMPLETE — Paper 1 results regenerate from frozen configs | PENDING | | |
+| G2 | CLINICAL LOGIC GATE — rule table signed | PENDING | | \*\*\* GATE \*\*\* |
+| 3.x | Mobile MVP: Lung Check research view, Engine V profile, personalised planner, rule engine, templates, safety library S1–S51 | PENDING | | |
+| S3 | STAGE 3 COMPLETE | PENDING | | |
+| 4.x | Paper 1 draft (CLAIM 2024), Paper 2 replay evaluation, figures; Engine C optional | PENDING | | |
+| 3.E | Engine E: PLCOm2012noRace + Bach with applicability layer, verified against published examples | PENDING | | |
+| 4.T | Engine T: Study 6 protocol and data dictionary reviewed by the pulmonologist | PENDING | | |
+| F.x | Engine F (stretch, cut rule): LUNA16 false-positive reduction, LUNA25 malignancy, model card | PENDING | | |
+| S4 | STAGE 4 COMPLETE — Paper 1 draft reviewed by the supervisor | PENDING | | |
+| G4 | EXPO GATE | PENDING | | \*\*\* GATE \*\*\* |
+| S5 | FYP / EXPO DEMO | PENDING | | \*\*\* MILESTONE \*\*\* |
+| G5 | ALPHA GATE — security checklist, restore test, tabletop | PENDING | | \*\*\* GATE \*\*\* |
+| S6 | SECURITY/USABILITY ALPHA COMPLETE | PENDING | | |
+| G3 | HUMAN RESEARCH GATE — IRB/NBC approvals | PENDING | | \*\*\* GATE \*\*\* |
+| G6 | CLINICAL VALIDATION GATE — Study 3 threshold met | PENDING | | \*\*\* GATE \*\*\* |
+| 8.x | DRAP outcome, company/NTN, Apple org account, legal, billing, pen test, store declarations | PENDING | | |
+| S9 | CLINIC PILOT COMPLETE (8–10 weeks) | PENDING | | |
+| G7 | COMMERCIAL TRACK A GATE — written GO decision | PENDING | | \*\*\* GATE \*\*\* |
+| S10 | COMMERCIAL LAUNCH (Track A) | PENDING | | \*\*\* MILESTONE \*\*\* |
+| G8 | TB RESEARCH GATE | PENDING | | \*\*\* GATE \*\*\* |
+| S11 | Study 1 feasibility + main study; Study 2 | PENDING | | |
+| G9 | TB CLINICAL GATE — validation + DRAP | PENDING | | \*\*\* GATE \*\*\* |
+| S12 | TB MODULE RELEASED TO CLINICS | PENDING | | \*\*\* MILESTONE \*\*\* |

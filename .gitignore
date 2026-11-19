@@ -1,0 +1,89 @@
+# ---------------------------------------------------------------------------
+# Secrets: never committed (master plan Section 13.2; gitleaks also runs in CI)
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+google-services.json
+GoogleService-Info.plist
+
+# ---------------------------------------------------------------------------
+# Research data, medical images and model artefacts (Sections 3, 4, 5.6)
+# Datasets live in the research store; only DVC pointers and licence
+# manifests are committed under ml/data/.
+# ---------------------------------------------------------------------------
+/ml/data/*
+!/ml/data/README.md
+!/ml/data/*.dvc
+!/ml/data/manifests/
+*.dcm
+*.dicom
+*.nii
+*.nii.gz
+*.mhd
+*.raw
+*.npy
+*.npz
+*.h5
+*.hdf5
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+mlruns/
+mlartifacts/
+.dvc/cache/
+.dvc/tmp/
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.python-version.local
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+*.egg-info/
+build/
+dist/
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------------------
+# JavaScript / React Native / Expo
+# ---------------------------------------------------------------------------
+node_modules/
+.expo/
+.expo-shared/
+web-build/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+/apps/mobile/android/
+/apps/mobile/ios/
+*.apk
+*.aab
+*.ipa
+
+# ---------------------------------------------------------------------------
+# Tooling, OS and editors
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp
+*.log
