@@ -5,6 +5,7 @@ data. Validation errors report the field path and a machine-readable issue type,
 submitted value.
 """
 
+from collections.abc import Mapping
 from typing import Final
 
 from fastapi import FastAPI, Request
@@ -66,7 +67,7 @@ def envelope_response(
     code: str,
     message: str,
     details: list[ErrorDetail] | None = None,
-    headers: dict[str, str] | None = None,
+    headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
     body = ErrorEnvelope(
         code=code,
