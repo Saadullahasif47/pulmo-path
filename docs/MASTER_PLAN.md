@@ -45,7 +45,7 @@ Link the evidence file for every gate.
 | 0.5 | Partner IRB (NBC-registered) contacted; NBC-R route confirmed | IN PROGRESS | 2026-11-19 | Email drafted: [`irb_nbc_request.md`](regulatory/irb_nbc_request.md). DONE when the hospital confirms NBC registration and the NBC-R workflow in writing. |
 | 0.6 | Regulatory dependency register created | DONE | 2026-11-19 | [`dependency_register.md`](regulatory/dependency_register.md) (15 dependencies, D1–D15) |
 | 0.7 | Licence/data requests sent (ACT, GINA, EPA Punjab, Open-Meteo, TBX11K) | IN PROGRESS | 2026-11-19 | Emails drafted: [`licence_data_requests.md`](regulatory/licence_data_requests.md); register rows D6–D10. DONE when all five are sent and logged. |
-| 0.8 | Source and licence register built | PENDING | | |
+| 0.8 | Source and licence register built | DONE | 2026-11-19 | [`source_licence_register.md`](data-governance/source_licence_register.md) (S1–S15, checked against live pages); snapshots in [`docs/sources/2026-11-19/`](sources/2026-11-19/) |
 | 0.9 | Engine A exposure proxy specified with real units, comparison domain and version | PENDING | | |
 | 0.10 | Schema redesign finalised | PENDING | | |
 | 0.11 | Threat model and privacy data map | PENDING | | |

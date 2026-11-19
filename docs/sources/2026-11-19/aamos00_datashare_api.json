@@ -1,0 +1,282 @@
+{
+  "id" : "8478e384-fd1b-4a37-9555-0c6e1218e90b",
+  "uuid" : "8478e384-fd1b-4a37-9555-0c6e1218e90b",
+  "name" : "AAMOS-00 Study: Predicting Asthma Attacks Using Connected Mobile Devices and Machine Learning",
+  "handle" : "10283/4761",
+  "metadata" : {
+    "dc.contributor" : [ {
+      "value" : "Tsang, Kevin C.H.",
+      "language" : "",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.contributor.other" : [ {
+      "value" : "University of Edinburgh",
+      "language" : "en_UK",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    }, {
+      "value" : "Asthma + Lung UK",
+      "language" : "en_UK",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 1
+    }, {
+      "value" : "The Knowledge Foundation KK-stiftelsen",
+      "language" : "",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 2
+    } ],
+    "dc.coverage.spatial" : [ {
+      "value" : "UK",
+      "language" : "en",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    }, {
+      "value" : "UNITED KINGDOM",
+      "language" : "en",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 1
+    } ],
+    "dc.coverage.temporal" : [ {
+      "value" : "start=2021-06-24; end=2022-06-02; scheme=W3C-DTF",
+      "language" : "en",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.creator" : [ {
+      "value" : "Tsang, Kevin CH",
+      "language" : "",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    }, {
+      "value" : "Pinnock, Hilary",
+      "language" : "",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 1
+    }, {
+      "value" : "Wilson, Andrew M",
+      "language" : "",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 2
+    }, {
+      "value" : "Salvi, Dario",
+      "language" : "",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 3
+    }, {
+      "value" : "Shah, Syed Ahmar",
+      "language" : "",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 4
+    } ],
+    "dc.date.accessioned" : [ {
+      "value" : "2022-10-20T13:04:04Z",
+      "language" : "",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.date.available" : [ {
+      "value" : "2022-10-26",
+      "language" : "",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.description.abstract" : [ {
+      "value" : "Monitoring asthma condition is essential to asthma self-management. However, traditional methods of monitoring require high levels of active engagement and patients may regard this level of monitoring as tedious. Passive monitoring with mobile health devices, especially when combined with machine learning, provides an avenue to dramatically reduce management burden. However, data for developing machine learning algorithms are scarce, and gathering new data is expensive. A few asthma mHealth datasets are publicly available, but lack objective and passively collected data which may enhance asthma attack prediction systems.   \r\n\r\nTo fill this gap, we carried out the 2-phase, 7-month AAMOS-00 observational study to collect data about asthma status using three smart monitoring devices (smart peak flow meter, smart inhaler, smartwatch), and daily symptom questionnaires. Combined with localised weather, pollen, and air quality reports, we have collected a rich longitudinal dataset to explore the feasibility of passive monitoring and asthma attack prediction. Conducting phase 2 of device monitoring over 12 months, from June 2021 to June 2022 and during the COVID-19 pandemic, 22 participants across the UK provided 2,054 unique patient-days of data. This valuable anonymised dataset has been made publicly available with the consent of participants.   \r\n\r\nEthics approval was provided by the East of England - Cambridge Central Research Ethics Committee. IRAS project ID: 285505 with governance approval from ACCORD (Academic and Clinical Central Office for Research and Development), project number: AC20145. The study sponsor was ACCORD, the University of Edinburgh.   \r\n\r\nThe anonymised dataset was produced with statistical advice from Aryelly Rodriguez - Statistician, Edinburgh Clinical Trials Unit, University of Edinburgh.   \r\n\r\nProtocol: \"Predicting asthma attacks using connected mobile devices and machine learning; the AAMOS-00 observational study protocol\" - BMJ Open, DOI: 10.1136/bmjopen-2022-064166   \r\n\r\n# Thesis # \r\nTsang, Kevin CH \"Application of data-driven technologies for asthma self-management\"  (2022) [Doctoral Thesis] University of Edinburgh https://era.ed.ac.uk/handle/1842/40547   \r\n\r\nThe dataset also relates to the publication K.C.H. Tsang, H. Pinnock, A.M. Wilson, D. Salvi and S.A. Shah (2023). \"Home monitoring with connected mobile devices for asthma attack prediction with machine learning\", Scientific Data 10 ( https://doi.org/10.1038/s41597-023-02241-9 ).",
+      "language" : "en_UK",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.description.tableofcontents" : [ {
+      "value" : "aamos00_anonym_data_documentation.docx",
+      "language" : "en_UK",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.identifier.citation" : [ {
+      "value" : "Tsang, Kevin CH; Pinnock, Hilary; Wilson, Andrew M; Salvi, Dario; Shah, Syed Ahmar. (2022). AAMOS-00 Study: Predicting Asthma Attacks Using Connected Mobile Devices and Machine Learning, 2021-2022 [dataset]. University of Edinburgh. Edinburgh Medical School. Usher Institute. https://doi.org/10.7488/ds/3775.",
+      "language" : "en",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.identifier.uri" : [ {
+      "value" : "https://hdl.handle.net/10283/4761",
+      "language" : "",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    }, {
+      "value" : "https://doi.org/10.7488/ds/3775",
+      "language" : "",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 1
+    } ],
+    "dc.language.iso" : [ {
+      "value" : "eng",
+      "language" : "en_UK",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.publisher" : [ {
+      "value" : "University of Edinburgh. Edinburgh Medical School. Usher Institute",
+      "language" : "en_UK",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.relation.isreferencedby" : [ {
+      "value" : "https://doi.org/10.1038/s41597-023-02241-9",
+      "language" : "",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.rights" : [ {
+      "value" : "Creative Commons Attribution 4.0 International Public License. Recommended text for attribution: authors who publish using this dataset are asked to acknowledge the research participants as data contributors and the study investigators as follows: “These data were contributed by the participants of the AAMOS-00 study as part of Kevin Tsang’s PhD developed at the Usher Institute at the University of Edinburgh under the supervision of Dr Syed Ahmar Shah, Prof. Hilary Pinnock, and Prof. Andrew Wilson; and in collaboration with Dr Dario Salvi and the Mobistudy team based at Malmö University.”",
+      "language" : "en",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.subject" : [ {
+      "value" : "asthma",
+      "language" : "en_UK",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    }, {
+      "value" : "mobile health",
+      "language" : "en_UK",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 1
+    }, {
+      "value" : "machine learning",
+      "language" : "en_UK",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 2
+    }, {
+      "value" : "longitudinal study",
+      "language" : "en_UK",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 3
+    }, {
+      "value" : "observational study",
+      "language" : "en_UK",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 4
+    }, {
+      "value" : "smartwatch",
+      "language" : "en_UK",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 5
+    }, {
+      "value" : "home monitoring",
+      "language" : "en_UK",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 6
+    }, {
+      "value" : "passive monitoring",
+      "language" : "en_UK",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 7
+    }, {
+      "value" : "active monitoring",
+      "language" : "en_UK",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 8
+    } ],
+    "dc.subject.classification" : [ {
+      "value" : "Subjects allied to Medicine::Medical Technology",
+      "language" : "en_UK",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.title" : [ {
+      "value" : "AAMOS-00 Study: Predicting Asthma Attacks Using Connected Mobile Devices and Machine Learning",
+      "language" : "en_UK",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.title.alternative" : [ {
+      "value" : "Mobile device monitoring to inform prediction of asthma attacks: an observational study (AAMOS-00)",
+      "language" : "en_UK",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.type" : [ {
+      "value" : "dataset",
+      "language" : "en_UK",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ]
+  },
+  "inArchive" : true,
+  "discoverable" : true,
+  "withdrawn" : false,
+  "lastModified" : "2023-06-12T07:57:30.826+00:00",
+  "entityType" : null,
+  "type" : "item",
+  "_links" : {
+    "accessStatus" : {
+      "href" : "https://datashare.ed.ac.uk/server/api/core/items/8478e384-fd1b-4a37-9555-0c6e1218e90b/accessStatus"
+    },
+    "bundles" : {
+      "href" : "https://datashare.ed.ac.uk/server/api/core/items/8478e384-fd1b-4a37-9555-0c6e1218e90b/bundles"
+    },
+    "identifiers" : {
+      "href" : "https://datashare.ed.ac.uk/server/api/core/items/8478e384-fd1b-4a37-9555-0c6e1218e90b/identifiers"
+    },
+    "mappedCollections" : {
+      "href" : "https://datashare.ed.ac.uk/server/api/core/items/8478e384-fd1b-4a37-9555-0c6e1218e90b/mappedCollections"
+    },
+    "owningCollection" : {
+      "href" : "https://datashare.ed.ac.uk/server/api/core/items/8478e384-fd1b-4a37-9555-0c6e1218e90b/owningCollection"
+    },
+    "relationships" : {
+      "href" : "https://datashare.ed.ac.uk/server/api/core/items/8478e384-fd1b-4a37-9555-0c6e1218e90b/relationships"
+    },
+    "version" : {
+      "href" : "https://datashare.ed.ac.uk/server/api/core/items/8478e384-fd1b-4a37-9555-0c6e1218e90b/version"
+    },
+    "templateItemOf" : {
+      "href" : "https://datashare.ed.ac.uk/server/api/core/items/8478e384-fd1b-4a37-9555-0c6e1218e90b/templateItemOf"
+    },
+    "thumbnail" : {
+      "href" : "https://datashare.ed.ac.uk/server/api/core/items/8478e384-fd1b-4a37-9555-0c6e1218e90b/thumbnail"
+    },
+    "self" : {
+      "href" : "https://datashare.ed.ac.uk/server/api/core/items/8478e384-fd1b-4a37-9555-0c6e1218e90b"
+    }
+  }
+}

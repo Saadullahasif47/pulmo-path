@@ -5,5 +5,6 @@
     // Long table rows and prose lines are allowed; wrapping is not enforced.
     "MD013": false
   },
-  "ignores": ["**/node_modules/**"]
+  // docs/sources/ holds third-party snapshots kept byte-for-byte as evidence.
+  "ignores": ["**/node_modules/**", "docs/sources/**"]
 }

@@ -41,7 +41,7 @@ jobs:
           ./gitleaks version
 
       - name: Scan every commit for secrets
-        run: ./gitleaks git --redact --verbose --exit-code 1 .
+        run: ./gitleaks git --config .gitleaks.toml --redact --verbose --exit-code 1 .
 
   markdown-lint:
     name: markdown-lint
