@@ -1,7 +1,8 @@
-"""The single API error envelope ``{code, message, request_id, details?}`` (Master Plan Section 15.4).
+"""The single API error envelope ``{code, message, request_id, details?}``.
 
-Error responses never contain stack traces, SQL, tokens or health data. Validation errors report
-the field path and a machine-readable issue type, never the submitted value.
+Master Plan Section 15.4. Error responses never contain stack traces, SQL, tokens or health
+data. Validation errors report the field path and a machine-readable issue type, never the
+submitted value.
 """
 
 from typing import Final

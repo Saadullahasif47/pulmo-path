@@ -13,7 +13,7 @@ class AppEnv(StrEnum):
 
 
 class Settings(BaseSettings):
-    """Typed settings. Unknown environment variables are ignored; invalid values fail at start-up."""
+    """Typed settings. Unknown variables are ignored; invalid values fail at start-up."""
 
     model_config = SettingsConfigDict(extra="ignore", frozen=True)
 

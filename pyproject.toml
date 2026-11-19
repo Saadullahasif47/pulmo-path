@@ -12,6 +12,8 @@ exclude-newer = "2026-11-05T00:00:00Z"
 [tool.ruff]
 target-version = "py312"
 line-length = 100
+# First-party package roots, so imports of `app` and `tests` sort as our own code.
+src = ["services/api"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
