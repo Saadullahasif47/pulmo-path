@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" prefix="og: https://ogp.me/ns#">
+  <head>
+    <meta charset="utf-8" />
+<meta name="description" content="This dataset was built for the LungLocAI project on detecting and localizing lung nodules in chest CT. It is derived from the public LUNA16 challenge data, which in turn comes from the LIDC-IDRI database. For each selected candidate in the LUNA16 candidates_V2 list, we cut out a 32 x 32 x 32 voxel cube around the candidate and resampled it to 1 mm spacing in all three directions, so every sample has the same physical scale whatever scanner produced the original scan. The dataset covers all 888 LUNA16 scans and holds 54,837 labelled candidates: 1,557 nodules and 53,280 non-nodules." />
+<link rel="canonical" href="https://ieee-dataport.org/documents/lunglocai-3d-isotropic-3d-lung-nodule-candidate-patches-and-engineered-features-derived" />
+<meta name="Generator" content="Drupal 10 (https://www.drupal.org)" />
+<meta name="MobileOptimized" content="width" />
+<meta name="HandheldFriendly" content="true" />
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+<script type="application/ld+json">{
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "Dataset",
+            "creator": {
+                "@type": "Person",
+                "name": "Nowfal N"
+            },
+            "keywords": [
+                "Image Processing",
+                "Cancer Data",
+                "Machine Learning"
+            ],
+            "name": "LungLocAI-3D: Isotropic 3D Lung Nodule Candidate Patches and Engineered Features Derived from LUNA16",
+            "citation": "https://dx.doi.org/",
+            "description": [
+                "This dataset was built for the LungLocAI project on detecting and localizing lung nodules in chest CT. It is derived from the public LUNA16 challenge data",
+                "which in turn comes from the LIDC-IDRI database. For each selected candidate in the LUNA16 candidates_V2 list",
+                "we cut out a 32 x 32 x 32 voxel cube around the candidate and resampled it to 1 mm spacing in all three directions",
+                "so every sample has the same physical scale whatever scanner produced the original scan. The dataset covers all 888 LUNA16 scans and holds 54",
+                "837 labelled candidates: 1",
+                "557 nodules and 53",
+                "280 non-nodules."
+            ],
+            "url": "https://ieee-dataport.org/documents/lunglocai-3d-isotropic-3d-lung-nodule-candidate-patches-and-engineered-features-derived",
+            "license": "https://creativecommons.org/licenses/by/4.0/"
+        }
+    ]
+}</script>
+<meta http-equiv="x-ua-compatible" content="ie=edge" />
+<link rel="icon" href="/themes/custom/dataport_bootstrap/favicon.ico" type="image/vnd.microsoft.icon" />
+
+    <title>LungLocAI-3D: Isotropic 3D Lung Nodule Candidate Patches and Engineered Features Derived from LUNA16 | IEEE DataPort</title>
+    <link rel="stylesheet" media="all" href="/sites/default/files/css/css_bxjNTOxx1mSbQLuDBdjJKL1SO68WxCqNJ82tUitFLEM.css?delta=0&amp;language=en&amp;theme=dataport_bootstrap&amp;include=eJyNj1GOwzAIRC_kxEeysE1TJGMswI1y-11l1VZq-rE_iJl5IMgibq4wUgZVknijhiFfXOkOO5rw11D56m5NMrTF_GjUt2vOaAYbWtrv5F-2dqkYiijGIjykY3dbP6llYezzn1gq0iZ3-8OrzgFtrQRNtlDBYYh6eo1-PvAiyjQXjnfotWGqpFhc9EiuiOFGDzQHjRmMyls-m_XXxzCUjJ8XnCLYYY4cz_hBuFs868pSZ8Mfo_anrQ" />
+<link rel="stylesheet" media="all" href="/sites/default/files/css/css_9fUT3uNOZ75i5vdvn8SxSIUq2MaaZegKs0k7Aqgjve4.css?delta=1&amp;language=en&amp;theme=dataport_bootstrap&amp;include=eJyNj1GOwzAIRC_kxEeysE1TJGMswI1y-11l1VZq-rE_iJl5IMgibq4wUgZVknijhiFfXOkOO5rw11D56m5NMrTF_GjUt2vOaAYbWtrv5F-2dqkYiijGIjykY3dbP6llYezzn1gq0iZ3-8OrzgFtrQRNtlDBYYh6eo1-PvAiyjQXjnfotWGqpFhc9EiuiOFGDzQHjRmMyls-m_XXxzCUjJ8XnCLYYY4cz_hBuFs868pSZ8Mfo_anrQ" />
+<link rel="stylesheet" media="all" href="//use.fontawesome.com/releases/v5.13.0/css/all.css" />
+<link rel="stylesheet" media="all" href="/sites/default/files/css/css_HfW4YXvPu6gOV-SPR1hiFqJQQ_JPCqrrQAanKBmWXsE.css?delta=3&amp;language=en&amp;theme=dataport_bootstrap&amp;include=eJyNj1GOwzAIRC_kxEeysE1TJGMswI1y-11l1VZq-rE_iJl5IMgibq4wUgZVknijhiFfXOkOO5rw11D56m5NMrTF_GjUt2vOaAYbWtrv5F-2dqkYiijGIjykY3dbP6llYezzn1gq0iZ3-8OrzgFtrQRNtlDBYYh6eo1-PvAiyjQXjnfotWGqpFhc9EiuiOFGDzQHjRmMyls-m_XXxzCUjJ8XnCLYYY4cz_hBuFs868pSZ8Mfo_anrQ" />
+<link rel="stylesheet" media="print" href="/sites/default/files/css/css_68St8S24FiDpzbt-VrxGFV66UCFZn1wkHs9nPoQjACE.css?delta=4&amp;language=en&amp;theme=dataport_bootstrap&amp;include=eJyNj1GOwzAIRC_kxEeysE1TJGMswI1y-11l1VZq-rE_iJl5IMgibq4wUgZVknijhiFfXOkOO5rw11D56m5NMrTF_GjUt2vOaAYbWtrv5F-2dqkYiijGIjykY3dbP6llYezzn1gq0iZ3-8OrzgFtrQRNtlDBYYh6eo1-PvAiyjQXjnfotWGqpFhc9EiuiOFGDzQHjRmMyls-m_XXxzCUjJ8XnCLYYY4cz_hBuFs868pSZ8Mfo_anrQ" />
+
+    <script type="application/json" data-drupal-selector="drupal-settings-json">{"path":{"baseUrl":"\/","pathPrefix":"","currentPath":"node\/113340","currentPathIsAdmin":false,"isFront":false,"currentLanguage":"en"},"pluralDelimiter":"\u0003","suppressDeprecationErrors":true,"ajaxPageState":{"libraries":"eJyNkUFywyAMRS_kmEUPxMigEFJAriTi-valTp1MghfdMNJ_HwmJiUhFGWY7AXMkc44Jh6lTqSgsKJQPIedeDYkmSCfRNcUSep5RBAKKXS5RD6oW8jg4YjSO8kwFi8r47jqdMpb6T5t1lGoucrd7rjOk0UdIFEa4wvddj0WRSyPXr4q8jtt0HhRmYrWPyga8HMmP6Ai-7eThcFWUsnEpzhMB-454Wkoi8G2EWrTDv59mpeYMvHbwAsU37COjU-LVKiN2rnb1E5Xs67h_UD7s_oLhHG8oCmwmkOie6R6MTcchEIXWVCGY0I73_L7vFzEPM0fJ-79sydAKahSNTnb9qQyyimI2W79bxEXMdo6ZfE34A-cPIYc","theme":"dataport_bootstrap","theme_token":null},"ajaxTrustedUrl":{"form_action_p_pvdeGsVG5zNF_XLGPTvYSKCf43t8qZYSwcfZl2uzM":true,"\/documents\/lunglocai-3d-isotropic-3d-lung-nodule-candidate-patches-and-engineered-features-derived?ajax_form=1":true},"gtag":{"tagId":"","consentMode":false,"otherIds":[],"events":[],"additionalConfigInfo":[]},"gtm":{"tagId":null,"settings":{"data_layer":"dataLayer","include_classes":false,"allowlist_classes":"","blocklist_classes":"","include_environment":false,"environment_id":"","environment_token":""},"tagIds":["GTM-NSLFHWSR"]},"statistics":{"data":{"nid":"113340"},"url":"\/core\/modules\/statistics\/statistics.php"},"ajax":{"edit-submit":{"event":"click","callback":"::fivestarAjaxVote","method":"replaceWith","wrapper":"vote","effect":"fade","url":"\/documents\/lunglocai-3d-isotropic-3d-lung-nodule-candidate-patches-and-engineered-features-derived?ajax_form=1","httpMethod":"POST","dialogType":"ajax","submit":{"_triggering_element_name":"op","_triggering_element_value":"Rate"}}},"user":{"uid":0,"permissionsHash":"bfc0c4dc818bcd93842fbbd4fb5c0a28cfa89f445011633b425112f3ed64a483"}}</script>
+<script src="/sites/default/files/js/js_2-IcgO8WrvNbyWl-rnJxI2PZ6QJQGnxGB-vm4IiGXZE.js?scope=header&amp;delta=0&amp;language=en&amp;theme=dataport_bootstrap&amp;include=eJxtkdtSAyEMQH8Ilwc_iAmXxVQgmAR1_17GSp12-8Ik54QQwBOpKEN3HpiRbC7kobyIHgVbNoE42cijQ9kiQqG8wQW-rxybJm7TXD5G4mPbiauJoNCJ1fnV2kKUZ_gWPZMPc9wqwhClakPB7gk4nkykr1YIogs0mp70jiU5GbUCHyf5Bi1OHZFTUOLDKad0qppb35OSu7_un5RXtyYwO34mUWC7gs2DJJOJ8jxFIds8l8f8-sB3sJrOKHV9xG9iZkNFUQyy-D_5Aabrut4"></script>
+<script src="/modules/contrib/google_tag/js/gtag.js?tooetk"></script>
+<script src="/modules/contrib/google_tag/js/gtm.js?tooetk"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+    <script src="https://cmp.osano.com/AzyzptTmRlqVd2LRf/ae923df5-3102-4fd5-823d-d18db6ce5c2f/osano.js"></script>
+    <script type='text/javascript' src='https://platform-api.sharethis.com/js/sharethis.js#property=67e1a10b59793500196aafc8&product=sop' async='async'></script>
+	  <link rel="stylesheet" href="https://cookie-consent.ieee.org/ieee-cookie-banner.css" type="text/css"/>
+    </head>
+  <body class="layout-no-sidebars page-node-113340 path-node node--type-document">
+    <a href="#main-content" class="visually-hidden-focusable">
+      Skip to main content
+    </a>
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NSLFHWSR"
+                  height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+      <div class="dialog-off-canvas-main-canvas" data-off-canvas-main-canvas>
+    
+      <nav class="navbar" id="navbar-top">
+                <section class="container-fluid region region-top-header">
+    <nav role="navigation" aria-labelledby="block-dataport-bootstrap-ieeemenus-menu" id="block-dataport-bootstrap-ieeemenus" class="block block-menu navigation menu--ieee-menus">
+            
+  <h2 class="visually-hidden" id="block-dataport-bootstrap-ieeemenus-menu">IEEE Menus</h2>
+  
+
+        
+                  <ul class="clearfix nav" data-component-id="bootstrap_barrio:menu">
+                    <li class="nav-item">
+                <a href="https://www.ieee.org/" target="_blank" class="nav-link nav-link-https--wwwieeeorg-">IEEE.org</a>
+              </li>
+                <li class="nav-item">
+                <a href="https://ieeexplore.ieee.org/" target="_blank" class="nav-link nav-link-https--ieeexploreieeeorg-">IEEE Xplore Digital Library</a>
+              </li>
+                <li class="nav-item">
+                <a href="https://standards.ieee.org/" target="_blank" class="nav-link nav-link-https--standardsieeeorg-">IEEE Standards</a>
+              </li>
+                <li class="nav-item">
+                <a href="https://spectrum.ieee.org/" target="_blank" class="nav-link nav-link-https--spectrumieeeorg-">IEEE Spectrum</a>
+              </li>
+                <li class="nav-item">
+                <a href="https://www.ieee.org/sitemap.html" target="_blank" class="nav-link nav-link-https--wwwieeeorg-sitemaphtml">More Sites</a>
+              </li>
+        </ul>
+  
+
+
+
+  </nav>
+<nav role="navigation" aria-labelledby="block-dataport-bootstrap-account-menu-menu" id="block-dataport-bootstrap-account-menu" class="block block-menu navigation menu--account">
+            
+  <h2 class="visually-hidden" id="block-dataport-bootstrap-account-menu-menu">User account menu</h2>
+  
+
+        
+              <ul class="clearfix nav flex-row" data-component-id="bootstrap_barrio:menu_columns">
+                    <li class="d-none d-md-block btn btn-primary btn-sm my-2 py-1 nav-item">
+                <a href="/subscribe" class="text-white rounded p-0 nav-link text-white rounded p-0 nav-link--subscribe" target="_blank" data-drupal-link-system-path="node/914">Subscribe</a>
+              </li>
+                <li class="d-none d-md-block cart nav-item">
+                <a href="https://www.ieee.org/cart/public/myCart/page.html?refSite=https://ieee-dataport.org&amp;refSiteName=IEEE%20DataPort" target="_blank" class="nav-link nav-link-https--wwwieeeorg-cart-public-mycart-pagehtmlrefsitehttps--ieee-dataportorgrefsitenameieee20dataport">Cart</a>
+              </li>
+                <li class="nav-item">
+                <a href="/saml_login?idp=IEEEDataport&amp;destination=/" class="nav-link nav-link--saml-loginidpieeedataportdestination-" data-drupal-link-query="{&quot;destination&quot;:&quot;\/&quot;,&quot;idp&quot;:&quot;IEEEDataport&quot;}" data-drupal-link-system-path="saml_login">Login</a>
+              </li>
+                <li class="nav-item">
+                <a href="https://www.ieee.org/profile/public/createwebaccount/showCreateAccount.html?sourceCode=dataport&amp;signinurl=https://ieee-dataport.org/&amp;url=https://ieee-dataport.org/" target="_blank" class="nav-link nav-link-https--wwwieeeorg-profile-public-createwebaccount-showcreateaccounthtmlsourcecodedataportsigninurlhttps--ieee-dataportorg-urlhttps--ieee-dataportorg-">Create Free Account</a>
+              </li>
+        </ul>
+  
+
+
+
+  </nav>
+
+  </section>
+
+          </nav>
+    <div class="container-fluid">
+    <div class="row py-4 px-0 px-sm-3 mx-auto">
+      <nav class="navbar navbar-expand-lg" id="navbar-main">
+                          <a href="/" title="Home" rel="home" class="navbar-brand">
+              <img src="/themes/custom/dataport_bootstrap/logo.svg" alt="Home" class="img-fluid d-inline-block align-top" />
+            
+    </a>
+    <nav role="navigation" aria-labelledby="block-dataport-bootstrap-main-menu-menu" id="block-dataport-bootstrap-main-menu" class="block block-menu navigation menu--main">
+            
+  <h2 class="visually-hidden" id="block-dataport-bootstrap-main-menu-menu">Main navigation</h2>
+  
+
+        <ul class="navbar-nav justify-content-between w-100">
+      <li class="nav-item ">
+      <a href="/datasets"  class="nav-link "  >
+        Datasets
+      </a>
+    </li>
+      <li class="nav-item ">
+      <a href="/submit-dataset"  class="nav-link "  >
+        Submit a Dataset
+      </a>
+    </li>
+      <li class="nav-item ">
+      <a href="/competitions"  class="nav-link "  >
+        Competitions
+      </a>
+    </li>
+      <li class="nav-item ">
+      <a href="/search"  class="nav-link "  >
+        Search
+      </a>
+    </li>
+  </ul>
+
+  </nav>
+<div id="block-dataport-bootstrap-ieeelogo" class="block-content-basic block block-block-content block-block-contentbf31f3fb-7ce3-4e1b-bf33-5b4ec9a3fff3">
+  
+    
+      <div class="content">
+      
+            <div class="clearfix text-formatted field field--name-body field--type-text-with-summary field--label-hidden field__item"><nav class="navbar"><div><a class="navbar-brand-ieee" href="https://www.ieee.org" target="_blank"><img class="partner-logo" src="https://ieee-dataport.org/themes/custom/dataport_bootstrap/images/ieee-logo.svg" alt="IEEE" width="120" height="35" loading="lazy"></a></div></nav></div>
+      
+    </div>
+  </div>
+
+
+                      <button class="navbar-toggler navbar-toggler-left" type="button" data-bs-toggle="collapse" data-bs-target="#CollapsingNavbar" aria-controls="CollapsingNavbar" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+            <div class="collapse navbar-collapse" id="CollapsingNavbar">
+                <nav role="navigation" aria-labelledby="block-dataport-bootstrap-mainnavigation-menu" id="block-dataport-bootstrap-mainnavigation" class="block block-menu navigation menu--main">
+            
+  <h2 class="visually-hidden" id="block-dataport-bootstrap-mainnavigation-menu">Main navigation</h2>
+  
+
+        <ul class="navbar-nav justify-content-between w-100">
+      <li class="nav-item ">
+      <a href="/datasets"  class="nav-link "  >
+        Datasets
+      </a>
+    </li>
+      <li class="nav-item ">
+      <a href="/submit-dataset"  class="nav-link "  >
+        Submit a Dataset
+      </a>
+    </li>
+      <li class="nav-item ">
+      <a href="/competitions"  class="nav-link "  >
+        Competitions
+      </a>
+    </li>
+      <li class="nav-item ">
+      <a href="/search"  class="nav-link "  >
+        Search
+      </a>
+    </li>
+  </ul>
+
+  </nav>
+
+
+            </div>
+                                  </nav>
+    </div>
+  </div>
+
+          <div data-drupal-messages-fallback class="hidden"></div>
+<div id="block-dataport-bootstrap-page-title" class="block block-core block-page-title-block">
+  
+    
+      <div class="content">
+      
+			<h2 class="title">
+			Datasets
+			<h3>Standard Dataset</h3>
+		</h2>
+	
+
+    </div>
+  </div>
+
+
+  
+  
+  <div id="main" class="container-fluid mx-auto">
+    <div class="row row-offcanvas row-offcanvas-left clearfix">
+            <main class="main-content col" id="content" role="main">
+        <section class="section">
+          <a href="#main-content" id="main-content" tabindex="-1"></a>
+          
+            <div id="block-dataport-bootstrap-content" class="block block-system block-system-main-block">
+  
+    
+      <div class="content">
+      
+
+
+
+                                                                        
+
+<article data-history-node-id="113340" class="node node--type-document node--view-mode-full clearfix">
+  <div class="node__content clearfix container-fluid">
+    <div class="container-fluid" id="infocard">
+      <header class="row pt-0 py-4 mx-auto">
+        
+        <h1 class="node__title">
+          LungLocAI-3D: Isotropic 3D Lung Nodule Candidate Patches and Engineered Features Derived from LUNA16
+        </h1>
+        
+      </header>
+      <div class="row mx-auto">
+        <div class="col-lg-3 col-xl-2 pb-1 featured-image">
+                    
+                                  <img src="/sites/default/files/styles/home/public/preview_12.png.webp?itok=5kUDaXXD" alt="Dataset image">
+                    <div class="mt-3">
+            
+            <div class="field field--name-field-rating field--type-fivestar field--label-hidden field__item">
+<form class="fivestar-form-1" id="vote" data-drupal-selector="fivestar-form-1" action="/documents/lunglocai-3d-isotropic-3d-lung-nodule-candidate-patches-and-engineered-features-derived" method="post" accept-charset="UTF-8">
+  <div class="clearfix fivestar-average-text fivestar-average-stars fivestar-form-item fivestar-basic">
+
+
+
+
+
+  <div class="js-form-item js-form-type-fivestar form-type-fivestar js-form-item-vote form-item-vote form-no-label mb-3">
+                    
+
+
+
+
+
+  <div class="js-form-item js-form-type-select form-type-select js-form-item-vote form-item-vote form-no-label mb-3">
+                    
+<select class="vote form-select" data-drupal-selector="edit-vote" aria-describedby="edit-vote--2--description" id="edit-vote--2" name="vote"><option value="-">Select rating</option><option value="20">Give it 1/5</option><option value="40">Give it 2/5</option><option value="60">Give it 3/5</option><option value="80">Give it 4/5</option><option value="100" selected="selected">Give it 5/5</option></select>
+                          <small id="edit-vote--2--description" class="description text-muted">
+        <div class="fivestar-summary fivestar-summary-average-count">
+  
+      <span class="average-rating">
+      Average: <span>5</span>
+    </span>
+  
+            <span class="total-votes">
+                          (<span>4</span> votes)
+              </span>
+      </div>
+
+      </small>
+      </div>
+
+                      </div>
+</div><button class="js-hide button js-form-submit form-submit btn btn-primary" data-drupal-selector="edit-submit" type="submit" id="edit-submit" name="op" value="Rate">Rate</button>
+<input autocomplete="off" data-drupal-selector="form-rjmg2eblz0mecvi30mothicjb6dcdzyhv0zai-bmeb4" type="hidden" name="form_build_id" value="form-rjMG2EbLZ0MecVI30mothICJB6dCdzYhv0zAI_bmeb4" class="form-control" />
+<input data-drupal-selector="edit-fivestar-form-1" type="hidden" name="form_id" value="fivestar_form_1" class="form-control" />
+
+</form>
+</div>
+      
+          </div>
+        </div>
+        <div class="col-xs-12 col-md-9 col-xl-6 col-lg-5">
+          <dl class="topinfo">
+            <dt>Citation Author(s):</dt>
+            <dd>
+                                                                <div>
+  Dr.Senthil Kumar Thangavel
+        (Professor, Computer Science and Engineering Department, Amrita School of Computing, Amrita Vishwa Vidyapeetham, Coimbatore)
+  </div>                                                                                <div>
+  Nowfal N
+        (Computer Science and Engineering Department, Amrita School of Computing, Amrita Vishwa Vidyapeetham, Coimbatore)
+  </div>                                                                                <div>
+  Sree Hari  R
+        (Computer Science and Engineering Department, Amrita School of Computing, Amrita Vishwa Vidyapeetham, Coimbatore)
+  </div>                                                                                <div>
+  Naveen Kumar M
+        (Computer Science and Engineering Department, Amrita School of Computing, Amrita Vishwa Vidyapeetham, Coimbatore)
+  </div>                                          </dd>
+                                      <dt>Submitted by:</dt>
+              <dd>
+                <a href="/authors/nowfal-n">
+                  Nowfal
+                  N
+                </a>
+              </dd>
+                        <dt>Date Created:</dt>
+            <dd>
+              <time datetime="2026-11-04T16:41:33+0000">
+                Wed, 11/04/2026 - 16:41
+              </time>
+            </dd>
+            <dt>Last updated:</dt>
+            <dd>
+              <time datetime="2026-11-07T07:49:37+00:00">
+                Sat, 11/07/2026 - 07:49
+              </time>
+            </dd>
+            <dt>DOI:</dt>
+            <dd>
+              <a href="https://dx.doi.org/10.21227/0x9w-1y93" target="_blank">10.21227/0x9w-1y93</a>
+            </dd>
+                          <dt>Data Format:</dt>
+              <dd>
+      <div class="field field--name-field-format field--type-entity-reference field--label-hidden field__items">
+              <div class="field__item"><a href="/data-formats/csv-4" hreflang="en">CSV</a></div>
+              <div class="field__item"><a href="/data-formats/npy-1" hreflang="en">NPY</a></div>
+              <div class="field__item"><a href="/data-formats/json-3" hreflang="en">JSON</a></div>
+              <div class="field__item"><a href="/data-formats/ipynb-0" hreflang="en">ipynb</a></div>
+              <div class="field__item"><a href="/data-formats/md-0" hreflang="en">md</a></div>
+              <div class="field__item"><a href="/data-formats/docx" hreflang="en">docx</a></div>
+          </div>
+  </dd>
+                                                  <dt>Links:</dt>
+              <dd>
+      <div class="field field--name-field-external-links field--type-link field--label-hidden field__items">
+              <div class="field__item"><a href="https://luna16.grand-challenge.org/">LUNA16 challenge (source dataset)</a></div>
+              <div class="field__item"><a href="https://doi.org/10.5281/zenodo.3723295">LUNA16 data on Zenodo, Part 1/2</a></div>
+              <div class="field__item"><a href="https://doi.org/10.5281/zenodo.4121926">LUNA16 data on Zenodo, Part 2/2</a></div>
+              <div class="field__item"><a href="https://doi.org/10.7937/K9/TCIA.2015.LO9QL9SX">LIDC-IDRI on The Cancer Imaging Archive</a></div>
+              <div class="field__item"><a href="https://doi.org/10.1016/j.media.2017.06.015">LUNA16 challenge paper (Setio et al., 2017)</a></div>
+          </div>
+  </dd>
+                                      <dt>License:</dt>
+              <dd>
+            <div class="field field--name-field-additional-license field--type-link field--label-hidden field__item"><a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution</a></div>
+      </dd>
+                      </dl>
+        </div>
+        <div class="col-xs-12 offset-xs-0 col-lg-4 col-md-9">
+          <div class="mb-3">
+            <img src="/themes/custom/dataport_bootstrap/images/view.svg" style="height: 1.5em;">
+            69 views
+            <span class="file-download-count ps-3" data-content-id="113340"></span>
+                      </div>
+
+          <dl class="topinfo d-flex flex-wrap mt-3">
+                          <dt class="float-none w-25">Categories:</dt>
+              <dd class="float-none w-75"><div class="field field--name-field-tags field--type-entity-reference field--label-hidden clearfix">
+    <ul class='links field__items'>
+          <li><a href="/topic-tags/image-processing" hreflang="en">Image Processing</a></li>
+          <li><a href="/topic-tags/cancer-data" hreflang="en">Cancer Data</a></li>
+          <li><a href="/topic-tags/machine-learning" hreflang="en">Machine Learning</a></li>
+      </ul>
+</div>
+</dd>
+                                      <dt class="float-none w-25">Keywords:</dt>
+              <dd class="float-none w-75">
+      <div class="field field--name-field-keywords field--type-entity-reference field--label-hidden field__items">
+              <div class="field__item"><a href="/keywords/lung-nodule" hreflang="en">lung nodule</a></div>
+              <div class="field__item"><a href="/keywords/computed-tomography" hreflang="en">Computed Tomography</a></div>
+              <div class="field__item"><a href="/keywords/ct" hreflang="en">CT</a></div>
+              <div class="field__item"><a href="/keywords/luna16" hreflang="en">LUNA16</a></div>
+              <div class="field__item"><a href="/keywords/lidc-idri" hreflang="en">LIDC-IDRI</a></div>
+              <div class="field__item"><a href="/keywords/3d-patches" hreflang="en">3D patches</a></div>
+              <div class="field__item"><a href="/keywords/nodule-classification" hreflang="en">nodule classification</a></div>
+              <div class="field__item"><a href="/keywords/false-positive-reduction" hreflang="en">false positive reduction</a></div>
+              <div class="field__item"><a href="/keywords/computer-aided-detection" hreflang="en">computer-aided detection</a></div>
+              <div class="field__item"><a href="/keywords/xgboost" hreflang="en">XGboost</a></div>
+              <div class="field__item"><a href="/keywords/deep-learning-0" hreflang="en">Deep Learning</a></div>
+              <div class="field__item"><a href="/keywords/medical-imaging" hreflang="en">Medical Imaging</a></div>
+              <div class="field__item"><a href="/keywords/lung-cancer-screening" hreflang="en">lung cancer screening</a></div>
+          </div>
+  </dd>
+                                  </dl>
+          <a class="btn btn-primary mt-3 me-3" href="#" id="cite"
+             data-bs-toggle="popover" data-bs-trigger="hover focus" data-bs-placement="top"
+             data-bs-content="Generate citations in IEEE, BibTeX, APA, and other formats."
+             data-modal-target="#citeModal">
+            <i class="icon quote"></i>CITE
+          </a>
+          <a class="btn btn-primary mt-3 me-3" href="#" id="share"
+             data-bs-toggle="popover" data-bs-trigger="hover focus" data-bs-placement="top"
+             data-bs-content="Share this dataset via social media, email, or embed on your website."
+             data-modal-target="#shareModal">
+            <i class="icon share"></i>SHARE/EMBED
+          </a>
+                  </div>
+      </div>
+    </div>
+ 
+    <div class="container-fluid">
+      <div class="row py-4 mx-auto mainContentClass">
+        <div class="col-lg-8 col-md-12">
+          <div id="mainContentId">
+                        
+                                                                      <div class="ai-analysis-section">
+                  <div class="alert alert-info d-flex justify-content-between align-items-center"><div><em><i class="fas fa-info-circle me-2">​</i></em>AI-Powered Dataset Intelligence is available for this dataset exclusively to <a class="fw-bold" href="https://ieee-dataport.org/institutional-subscriptions" target="_blank">institutional subscribers</a>.</div><div><a class="btn btn-primary btn-sm" href="https://ieee-dataport.org/institutional-subscriptions">Learn More</a></div></div>
+                </div>
+                          
+                                    
+            <ul class="nav nav-tabs" id="myTab" role="tablist">
+              <li class="nav-item fw-bold" role="presentation">
+                <button class="nav-link active" id="abstract-tab" data-bs-toggle="tab" data-bs-target="#abstract-tab-pane" type="button" role="tab" aria-controls="abstract-tab-pane" aria-selected="true"><i class="fas fa-paragraph"></i> Abstract & Instructions</button>
+              </li>
+              <li class="nav-item fw-bold" role="presentation">
+                <button class="nav-link" id="comments-tab" data-bs-toggle="tab" data-bs-target="#comments-tab-pane" type="button" role="tab" aria-controls="comments-tab-pane" aria-selected="false"><i class="fas fa-comments"></i> Comments </button>
+              </li>
+                          </ul>
+
+            <div class="tab-content" id="myTabContent">
+              <div class="tab-pane p-4 fade show active" id="abstract-tab-pane" role="tabpanel" aria-labelledby="abstract-tab" tabindex="0">
+                <h4>Abstract</h4>
+                
+            <div class="clearfix text-formatted field field--name-body field--type-text-with-summary field--label-hidden field__item"><p>This dataset was built for the LungLocAI project on detecting and localizing lung nodules in chest CT. It is derived from the public LUNA16 challenge data, which in turn comes from the LIDC-IDRI database. For each selected candidate in the LUNA16 candidates_V2 list, we cut out a 32 x 32 x 32 voxel cube around the candidate and resampled it to 1 mm spacing in all three directions, so every sample has the same physical scale whatever scanner produced the original scan. The dataset covers all 888 LUNA16 scans and holds 54,837 labelled candidates: 1,557 nodules and 53,280 non-nodules. Each candidate has its 3D patch in Hounsfield units, 539 engineered features, a label, and a fixed train, validation or test assignment that keeps each patient in one split. An XGBoost model trained on the features reaches a test AUC of 0.9725. The raw LUNA16 volumes take about 111 GB and need resampling before use; this dataset is about 3 GB and can be loaded directly for nodule false-positive reduction, 3D CNNs or classical machine learning. It is released under CC BY 4.0, and users should also cite LUNA16 (CC BY 4.0) and LIDC-IDRI (CC BY 3.0) as listed in the documentation.</p></div>
+      
+                                  <h4>Instructions:</h4>
+                  
+            <div class="clearfix text-formatted field field--name-field-instructions field--type-text-long field--label-hidden field__item"><p>Files</p><p>patches.zip holds 888 NumPy (.npy) files, one per CT scan. Each file is an array of shape (n_candidates, 32, 32, 32) in float16, with axes (z, y, x). Each patch is a 32 mm cube at 1 mm spacing centred on one candidate, in Hounsfield units. Any part of the cube outside the scan is filled with -1000 HU.</p><p>metadata.csv has one row per candidate: candidate_id, seriesuid, coordX, coordY, coordZ (mm), label (1 = nodule, 0 = non-nodule), subset (0-9), split (train/val/test), patch_file and patch_index.</p><p>features.csv has 539 numerical features per candidate, keyed by candidate_id: intensity statistics inside spheres of radius 3, 6 and 10 mm and over the whole patch, solid-tissue fraction, centre-versus-surround contrast, gradient strength, and an 8 x 8 x 8 downsampled copy of the patch (vox0 to vox511).</p><p>splits.csv gives the train, validation or test assignment of every candidate. Train is LUNA16 subsets 0-7, validation is subset 8 and test is subset 9, so no patient appears in more than one split.</p><p>baseline.zip contains the trained XGBoost model (xgboost_baseline.json), its test metrics (metrics.json) and its test-set predictions (test_predictions.csv).</p><p>LungLocAI_dataset_builder.ipynb is the Google Colab notebook that rebuilds the dataset from the original LUNA16 files.</p><p>How to use</p><p>1. Put all files in one folder and unzip patches.zip there, so the "patches" folder sits next to metadata.csv.<br>2. Load a patch in Python:</p><p>import numpy as np, pandas as pd<br>meta = pd.read_csv("metadata.csv")<br>r = meta.iloc[0]<br>patch = np.load(r.patch_file)[r.patch_index] &nbsp; # shape (32, 32, 32)</p><p>3. For XGBoost or other classical models, merge metadata.csv and features.csv on candidate_id and use the split column to pick train, validation and test rows.<br>4. For neural networks, convert patches to float32, clip to -1000 to 400 HU and scale to 0-1.</p><p>Notes</p><p>Nodules make up about 2.8% of candidates. Use class weighting or oversampling, and report AUC, sensitivity and precision, since accuracy alone looks high even for a model that finds no nodules.<br>Keep the provided splits so results can be compared. Tune on the validation set and touch the test set only for final results.<br>Each scan contributes only 60 non-nodule candidates, so results here can't be compared directly with the official LUNA16 FROC score.<br>Labels say whether a nodule is present, not whether it is benign or malignant. The dataset is for research, not clinical diagnosis.</p><p>XGBoost baseline on the test set at threshold 0.5: AUC 0.9725, sensitivity 0.5764, specificity 0.9966, precision 0.8218.</p><p>Credit and licence</p><p>This dataset is derived from LUNA16 (CC BY 4.0), which is derived from LIDC-IDRI (CC BY 3.0). The original CT scans are not redistributed. This dataset is released under CC BY 4.0. If you use it, please also cite:</p><p>1. A. A. A. Setio et al., "Validation, comparison, and combination of algorithms for automatic detection of pulmonary nodules in computed tomography images: The LUNA16 challenge," Medical Image Analysis, vol. 42, pp. 1-13, 2017, doi: 10.1016/j.media.2017.06.015.<br>2. S. G. Armato III et al., "The Lung Image Database Consortium (LIDC) and Image Database Resource Initiative (IDRI): A completed reference database of lung nodules on CT scans," Medical Physics, vol. 38, no. 2, pp. 915-931, 2011, doi: 10.1118/1.3528204.<br>3. S. G. Armato III et al., "Data From LIDC-IDRI" [Data set], The Cancer Imaging Archive, 2015, doi: 10.7937/K9/TCIA.2015.LO9QL9SX.<br>4. K. Clark et al., "The Cancer Imaging Archive (TCIA): Maintaining and operating a public information repository," Journal of Digital Imaging, vol. 26, no. 6, pp. 1045-1057, 2013, doi: 10.1007/s10278-013-9622-7.<br>5. LUNA16 data on Zenodo: doi: 10.5281/zenodo.3723295 and 10.5281/zenodo.4121926.</p></div>
+      
+                                                              </div>
+              <div class="tab-pane fade p-4" id="comments-tab-pane" role="tabpanel" aria-labelledby="comments-tab" tabindex="0">
+                <div>
+                  <section class="field field--name-comment field--type-comment field--label-hidden comment-wrapper">
+  
+  
+
+  
+</section>
+
+                </div>
+              </div>
+                          </div>
+
+            <div class="mt-3">
+              <div class="views-element-container"><div class="view view-latest-posts view-id-latest_posts view-display-id-block_1 js-view-dom-id-873afb8809e012dd524df5bc1bc97720e86c185d4d66f40e394cc7bbc732b5e4">
+  
+    
+      
+  
+          </div>
+</div>
+
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-4 col-md-12">
+          <div class="column-box">
+            <div class="mb-3">
+              <h4>Dataset Files</h4>
+              <a name="files"></a>
+                              
+      <div class="field field--name-field-s3-fs-multi-test field--type-file field--label-hidden field__items">
+              <div class="field__item"><div class="s3-file-lists"><div class="item-list"><ul class="list-group"><li class="csv list-group-item"><a href="#" data-bs-toggle="modal" data-bs-target="#accessModal" class="refresh-get-customer">539 engineered features per candidate (intensity, contrast, gradient and 8x8x8 downsampled patch), keyed by candidate_id (Size: 297.23 MB)</a></li><li class="csv list-group-item"><a href="#" data-bs-toggle="modal" data-bs-target="#accessModal" class="refresh-get-customer">Candidate metadata: candidate_id, scan ID, coordinates (mm), label, subset, split and patch location (Size: 10.1 MB)</a></li><li class="zip list-group-item"><a href="#" data-bs-toggle="modal" data-bs-target="#accessModal" class="refresh-get-customer">XGBoost baseline: trained model (JSON), test metrics and test-set predictions (Size: 3.68 MB)</a></li><li class="csv list-group-item"><a href="#" data-bs-toggle="modal" data-bs-target="#accessModal" class="refresh-get-customer">Train (subsets 0-7), validation (subset 8) and test (subset 9) assignment for each candidate (Size: 4.38 MB)</a></li><li class="zip list-group-item"><a href="#" data-bs-toggle="modal" data-bs-target="#accessModal" class="refresh-get-customer">3D CT patches (32 x 32 x 32 voxels, 1 mm isotropic, HU), one .npy file per scan, 888 files (Size: 2.64 GB)</a></li><li class="zip list-group-item"><a href="#" data-bs-toggle="modal" data-bs-target="#accessModal" class="refresh-get-customer">Google Colab notebook (.ipynb) that rebuilds this dataset from the original LUNA16 files (Size: 86.31 KB)</a></li></ul></div></div></div>
+              <div class="field__item"><div class="s3-file-lists"><ul><li class="folder restricted"><span class="caret" data-bs-toggle="modal" data-bs-target="#accessModal">baseline_zip</span></li><li class="folder restricted"><span class="caret" data-bs-toggle="modal" data-bs-target="#accessModal">LungLocAI_code.zip_zip</span></li><li class="folder restricted"><span class="caret" data-bs-toggle="modal" data-bs-target="#accessModal">LungLocAI_code_zip</span></li><li class="folder restricted"><span class="caret" data-bs-toggle="modal" data-bs-target="#accessModal">patches_zip</span></li><li class="zip"><a href="#" data-bs-toggle="modal" data-bs-target="#accessModal">LungLocAI_code.zip.zip (86.31 KB)</a></li></ul></div></div>
+              <div class="field__item">				<a href="/saml_login?idp=IEEEDataport&amp;destination=%2Fdocuments%2Flunglocai-3d-isotropic-3d-lung-nodule-candidate-patches-and-engineered-features-derived" id="accesss3" class="btn btn-primary my-2">
+			<i class="icon document-cloud"></i>LOGIN TO ACCESS DATASET FILES</a>
+			</div>
+              <div class="field__item"></div>
+          </div>
+  
+                          </div>
+                          <div class="mb-3">
+                <h4>DOCUMENTATION</h4>
+                
+      <div class="field field--name-field-documentation field--type-file field--label-hidden field__items">
+              <div class="field__item">
+<span class="file file--mime-application-vnd-openxmlformats-officedocument-wordprocessingml-document file--x-office-document"> <a href="https://ieee-dataport.s3.amazonaws.com/data/docs/1496723/113340/LungLocAI-3D_IEEE_DataPort_Description.docx?versionId=ei23n_TLy9Qdm63NYGnUipIAn8ULEclW&amp;response-content-disposition=attachment%3B%20filename%3D%22LungLocAI-3D_IEEE_DataPort_Description.docx%22&amp;X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&amp;X-Amz-Algorithm=AWS4-HMAC-SHA256&amp;X-Amz-Credential=AKIAJOHYI4KJCE6Q7MIQ/20261119/us-east-1/s3/aws4_request&amp;X-Amz-Date=20261119T155957Z&amp;X-Amz-SignedHeaders=host&amp;X-Amz-Expires=600&amp;X-Amz-Signature=698e073319fd9180337d016694eb7a3edab7a4e8c4ac9c784fdf23ff2d9a233d" type="application/vnd.openxmlformats-officedocument.wordprocessingml.document">LungLocAI-3D_IEEE_DataPort_Description.docx</a></span>
+</div>
+              <div class="field__item">
+<span class="file file--mime-application-octet-stream file--general"> <a href="https://ieee-dataport.s3.amazonaws.com/data/docs/1496723/113340/README.md?versionId=bqRv..ObNAR.bIbkD0xVktq00GEeBv2L&amp;response-content-disposition=attachment%3B%20filename%3D%22README.md%22&amp;X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&amp;X-Amz-Algorithm=AWS4-HMAC-SHA256&amp;X-Amz-Credential=AKIAJOHYI4KJCE6Q7MIQ/20261119/us-east-1/s3/aws4_request&amp;X-Amz-Date=20261119T155957Z&amp;X-Amz-SignedHeaders=host&amp;X-Amz-Expires=600&amp;X-Amz-Signature=8194318d5b05ebc5e0ef7ad744e0d9498d64fcf6222ac9b51af6bfb4caef8c34" type="application/octet-stream">README.md</a></span>
+</div>
+          </div>
+  
+              </div>
+                                      <div class="mb-3">
+                <h4>DATASET SCRIPTS</h4>
+                
+      <div class="field field--name-field-analysis-tools field--type-file field--label-hidden field__items">
+              <div class="field__item">
+<span class="file file--mime-application-zip file--package-x-generic"> <a href="https://ieee-dataport.s3.amazonaws.com/data/scripts/1496723/113340/LungLocAI_code_0.zip?versionId=ZfLhRyKML.kvsh9.N6pNeIb42pSNfSyE&amp;response-content-disposition=attachment%3B%20filename%3D%22LungLocAI_code_0.zip%22&amp;X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&amp;X-Amz-Algorithm=AWS4-HMAC-SHA256&amp;X-Amz-Credential=AKIAJOHYI4KJCE6Q7MIQ/20261119/us-east-1/s3/aws4_request&amp;X-Amz-Date=20261119T155957Z&amp;X-Amz-SignedHeaders=host&amp;X-Amz-Expires=600&amp;X-Amz-Signature=68489b7d8c74f51c431b6c098b7c47bf731373289d80f6abb5b3427bf5c1d7d1" type="application/zip" title="LungLocAI_code.zip">Google Colab notebook that rebuilds the dataset from LUNA16</a></span>
+</div>
+              <div class="field__item">
+<span class="file file--mime-application-zip file--package-x-generic"> <a href="https://ieee-dataport.s3.amazonaws.com/data/scripts/1496723/113340/LungLocAI_scripts.zip?versionId=2.WLqzelfHiSKj48yvil2WWrCyNqMhdF&amp;response-content-disposition=attachment%3B%20filename%3D%22LungLocAI_scripts.zip%22&amp;X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&amp;X-Amz-Algorithm=AWS4-HMAC-SHA256&amp;X-Amz-Credential=AKIAJOHYI4KJCE6Q7MIQ/20261119/us-east-1/s3/aws4_request&amp;X-Amz-Date=20261119T155957Z&amp;X-Amz-SignedHeaders=host&amp;X-Amz-Expires=600&amp;X-Amz-Signature=bcf00dbd691d166d6106aec365c48c35a291e5f4973c145762894dcc27f8cb98" type="application/zip" title="LungLocAI_scripts.zip">Example script (load_lunglocai.py): load the dataset, read a 3D patch and train the XGBoost baseline</a></span>
+</div>
+          </div>
+  
+              </div>
+                        <div class="mb-3">
+              <em class="small">Advertisement</em>
+              
+              <div id="div-gpt-ad-4507714-2"></div>
+            </div>
+            <div class="pt-1 questions">
+              <h4>QUESTIONS?</h4>
+              <ul class="list-group list-group-flush">
+                <li class="list-group-item list-group-item-action">
+                  <img src="/themes/custom/dataport_bootstrap/images/email.svg" style="height: 12px; margin-left: -20px; vertical-align: baseline;">
+                  <a href="/private-message/create?recipient=1496723&amp;node=113340">Send Author a Private Message</a>
+                </li>
+                <li class="list-group-item list-group-item-action">
+                  <img src="/themes/custom/dataport_bootstrap/images/caution.svg" style="height: 13px; margin-left: -20px; vertical-align: baseline;">
+                  <a href="/contact">Report a problem with this Dataset</a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</article>
+
+<!-- upload Modal -->
+<div class="modal modalDataSet fade" id="uploadModal" tabindex="-1" aria-labelledby="uploadModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="uploadModalLabel">Upload your Dataset</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-body">
+          <div class="modal-body">
+            <h3>How to Upload Dataset Files Directly to AWS</h3>
+            <p>IEEE DataPort Subscribers may upload their dataset files directly to IEEE DataPort's AWS S3 file storage. Please read the
+              <a href="https://ieee-dataport.org/help/upload-your-files-directly-ieee-dataport-s3-bucket" target="_blank">Upload Your Files directly to the IEEE DataPort S3 Bucket</a>
+              help topic for detailed instructions.</p>
+            <p>You will need the following information to complete your upload:</p>
+            <ol>
+              <li>Your AWS Access Key and Secret key, which can be found on your
+                <a href="/user">IEEE DataPort User Profile</a>.</li>
+              <li>
+                <em>DATASET TYPE:</em>
+                data</li>
+              <li>
+                <em>USERID:</em>
+                1353045</li>
+              <li>
+                <em>DATASETID:</em>
+                14627</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- access Modal -->
+<div class="modal modalDataSet fade" id="accessModal" tabindex="-1" aria-labelledby="accessModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="accessModalLabel">Dataset Access Information</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+                
+                              <div class="alert alert-info">
+              <h4>Subscription Required</h4>
+              <p>This dataset requires an IEEE DataPort Subscription to access.</p>
+                              <p><strong>Your Status:</strong> Not logged in.</p>
+                <p>For all IEEE DataPort Subscribers, including all IEEE Society Members, please
+                  <a href="/saml_login?idp=IEEEDataport&amp;destination=%2Fdocuments%2Flunglocai-3d-isotropic-3d-lung-nodule-candidate-patches-and-engineered-features-derived">login now</a>
+                  to access your IEEE DataPort Subscription.</p>
+                <a href="/subscribe" class="btn btn-primary mt-2">Subscribe Now</a>
+                          </div>
+                        </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Cite Modal -->
+<div class="modal modalDataSet fade" id="citeModal" tabindex="-1" aria-labelledby="citeModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="citeModalLabel">Dataset Citation</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+                                                                                                
+          <div class="accordion" id="accordionDatasetCitation">
+                        <div class="accordion-item">
+              <h2 class="accordion-header" id="headingOne">
+                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-expanded="true" aria-controls="collapseOne">
+                  IEEE
+                </button>
+              </h2>
+              <div id="collapseOne" class="accordion-collapse collapse show" aria-labelledby="headingOne" data-bs-parent="#accordionDatasetCitation">
+                <div class="accordion-body">
+                  Dr.Senthil Kumar Thangavel, Nowfal N, Sree Hari  R, Naveen Kumar M, "LungLocAI-3D: Isotropic 3D Lung Nodule Candidate Patches and Engineered Features Derived from LUNA16", IEEE Dataport,
+                  November 4, 2026, doi:10.21227/0x9w-1y93
+                </div>
+              </div>
+            </div>
+
+                        <div class="accordion-item">
+              <h2 class="accordion-header" id="headingTwo">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
+                  BibTeX
+                </button>
+              </h2>
+              <div id="collapseTwo" class="accordion-collapse collapse" aria-labelledby="headingTwo" data-bs-parent="#accordionDatasetCitation">
+                <div class="accordion-body">
+                  @data{0x9w-1y93-26,<br/>
+                  doi =
+                  {10.21227/0x9w-1y93},<br/>
+                  url =
+                  {https://dx.doi.org/10.21227/0x9w-1y93},<br/>
+                  author =
+                  {Dr.Senthil Kumar Thangavel and Nowfal N and Sree Hari  R and Naveen Kumar M},<br/>
+                  publisher = {IEEE Dataport},<br/>
+                  title =
+                  {LungLocAI-3D: Isotropic 3D Lung Nodule Candidate Patches and Engineered Features Derived from LUNA16},<br/>
+                  year =
+                  {2026} }<br/>
+                </div>
+              </div>
+            </div>
+
+                        <div class="accordion-item">
+              <h2 class="accordion-header" id="headingThree">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseThree" aria-expanded="false" aria-controls="collapseThree">
+                  RIS
+                </button>
+              </h2>
+              <div id="collapseThree" class="accordion-collapse collapse" aria-labelledby="headingThree" data-bs-parent="#accordionDatasetCitation">
+                <div class="accordion-body">
+                  TY  - DATA<br/>
+                  T1  -
+                  LungLocAI-3D: Isotropic 3D Lung Nodule Candidate Patches and Engineered Features Derived from LUNA16<br/>
+                                      AU  -
+                    Dr.Senthil Kumar Thangavel; Nowfal N; Sree Hari  R; Naveen Kumar M<br/>
+                                    PY  -
+                  2026<br/>
+                  PB  - IEEE Dataport<br/>
+                  UR  -
+                  10.21227/0x9w-1y93<br/>
+                  ER  -<br/>
+                </div>
+              </div>
+            </div>
+
+                        <div class="accordion-item">
+              <h2 class="accordion-header" id="headingFour">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFour" aria-expanded="false" aria-controls="collapseFour">
+                  APA
+                </button>
+              </h2>
+              <div id="collapseFour" class="accordion-collapse collapse" aria-labelledby="headingFour" data-bs-parent="#accordionDatasetCitation">
+                <div class="accordion-body">
+                  Dr.Senthil Kumar Thangavel, Nowfal N, Sree Hari  R, Naveen Kumar M
+                  (2026).
+                  LungLocAI-3D: Isotropic 3D Lung Nodule Candidate Patches and Engineered Features Derived from LUNA16. IEEE Dataport.
+                  https://dx.doi.org/10.21227/0x9w-1y93
+                </div>
+              </div>
+            </div>
+
+                        <div class="accordion-item">
+              <h2 class="accordion-header" id="headingFive">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFive" aria-expanded="false" aria-controls="collapseFive">
+                  Harvard
+                </button>
+              </h2>
+              <div id="collapseFive" class="accordion-collapse collapse" aria-labelledby="headingFive" data-bs-parent="#accordionDatasetCitation">
+                <div class="accordion-body">
+                  Dr.Senthil Kumar Thangavel, Nowfal N, Sree Hari  R, Naveen Kumar M
+                  2026
+                  LungLocAI-3D: Isotropic 3D Lung Nodule Candidate Patches and Engineered Features Derived from LUNA16. Available at:
+                  https://dx.doi.org/10.21227/0x9w-1y93
+                </div>
+              </div>
+            </div>
+
+                        <div class="accordion-item">
+              <h2 class="accordion-header" id="headingSix">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSix" aria-expanded="false" aria-controls="collapseSix">
+                  MLA
+                </button>
+              </h2>
+              <div id="collapseSix" class="accordion-collapse collapse" aria-labelledby="headingSix" data-bs-parent="#accordionDatasetCitation">
+                <div class="accordion-body">
+                  Dr.Senthil Kumar Thangavel, Nowfal N, Sree Hari  R, Naveen Kumar M.(2026). "LungLocAI-3D: Isotropic 3D Lung Nodule Candidate Patches and Engineered Features Derived from LUNA16." Web,
+                </div>
+              </div>
+            </div>
+
+                        <div class="accordion-item">
+              <h2 class="accordion-header" id="headingSeven">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSeven" aria-expanded="false" aria-controls="collapseSeven">
+                  Vancouver
+                </button>
+              </h2>
+              <div id="collapseSeven" class="accordion-collapse collapse" aria-labelledby="headingSeven" data-bs-parent="#accordionDatasetCitation">
+                <div class="accordion-body">
+                  1.
+                  Dr.Senthil Kumar Thangavel, Nowfal N, Sree Hari  R, Naveen Kumar M.
+                  LungLocAI-3D: Isotropic 3D Lung Nodule Candidate Patches and Engineered Features Derived from LUNA16
+                  [Internet]. IEEE Dataport;
+                  2026. Available from:
+                  https://dx.doi.org/10.21227/0x9w-1y93
+                </div>
+              </div>
+            </div>
+
+                        <div class="accordion-item">
+              <h2 class="accordion-header" id="headingEight">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseEight" aria-expanded="false" aria-controls="collapseEight">
+                  Chicago
+                </button>
+              </h2>
+              <div id="collapseEight" class="accordion-collapse collapse" aria-labelledby="headingEight" data-bs-parent="#accordionDatasetCitation">
+                <div class="accordion-body">
+                  Dr.Senthil Kumar Thangavel, Nowfal N, Sree Hari  R, Naveen Kumar M, "LungLocAI-3D: Isotropic 3D Lung Nodule Candidate Patches and Engineered Features Derived from LUNA16,",
+                  doi: 10.21227/0x9w-1y93.
+                </div>
+              </div>
+            </div>
+          </div>
+              </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!--Share Modal -->
+<div class="modal modalDataSet fade" id="shareModal" tabindex="-1" aria-labelledby="shareModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="shareModalLabel">Share / Embed</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="card">
+          <div class="card-body">
+            <h4 class="card-title" id="embedDescription">Embed this dataset on another website</h4>
+            <p class="mb-3">Copy and paste the HTML code below to embed your dataset:</p>
+            <textarea id="embed-code" class="form-control mb-2" rows="4" spellcheck="false"><iframe width="100%" height="600" src="https://ieee-dataport.org//documents/lunglocai-3d-isotropic-3d-lung-nodule-candidate-patches-and-engineered-features-derived" title="Embedded Dataset Viewer" frameborder="0" allowfullscreen></iframe></textarea>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-body">
+            <h4 class="card-title">Share via email or social media</h4>
+            <p style="padding-bottom: 10px;">Click the buttons below:</p>
+            <!-- Share this -->
+            <div class="sharethis-inline-share-buttons"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-body">
+            <h4 class="card-title">Share a link to this dataset</h4>
+            <p>
+              <strong>Permalink:</strong>
+              https://ieee-dataport.org//documents/lunglocai-3d-isotropic-3d-lung-nodule-candidate-patches-and-engineered-features-derived
+            </p>
+            <p>
+              <strong>DOI Link:</strong>
+              https://dx.doi.org/10.21227/0x9w-1y93
+            </p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!--Zip Content Modal -->
+<div class="modal modalDataSet fade" id="zipContentModal" tabindex="-1" aria-labelledby="zipContentModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="zipContentModalLabel"></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body overflow-auto" style="max-height: 500px;">
+        <div id="tree-container" class="s3-file-lists">
+          Loading...
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+    </div>
+  </div>
+<div class="views-element-container block block-views block-views-blockdatasets-home-block-2" id="block-dataport-bootstrap-views-block-datasets-home-block-2">
+  
+    
+      <div class="content">
+      <div><div class="px-4 mb-4 view view-datasets-home view-id-datasets_home view-display-id-block_2 js-view-dom-id-5ac4e7cdae9ef8c2dbf5f63034de36646b477edb85919a0ccb243ace4ed93e0e">
+  
+    
+      
+  
+          </div>
+</div>
+
+    </div>
+  </div>
+<div class="views-element-container block block-views block-views-blockdatasets-home-block-3" id="block-dataport-bootstrap-views-block-datasets-home-block-3">
+  
+    
+      <div class="content">
+      <div><div class="px-4 view view-datasets-home view-id-datasets_home view-display-id-block_3 js-view-dom-id-42d37f365839dc7907a0dc16a6f91529c0792122053a7b178e145eadb6d19dd5">
+  
+    
+      <div class="view-header">
+      <h3>More like this Dataset</h3>
+    </div>
+      
+      <div class="view-content row">
+          <div class="col-md-4 col-lg-2 pb-2 views-row">
+    
+
+<article data-history-node-id="3976" class="node node--type-document node--view-mode-card clearfix">
+  <div>
+            
+                      <img src="/sites/default/files/styles/home/public/49.jpg.webp?itok=Yrmk2oGT" alt="Dataset image">
+        </div>
+  <h6>
+	  <a class="text-break" href="/documents/cataract-surgery-dataset-eye-positioning-and-alignment">Cataract Surgery Dataset for Eye Positioning and Alignment</a>
+	</h6>
+</article>
+
+  </div>
+    <div class="col-md-4 col-lg-2 pb-2 views-row">
+    
+
+<article data-history-node-id="3323" class="node node--type-open-access node--view-mode-card clearfix">
+  <div>
+        
+        <img src="/sites/default/files/styles/home/public/dataset_intro.jpg.webp?itok=OT4n8N8s" alt="Dataset image">
+      </div>
+  <h6>
+	  <a class="text-break" href="/open-access/flame-dataset-aerial-imagery-pile-burn-detection-using-drones-uavs">The FLAME dataset: Aerial Imagery Pile burn detection using drones (UAVs)</a>
+	</h6>
+</article>
+
+  </div>
+    <div class="col-md-4 col-lg-2 pb-2 views-row">
+    
+
+<article data-history-node-id="3354" class="node node--type-open-access node--view-mode-card clearfix">
+  <div>
+        
+        <img src="/sites/default/files/styles/home/public/Logo_ISBI_640.png.webp?itok=Jhzxji8H" alt="Dataset image">
+      </div>
+  <h6>
+	  <a class="text-break" href="/open-access/retinal-fundus-multi-disease-image-dataset-rfmid">Retinal Fundus Multi-disease Image Dataset (RFMiD)</a>
+	</h6>
+</article>
+
+  </div>
+    <div class="col-md-4 col-lg-2 pb-2 views-row">
+    
+
+<article data-history-node-id="1729" class="node node--type-open-access node--view-mode-card clearfix">
+  <div>
+        
+        <img src="/sites/default/files/styles/home/public/beirut-OSCD.png.webp?itok=ur3i8PXQ" alt="Dataset image">
+      </div>
+  <h6>
+	  <a class="text-break" href="/open-access/oscd-onera-satellite-change-detection">OSCD - Onera Satellite Change Detection</a>
+	</h6>
+</article>
+
+  </div>
+    <div class="col-md-4 col-lg-2 pb-2 views-row">
+    
+
+<article data-history-node-id="3756" class="node node--type-document node--view-mode-card clearfix">
+  <div>
+            
+                      <img src="/sites/default/files/styles/home/public/Sample16.jpg.webp?itok=53nDzKI4" alt="Dataset image">
+        </div>
+  <h6>
+	  <a class="text-break" href="/documents/indian-regions-soil-image-database-irsid-dataset-classification-indian-soils">Indian Regions Soil Image Database (IRSID): A dataset for classification of Indian soils</a>
+	</h6>
+</article>
+
+  </div>
+    <div class="col-md-4 col-lg-2 pb-2 views-row">
+    
+
+<article data-history-node-id="1797" class="node node--type-open-access node--view-mode-card clearfix">
+  <div>
+        
+        <img src="/sites/default/files/styles/home/public/2019-logo-rev7s_0.png.webp?itok=Cud8NcA4" alt="Dataset image">
+      </div>
+  <h6>
+	  <a class="text-break" href="/open-access/data-fusion-contest-2019-dfc2019">Data Fusion Contest 2019 (DFC2019)</a>
+	</h6>
+</article>
+
+  </div>
+
+    </div>
+  
+          </div>
+</div>
+
+    </div>
+  </div>
+
+
+        </section>
+      </main>
+          </div>
+  </div>
+
+      <div class="container-fluid py-4 px-4 featured-bottom">
+        <section class="row region region-featured-bottom">
+    <div id="block-dataport-bootstrap-marketonewslettersignup" class="block block-dataport-custom block-marketo-newsletter-block">
+  
+    
+            <nav class="py-1 pl-0">
+        <a href="/">
+          <img class="logo" src="/themes/custom/dataport_bootstrap/images/dataport-logo-white.svg" alt="IEEE DataPort" width="300" height="53" loading="lazy">
+        </a>
+      </nav>
+        <div class="content">
+      <div class="marketo-newsletter-form"><div class="marketo-newsletter-title">Newsletter Signup:</div><form class="marketo-pending"></form></div>
+    </div>
+          <div class="mb-3">
+        <a href="https://x.com/IEEEDataPort" target="_blank">
+          <img class="mr-2" src="/themes/custom/dataport_bootstrap/images/x-logo.svg" alt="X" width="21" height="21" loading="lazy">
+        </a>
+        <a href="https://www.youtube.com/@ieeedataport7743" target="_blank">
+          <img style="margin-left:6px;" src="/themes/custom/dataport_bootstrap/images/youtube.svg" alt="Youtube" width="32" height="22" loading="lazy">
+        </a>
+        <a href="https://www.linkedin.com/company/ieee-dataport" target="_blank">
+          <img style="margin-left:6px;" src="/themes/custom/dataport_bootstrap/images/InBug-White.png" alt="LinkedIn" width="24" height="22" loading="lazy">
+        </a>
+      </div>
+      </div>
+<nav role="navigation" aria-labelledby="block-dataport-bootstrap-whyieeedataport-menu" id="block-dataport-bootstrap-whyieeedataport" class="block block-menu navigation menu--why-ieee-dataport">
+            
+  <h2 class="visually-hidden" id="block-dataport-bootstrap-whyieeedataport-menu">Why IEEE DataPort?</h2>
+  
+
+        
+                  <ul class="clearfix nav" data-component-id="bootstrap_barrio:menu">
+                    <li class="nav-item">
+                <a href="/why-ieee-dataport" class="nav-link nav-link--why-ieee-dataport" data-drupal-link-system-path="node/2567">Why IEEE DataPort?</a>
+              </li>
+                <li class="nav-item">
+                <a href="/datasets" class="nav-link nav-link--datasets" data-drupal-link-system-path="node/20">Access Datasets</a>
+              </li>
+                <li class="nav-item">
+                <a href="/submit-dataset" class="nav-link nav-link--submit-dataset" data-drupal-link-system-path="node/782">Submit a Dataset</a>
+              </li>
+                <li class="nav-item">
+                <a href="/subscribe" class="nav-link nav-link--subscribe" data-drupal-link-system-path="node/914">Subscribe</a>
+              </li>
+                <li class="nav-item">
+                <a href="/contact-us" class="nav-link nav-link--contact-us" data-drupal-link-system-path="node/93991">Contact Us</a>
+              </li>
+        </ul>
+  
+
+
+
+  </nav>
+<nav role="navigation" aria-labelledby="block-dataport-bootstrap-ieeedataportresources-menu" id="block-dataport-bootstrap-ieeedataportresources" class="block block-menu navigation menu--ieee-dataport-resources">
+            
+  <h2 class="visually-hidden" id="block-dataport-bootstrap-ieeedataportresources-menu">IEEE DataPort Resources</h2>
+  
+
+        
+                  <ul class="clearfix nav" data-component-id="bootstrap_barrio:menu">
+                    <li class="nav-item">
+                <a href="/news" class="nav-link nav-link--news" data-drupal-link-system-path="node/3906">IEEE DataPort Resources</a>
+              </li>
+                <li class="nav-item">
+                <a href="/search" class="nav-link nav-link--search" data-drupal-link-system-path="search">Dataset Search</a>
+              </li>
+                <li class="nav-item">
+                <a href="/news" class="nav-link nav-link--news" data-drupal-link-system-path="node/3906">Newsletters and Insights</a>
+              </li>
+                <li class="nav-item">
+                <a href="/use-cases-and-additional-resources" class="nav-link nav-link--use-cases-and-additional-resources" data-drupal-link-system-path="node/4591">Use Cases</a>
+              </li>
+                <li class="nav-item">
+                <a href="https://supportcenter.ieee.org/" class="nav-link nav-link-https--supportcenterieeeorg-">IEEE Support Center</a>
+              </li>
+                <li class="nav-item">
+                <a href="/help" class="nav-link nav-link--help" data-drupal-link-system-path="node/744">Help &amp; FAQs</a>
+              </li>
+        </ul>
+  
+
+
+
+  </nav>
+<nav role="navigation" aria-labelledby="block-dataport-bootstrap-businesssolutions-menu" id="block-dataport-bootstrap-businesssolutions" class="block block-menu navigation menu--business-solutions">
+            
+  <h2 class="visually-hidden" id="block-dataport-bootstrap-businesssolutions-menu">Business Solutions</h2>
+  
+
+        
+                  <ul class="clearfix nav" data-component-id="bootstrap_barrio:menu">
+                    <li class="nav-item">
+                <a href="/institutional-subscriptions" class="nav-link nav-link--institutional-subscriptions" data-drupal-link-system-path="node/9127">Business Solutions</a>
+              </li>
+                <li class="nav-item">
+                <a href="/institutional-subscriptions" class="nav-link nav-link--institutional-subscriptions" data-drupal-link-system-path="node/9127">Institutional Subscriptions</a>
+              </li>
+                <li class="nav-item">
+                <a href="/corporate-programs" class="nav-link nav-link--corporate-programs" data-drupal-link-system-path="node/12786">Corporate Partnerships</a>
+              </li>
+                <li class="nav-item">
+                <a href="https://ieee-dataport.org/sites/default/files/2025-09/IEEE_DataPort_Media_Kit_2025_Rev2.pdf" class="nav-link nav-link-https--ieee-dataportorg-sites-default-files-2025-09-ieee-dataport-media-kit-2025-rev2pdf">Advertising/Media Kit</a>
+              </li>
+                <li class="nav-item">
+                <a href="/ieee-dataport-data-competition-sponsorship-opportunities" class="nav-link nav-link--ieee-dataport-data-competition-sponsorship-opportunities" data-drupal-link-system-path="node/15019">Data Competition Sponsorship</a>
+              </li>
+        </ul>
+  
+
+
+
+  </nav>
+
+  </section>
+
+    </div>
+  
+      <footer class="site-footer py-3">
+        <section class="row region region-footer mx-3">
+    <div id="block-dataport-bootstrap-footerlinks" class="block-content-basic block block-block-content block-block-contentb4865bc9-dce6-425e-977d-076a76a6da91">
+  
+    
+      <div class="content">
+      
+            <div class="clearfix text-formatted field field--name-body field--type-text-with-summary field--label-hidden field__item"><div class="row py-2 mx-auto justify-content-center"><p class="text-center"><a href="http://www.ieee.org/index.html" target="_blank">Home</a> &nbsp;|&nbsp; <a href="http://www.ieee.org/sitemap.html" target="_blank">Sitemap/More Sites</a> &nbsp;|&nbsp; <a href="http://www.ieee.org/about/contact_center/index.html" target="_blank">Contact</a> &nbsp;|&nbsp; <a href="http://www.ieee.org/accessibility_statement.html" target="_blank">Accessibility</a> &nbsp;|&nbsp; <a href="http://www.ieee.org/p9-26.html" target="_blank">Nondiscrimination Policy</a> &nbsp;|&nbsp; <a href="http://ieee-ethics-reporting.org/" target="_blank">IEEE Ethics Reporting</a> &nbsp;|&nbsp; <a href="http://www.ieee.org/security_privacy.html" target="_blank">IEEE Privacy Policy</a> &nbsp;|&nbsp; <a href="https://www.ieee.org/about/help/site-terms-conditions.html" target="_blank">Terms &amp; Disclosures</a></p><p class="text-center">© Copyright&nbsp;<script type="text/javascript">document.write((new Date()).getFullYear());</script> IEEE - All rights reserved. A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the benefit of humanity.<br>&nbsp;</p></div></div>
+      
+    </div>
+  </div>
+
+  </section>
+
+    </footer>
+  
+  </div>
+
+    
+    <script src="/sites/default/files/js/js_Cf-UY18h_MWL4JZ1u9PHVJKGFGSg7AtQfqJwpAddGqQ.js?scope=footer&amp;delta=0&amp;language=en&amp;theme=dataport_bootstrap&amp;include=eJxtkdtSAyEMQH8Ilwc_iAmXxVQgmAR1_17GSp12-8Ik54QQwBOpKEN3HpiRbC7kobyIHgVbNoE42cijQ9kiQqG8wQW-rxybJm7TXD5G4mPbiauJoNCJ1fnV2kKUZ_gWPZMPc9wqwhClakPB7gk4nkykr1YIogs0mp70jiU5GbUCHyf5Bi1OHZFTUOLDKad0qppb35OSu7_un5RXtyYwO34mUWC7gs2DJJOJ8jxFIds8l8f8-sB3sJrOKHV9xG9iZkNFUQyy-D_5Aabrut4"></script>
+<script src="https://securepubads.g.doubleclick.net/tag/js/gpt.js" async crossorigin="anonymous"></script>
+<script src="/sites/default/files/js/js_3d3yJK6JOP3BoNs7B0rwHF1M_SZ_FTtV0zC9AaiuEKs.js?scope=footer&amp;delta=2&amp;language=en&amp;theme=dataport_bootstrap&amp;include=eJxtkdtSAyEMQH8Ilwc_iAmXxVQgmAR1_17GSp12-8Ik54QQwBOpKEN3HpiRbC7kobyIHgVbNoE42cijQ9kiQqG8wQW-rxybJm7TXD5G4mPbiauJoNCJ1fnV2kKUZ_gWPZMPc9wqwhClakPB7gk4nkykr1YIogs0mp70jiU5GbUCHyf5Bi1OHZFTUOLDKad0qppb35OSu7_un5RXtyYwO34mUWC7gs2DJJOJ8jxFIds8l8f8-sB3sJrOKHV9xG9iZkNFUQyy-D_5Aabrut4"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/clipboard.js/1.5.10/clipboard.min.js"></script>
+<script src="/sites/default/files/js/js_aqNJp2akDtKCoLfqUIDMZp6tmBQUxDhgM3F_9FkDQ78.js?scope=footer&amp;delta=4&amp;language=en&amp;theme=dataport_bootstrap&amp;include=eJxtkdtSAyEMQH8Ilwc_iAmXxVQgmAR1_17GSp12-8Ik54QQwBOpKEN3HpiRbC7kobyIHgVbNoE42cijQ9kiQqG8wQW-rxybJm7TXD5G4mPbiauJoNCJ1fnV2kKUZ_gWPZMPc9wqwhClakPB7gk4nkykr1YIogs0mp70jiU5GbUCHyf5Bi1OHZFTUOLDKad0qppb35OSu7_un5RXtyYwO34mUWC7gs2DJJOJ8jxFIds8l8f8-sB3sJrOKHV9xG9iZkNFUQyy-D_5Aabrut4"></script>
+<script src="//engage.ieee.org/js/forms2/js/forms2.min.js"></script>
+<script src="/sites/default/files/js/js_p3s_iUOaVJpaYp-rWTJElG9F4NyoMQXfe2IIxCNKNrs.js?scope=footer&amp;delta=6&amp;language=en&amp;theme=dataport_bootstrap&amp;include=eJxtkdtSAyEMQH8Ilwc_iAmXxVQgmAR1_17GSp12-8Ik54QQwBOpKEN3HpiRbC7kobyIHgVbNoE42cijQ9kiQqG8wQW-rxybJm7TXD5G4mPbiauJoNCJ1fnV2kKUZ_gWPZMPc9wqwhClakPB7gk4nkykr1YIogs0mp70jiU5GbUCHyf5Bi1OHZFTUOLDKad0qppb35OSu7_un5RXtyYwO34mUWC7gs2DJJOJ8jxFIds8l8f8-sB3sJrOKHV9xG9iZkNFUQyy-D_5Aabrut4"></script>
+
+  </body>
+</html>

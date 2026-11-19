@@ -1,0 +1,762 @@
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    
+        
+            
+
+
+<meta charset="UTF-8">
+<meta http-equiv='Content-Type' content='text/html; charset=utf-8'>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+        
+
+        
+            
+    
+
+
+
+<meta property="og:type" content="website">
+<meta property="twitter:card" content="summary_large_image">
+<meta property="og:url" content="https://luna16.grand-challenge.org/Data/">
+<meta property="og:site_name" content="grand-challenge.org">
+
+
+    
+
+    <meta name="title" content="LUNA16 - Grand Challenge">
+    <meta property="og:title" content="LUNA16 - Grand Challenge">
+
+    <meta name="description" content="The LUNA16 challenge: automatic nodule detection on chest CT">
+    <meta property="og:description" content="The LUNA16 challenge: automatic nodule detection on chest CT">
+
+    
+        <meta property="og:image" content="https://public.grand-challenge-user-content.org/logos/challenge/71/luna16_logo/1/300w.avif">
+    
+
+
+
+
+        
+
+        <title>
+            
+    Data - LUNA16 - Grand Challenge
+
+            
+                
+            
+        </title>
+    
+
+    
+        
+
+
+
+
+<script type="text/javascript" src="https://static.grand-challenge.org/9d6895e/vendored/jquery/jquery.min.js"></script>
+
+    
+
+    
+        
+    
+
+    
+        
+
+
+<link rel="stylesheet" href="https://static.grand-challenge.org/9d6895e/CACHE/css/output.21129494455e.css" type="text/css" media="screen"><link rel="stylesheet" href="https://static.grand-challenge.org/9d6895e/CACHE/css/output.60163e8f4b52.css" type="text/css">
+
+<link rel="shortcut icon" href="https://static.grand-challenge.org/9d6895e/images/favicon.ico"/>
+
+    
+</head>
+
+<body class="d-flex flex-column min-vh-100">
+
+
+    
+
+    
+        
+
+
+<nav class="navbar navbar-light navbar-top navbar-expand-md shadow bg-white">
+    <div class="container">
+        <a class="navbar-brand mr-md-2 text-capitalize"
+           href="https://grand-challenge.org/">
+            Grand Challenge
+        </a>
+        <button class="navbar-toggler" type="button" data-toggle="collapse"
+                data-target="#collapsibleNavbar">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="collapsibleNavbar">
+            <ul class="navbar-nav mr-auto">
+                <li class="nav-item">
+                    <a class="nav-link "
+                       href="https://grand-challenge.org/challenges/">
+                        Challenges
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link "
+                       href="https://grand-challenge.org/algorithms/">
+                        Algorithms
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link "
+                       href="https://grand-challenge.org/reader-studies/">
+                        Reader Studies
+                    </a>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link" href="#" id="navbarDropdownMenuLink" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                        <i class="fa fa-ellipsis-h"></i>
+                    </a>
+                    <div class="dropdown-menu" aria-labelledby="navbarDropdownMenuLink">
+                        <a class="dropdown-item" href="https://grand-challenge.org/blogs/">Blog</a>
+                        <a class="dropdown-item" href="https://grand-challenge.org/archives/">Archives</a>
+                        <div class="dropdown-divider"></div>
+                        
+                        <a class="dropdown-item" href="https://grand-challenge.org/about/"></a>
+                        <a class="dropdown-item" href="https://grand-challenge.org/stats/">Statistics</a>
+                        
+                            <a class="dropdown-item" href="https://grand-challenge.org/policies/terms-of-service/">Terms of Service</a>
+                        
+                            <a class="dropdown-item" href="https://grand-challenge.org/policies/privacy/">Privacy Policy</a>
+                        
+                    </div>
+                </li>
+            </ul>
+            <ul class="navbar-nav">
+                
+
+
+
+<li class="nav-item dropdown my-auto">
+    <a href="#" class="nav-link dropdown-toggle"
+       data-toggle="dropdown" role="button"
+       aria-haspopup="true"
+       aria-expanded="false">
+        Help
+    </a>
+    <div class="dropdown-menu dropdown-menu-right">
+        
+            <h6 class="dropdown-header">LUNA16 Support</h6>
+            
+            
+                <a class="dropdown-item"
+                    target="_blank"
+                    href="mailto:colin.jacobs@radboudumc.nl">
+                    <i class="fas fa-envelope fa-fw"></i>
+                    &nbsp;Email LUNA16 Organizers
+                </a>
+            
+            <div class="dropdown-divider"></div>
+        
+        <h6 class="dropdown-header">Grand Challenge Support</h6>
+        <a class="dropdown-item"
+           href="https://grand-challenge.org/documentation/">
+            <i class="fas fa-book fa-fw"></i>
+            &nbsp;Grand Challenge Documentation
+        </a>
+    </div>
+</li>
+
+    <li class="pr-2 my-auto"><a
+            class="btn btn-outline-primary"
+            href="https://grand-challenge.org/accounts/login/?next=https://luna16.grand-challenge.org/Data/#signin">Sign In</a></li>
+    <li class="my-auto"><a
+            class="btn btn-outline-primary"
+            href="https://grand-challenge.org/accounts/signup/?next=https://luna16.grand-challenge.org/Data/#register">Register</a></li>
+
+
+            </ul>
+        </div>
+    </div>
+</nav>
+
+    
+
+    <div class="container-fluid bg-primary">
+        <div class="container">
+            <nav aria-label="breadcrumb">
+                
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="https://grand-challenge.org/challenges/">Challenges</a></li>
+        <li class="breadcrumb-item"><a
+                href="https://luna16.grand-challenge.org/">LUNA16</a></li>
+        <li class="breadcrumb-item active"
+            aria-current="page">
+            Data
+        </li>
+    </ol>
+
+            </nav>
+        </div>
+    </div>
+
+    <main role="main" class="flex-fill">
+
+        
+            
+
+
+
+
+
+
+
+
+        
+
+        <div class="container pb-3 mt-3">
+
+            
+                
+                    
+
+
+
+    <div class="row mb-3">
+        <div class="col-12">
+            <a style="width: 100%;"
+               href="https://luna16.grand-challenge.org/">
+                <picture>
+  <source type="image/avif"
+          srcset="https://public.grand-challenge-user-content.org/b/71/luna16_header/800w.avif 800w, https://public.grand-challenge-user-content.org/b/71/luna16_header/100w.avif 100w, https://public.grand-challenge-user-content.org/b/71/luna16_header/900w.avif 900w, https://public.grand-challenge-user-content.org/b/71/luna16_header/200w.avif 200w, https://public.grand-challenge-user-content.org/b/71/luna16_header/1000w.avif 1000w, https://public.grand-challenge-user-content.org/b/71/luna16_header/300w.avif 300w, https://public.grand-challenge-user-content.org/b/71/luna16_header/400w.avif 400w, https://public.grand-challenge-user-content.org/b/71/luna16_header/500w.avif 500w, https://public.grand-challenge-user-content.org/b/71/luna16_header/600w.avif 600w, https://public.grand-challenge-user-content.org/b/71/luna16_header/700w.avif 700w"
+          sizes="(min-width: 0px) and (max-width: 1199px) 100vw, 1200px">
+  <img src="https://public.grand-challenge-user-content.org/b/71/luna16_header.png" alt="Challenge Banner" width="100%" height="100%" class="rounded w-100" loading="lazy">
+</picture>
+
+            </a>
+        </div>
+    </div>
+
+
+                
+                <div id="messages">
+                    
+
+                </div>
+                
+
+            
+
+            
+                
+                    
+
+
+
+
+    <nav class="navbar navbar-expand-sm navbar-light p-0 mb-3 mx-0 border-bottom align-items-start challenge-topbar">
+        <div class="col mr-auto px-0">
+            <ul class="nav navbar-nav nav-tabs">
+                <li class="nav-item">
+                    <a class="nav-link  show active"
+                       href="https://luna16.grand-challenge.org/">
+                        <i class="fas fa-info fa-fw"></i>&nbsp;&nbsp;Info
+                    </a>
+                </li>
+
+                
+                
+
+                
+                <li class="nav-item">
+                    <a class="nav-link "
+                       href="https://luna16.grand-challenge.org/challenge/statistics/">
+                        <i class="fas fa-chart-bar fa-fw"></i>&nbsp;&nbsp;Statistics
+                    </a>
+                </li>
+                
+            </ul>
+        </div>
+
+        
+            <div class="col-auto py-0 px-0">
+                <a class="btn btn-success"
+                   href="https://luna16.grand-challenge.org/participants/registration/create/"
+                   role="button">
+                    Join
+                </a>
+            </div>
+        
+    </nav>
+
+
+
+                
+                <div class="row">
+                    
+    <div class="col-md-3">
+        <ul class="nav nav-pills flex-column mb-3">
+            
+                
+                    <li class="nav-item">
+                        <a class="nav-link px-2 py-1 mb-1 d-flex align-items-center "
+                           href="https://luna16.grand-challenge.org/Home/">
+                            
+                                <i class="fa fa-fw mr-1 flex-shrink-0"></i>
+                            
+                            Home
+                        </a>
+                    </li>
+                
+            
+                
+                    <li class="nav-item">
+                        <a class="nav-link px-2 py-1 mb-1 d-flex align-items-center "
+                           href="https://luna16.grand-challenge.org/Description/">
+                            
+                                <i class="fa fa-fw mr-1 flex-shrink-0"></i>
+                            
+                            Description
+                        </a>
+                    </li>
+                
+            
+                
+                    <li class="nav-item">
+                        <a class="nav-link px-2 py-1 mb-1 d-flex align-items-center "
+                           href="https://luna16.grand-challenge.org/Procedure/">
+                            
+                                <i class="fa fa-fw mr-1 flex-shrink-0"></i>
+                            
+                            Procedure
+                        </a>
+                    </li>
+                
+            
+                
+                    <li class="nav-item">
+                        <a class="nav-link px-2 py-1 mb-1 d-flex align-items-center active"
+                           href="https://luna16.grand-challenge.org/Data/">
+                            
+                                <i class="fa fa-fw mr-1 flex-shrink-0"></i>
+                            
+                            Data
+                        </a>
+                    </li>
+                
+            
+                
+                    <li class="nav-item">
+                        <a class="nav-link px-2 py-1 mb-1 d-flex align-items-center "
+                           href="https://luna16.grand-challenge.org/Evaluation/">
+                            
+                                <i class="fa fa-fw mr-1 flex-shrink-0"></i>
+                            
+                            Evaluation
+                        </a>
+                    </li>
+                
+            
+                
+                    <li class="nav-item">
+                        <a class="nav-link px-2 py-1 mb-1 d-flex align-items-center "
+                           href="https://luna16.grand-challenge.org/Results/">
+                            
+                                <i class="fa fa-fw mr-1 flex-shrink-0"></i>
+                            
+                            Results
+                        </a>
+                    </li>
+                
+            
+                
+                    <li class="nav-item">
+                        <a class="nav-link px-2 py-1 mb-1 d-flex align-items-center "
+                           href="https://luna16.grand-challenge.org/Download/">
+                            
+                                <i class="fa fa-fw mr-1 flex-shrink-0"></i>
+                            
+                            Download
+                        </a>
+                    </li>
+                
+            
+                
+                    <li class="nav-item">
+                        <a class="nav-link px-2 py-1 mb-1 d-flex align-items-center "
+                           href="https://luna16.grand-challenge.org/Submit/">
+                            
+                                <i class="fas fa-lock fa-fw mr-1 flex-shrink-0" title="Page is only visible by participants of this challenge"></i>
+                            
+                            Submit
+                        </a>
+                    </li>
+                
+            
+                
+            
+                
+            
+                
+            
+                
+                    <li class="nav-item">
+                        <a class="nav-link px-2 py-1 mb-1 d-flex align-items-center "
+                           href="https://luna16.grand-challenge.org/Tutorial/">
+                            
+                                <i class="fas fa-lock fa-fw mr-1 flex-shrink-0" title="Page is only visible by participants of this challenge"></i>
+                            
+                            Tutorial
+                        </a>
+                    </li>
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+                
+            
+            
+                <li class="nav-item">
+                    <a class="nav-link px-2 py-1 mb-1 d-flex align-items-center" target="_blank" href="mailto:colin.jacobs@radboudumc.nl">
+                        <i class="fas fa-envelope fa-fw mr-1"></i>
+                        Email organizers
+                    </a>
+                </li>
+            
+        </ul>
+    </div>
+
+                    <div class="col overflow-auto">
+                        
+    <div class="ml-lg-3">
+        
+
+        
+
+        
+
+        <div id="pageContainer">
+            <h3 id="data">Data<a class="headerlink text-muted small pl-1" href="#data" title="Permanent link">¶</a></h3>
+<p>For this challenge, we use the publicly available <a href="http://wiki.cancerimagingarchive.net/display/Public/LIDC-IDRI">LIDC/IDRI
+database</a>.
+This data uses the <a href="https://creativecommons.org/licenses/by/3.0/">Creative Commons Attribution 3.0 Unported
+License</a>. The data for
+LUNA16 is made available under a similar license, the
+<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution 4.0 International
+License</a>.</p>
+<p>We excluded scans with a slice thickness greater than 2.5 mm. In total,
+888 CT scans are included. The LIDC/IDRI database also contains
+annotations which were collected during a two-phase annotation process
+using 4 experienced radiologists. Each radiologist marked lesions they
+identified as non-nodule, nodule \&lt; 3 mm, and nodules &gt;= 3 mm.
+See <a href="http://www.ncbi.nlm.nih.gov/pubmed/21452728">this publication</a> for
+the details of the annotation process. The reference standard of our
+challenge consists of all nodules &gt;= 3 mm accepted by at least 3 out of
+4 radiologists. Annotations that are not included in the reference
+standard (non-nodules, nodules \&lt; 3 mm, and nodules annotated by only 1
+or 2 radiologists) are referred as irrelevant findings. The list of
+irrelevant findings is provided inside the evaluation
+script (<strong>annotations_excluded.csv</strong>).</p>
+<p>How to download the data is described on the <a href="http://luna16.grand-challenge.org/download/">download
+page</a>. The data is
+structured as follows:</p>
+<ul>
+<li>**subset0.zip **to <strong>subset9.zip</strong>: 10 zip files which contain all CT
+  images</li>
+<li><strong>annotations.csv</strong>: csv file that contains the annotations used as
+  reference standard for the 'nodule detection' track</li>
+<li><strong>sampleSubmission.csv</strong>: an example of a submission file in the
+  correct format</li>
+<li><strong>candidates.csv</strong>: the original set of candidates used for the LUNA16
+  workshop at ISBI2016. This file is kept for completeness, but should
+  not be used, use candidates_V2.csv instead (see more info below).</li>
+<li><strong>candidates_V2.csv</strong>: csv file that contains an extended set of
+  candidate locations for the ‘false positive reduction’ track. </li>
+<li><strong>evaluation script</strong>: the evaluation script that is used in the
+  LUNA16 framework</li>
+<li><strong>lung segmentation</strong>: a directory that contains the lung segmentation
+  for CT images computed using automatic algorithms</li>
+<li><strong>additional_annotations.csv</strong>: csv file that contain additional
+  nodule annotations from our observer study. The file will be available
+  soon</li>
+</ul>
+<p>Note: The dataset is used for both training and testing dataset. To
+allow easier reproducibility, please use the given subsets for training
+the algorithm for 10-folds cross-validation.</p>
+<h3 id="images">Images<a class="headerlink text-muted small pl-1" href="#images" title="Permanent link">¶</a></h3>
+<p>The complete dataset is divided into 10 subsets that should be used for
+the 10-fold cross-validation. All subsets are available as compressed
+zip files.</p>
+<p>In each subset, CT images are stored in <a href="http://www.itk.org/Wiki/ITK/File_Formats">MetaImage (mhd/raw)
+format</a>. Each .mhd file is
+stored with a separate .raw binary file for the pixeldata. You can read
+a preliminary tutorial on how to handle, open and visualize .mhd images
+on the <a href="/forum/">Forum page</a>. A detailed tutorial on how to read .mhd
+images will be available soon on the same <a href="/forum/">Forum page</a>.</p>
+<h3 id="annotations">Annotations<a class="headerlink text-muted small pl-1" href="#annotations" title="Permanent link">¶</a></h3>
+<p>The annotation file is a csv file that contains one finding per line.
+Each line holds the SeriesInstanceUID of the scan, the x, y, and z
+position of each finding in world coordinates; and the corresponding
+diameter in mm. The annotation file contains 1186 nodules.</p>
+<h3 id="candidates">Candidates<a class="headerlink text-muted small pl-1" href="#candidates" title="Permanent link">¶</a></h3>
+<p>The candidates file is a csv file that contains nodule candidate per
+line. Each line holds the scan name, the x, y, and z position of each
+candidate in world coordinates, and the corresponding class. The list of
+candidates is provided for participants who are following the ‘false
+positive reduction’ track. Tutorial on how to view lesions given the
+location of candidates will be available on the <a href="/forum/">Forum</a> page.</p>
+<p>The candidate locations are computed using three existing candidate
+detection algorithms [1-3]. As lesions can be detected by multiple
+candidates, those that are located \&lt;= 5 mm are merged. Using this
+method, 1120 out of 1186 nodules are detected with 551,065 candidates.
+For convenience, the corresponding class label (0 for non-nodule and 1
+for nodule) for each candidate is provided in the list. It has to be
+noted that there can be multiple candidates per nodule.</p>
+<p>After ISBI 2016, we have decided to release a new set of candidates,
+candidates_V2.csv, for the false positive reduction track. This updated
+set is obtained by merging the previous candidates with the ones from
+the full CAD systems etrocad (jefvdmb2) and M5LCADThreshold0.3
+(atraverso). The new combined set achieves a substantially higher
+detection sensitivity (1,166/1,186 nodules), offering the participants
+in the false positive reduction track the possibility to further improve
+the overall performance of their submissions.</p>
+<h3 id="lung-segmentation">Lung segmentation<a class="headerlink text-muted small pl-1" href="#lung-segmentation" title="Permanent link">¶</a></h3>
+<p>To aid the development of the nodule detection algorithm, lung
+segmentation images computed using an automatic segmentation algorithm
+[4] are provided. The lung segmentation images are not intended to be
+used as the reference standard for any segmentation study.</p>
+<h3 id="dicom-images">DICOM images<a class="headerlink text-muted small pl-1" href="#dicom-images" title="Permanent link">¶</a></h3>
+<p>An alternative format for the CT data is DICOM (.dcm). You can read a
+preliminary tutorial on how to handle, open and visualize .dcm  images
+on the <a href="/forum/">Forum page</a>. The original DICOM files for LIDC-IDRI
+images can be downloaded from the <a href="https://wiki.cancerimagingarchive.net/display/Public/LIDC-IDRI">LIDC-IDRI
+website</a>.</p>
+<h3 id="references">References<a class="headerlink text-muted small pl-1" href="#references" title="Permanent link">¶</a></h3>
+<p>[1] K. Murphy, B. van Ginneken, A. M. R. Schilham, B. J. de Hoop, H.
+A. Gietema, and M. Prokop, “A large scale evaluation of automatic
+pulmonary nodule detection in chest CT using local image features and
+k-nearest-neighbour classification,” Medical Image Analysis, vol. 13,
+pp. 757–770, 2009.</p>
+<p>[2] C. Jacobs, E. M. van Rikxoort, T. Twellmann, E. T. Scholten, P. A.
+de Jong, J. M. Kuhnigk, M. Oudkerk, H. J. de Koning, M. Prokop, C.
+Schaefer-Prokop, and B. van Ginneken, “Automatic detection of subsolid
+pulmonary nodules in thoracic computed tomography images,” Medical Image
+Analysis, vol. 18, pp. 374–384, 2014</p>
+<p>[3] A. A. A. Setio, C. Jacobs, J. Gelderblom, and B. van Ginneken,
+“Automatic detection of large pulmonary solid nodules in thoracic CT
+images,” Medical Physics, vol. 42, no. 10, pp. 5642–5653, 2015.</p>
+<p>[4] E. M. van Rikxoort, B. de Hoop, M. A. Viergever, M. Prokop, and
+B. van Ginneken, "Automatic lung segmentation from thoracic computed
+tomography scans using a hybrid approach with error detection", Medical
+Physics, vol. 4236 no. 10, pp. 2934-2947, 2009.</p>
+        </div>
+
+        
+            
+        
+    </div>
+
+                    </div>
+                </div>
+            
+        </div>
+
+        
+        
+    </main>
+
+
+
+    
+
+
+
+    
+
+
+
+
+
+    
+    <footer class="footer">
+        <div class="container">
+            <div class="row small border-top">
+                <div class="col-sm-6 col-md-3 pt-3">
+                    <h6 class="text-uppercase text-primary mb-2">Grand Challenge</h6>
+                    <ul class="list-unstyled ml-1 mb-0">
+                        
+                            <li>
+                                
+                                <a class="text-secondary"
+                                        
+                                   href="https://grand-challenge.org/about-us/">
+                                        
+                                    About Us
+                                </a>
+                            </li>
+                        
+                            <li>
+                                
+                                <a class="text-secondary"
+                                        
+                                   href="https://grand-challenge.org/challenge-pricing-and-hosting-requirements/">
+                                        
+                                    Challenge Pricing &amp; Hosting Requirements
+                                </a>
+                            </li>
+                        
+                            <li>
+                                
+                                <a class="text-secondary"
+                                        
+                                   href="https://grand-challenge.org/support/">
+                                        
+                                    Support &amp; Documentation
+                                </a>
+                            </li>
+                        
+                            <li>
+                                
+                                <a class="text-secondary"
+                                        
+                                   href="https://grand-challenge.org/vulnerability-disclosure/">
+                                        
+                                    Vulnerability Disclosure
+                                </a>
+                            </li>
+                        
+                        <li>
+                            <a class="text-secondary"
+                               href="https://grand-challenge.org/stats/">
+                                Statistics
+                            </a>
+                        </li>
+                        <li>
+                            <a class="text-secondary"
+                               href="https://diagnijmegen.github.io/rse-grand-challenge-status/"
+                               target="_blank">
+                                Status
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                <div class="col-sm-6 col-md-3 pt-3">
+                    <h6 class="text-uppercase text-primary mb-2">Policies</h6>
+                    <ul class="list-unstyled ml-1 mb-0">
+                        
+                            <li>
+                                <a class="text-secondary"
+                                    href="https://grand-challenge.org/policies/terms-of-service/">
+                                        Terms of Service
+                                </a>
+                            </li>
+                        
+                            <li>
+                                <a class="text-secondary"
+                                    href="https://grand-challenge.org/policies/privacy/">
+                                        Privacy Policy
+                                </a>
+                            </li>
+                        
+                    </ul>
+                </div>
+                <div class="col-sm-6 col-md-3 pt-3">
+                    <h6 class="text-uppercase text-primary mb-1">Follow Us</h6>
+                    <ul class="d-flex list-unstyled ml-1 mb-2">
+                        <li class="mt-2">
+                            <a class="h4 text-secondary"
+                                href="https://www.linkedin.com/company/grand-challenge/"
+                                title="Follow us on LinkedIn">
+                                <i class="fab fa-linkedin fa-lg"></i>
+                            </a>
+                        </li>
+                        <li class="mt-2">
+                            <a class="h4 mx-2 text-secondary"
+                                href="https://github.com/DIAGNijmegen/rse-grand-challenge/"
+                                title="Join us on GitHub">
+                                <i class="fab fa-github fa-lg"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                <div class="col-sm-6 col-md-3 pt-3">
+                    <h6 class="text-uppercase text-primary mb-1">Sponsors</h6>
+                    <ul class="d-flex list-unstyled ml-2 mb-0">
+                        <li class="text-center">
+                           <a href="https://aws.amazon.com/">
+                                 <img class="w-25 mx-2"
+                                     loading="lazy"
+                                     src="https://static.grand-challenge.org/9d6895e/images/Powered-By_logo-stack_RGB.png"
+                                     alt="Logo of Amazon Web Services"
+                                     title="Grand Challenge is sponsored by Amazon Web Services"
+                                >
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="row justify-content-center">
+                <div class="col text-center pt-2">
+                    <p class="text-muted small">&copy; 2012&ndash;2026 Radboud university medical center</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+
+
+
+
+    
+
+
+
+<script src="https://static.grand-challenge.org/9d6895e/vendored/bootstrap/js/bootstrap.bundle.min.js"></script>
+
+
+<script src="https://static.grand-challenge.org/9d6895e/vendored/floating-scroll/dist/jquery.floatingscroll.min.js" defer></script>
+
+
+
+<script src="https://static.grand-challenge.org/9d6895e/CACHE/js/output.5fc6011173e7.js"></script>
+
+
+<script type="module" src="https://static.grand-challenge.org/9d6895e/js/datatables.defaults.mjs"></script>
+
+
+<script id="htmx-script" src="https://static.grand-challenge.org/9d6895e/vendored/htmx/htmx.min.js" defer></script>
+
+
+<script type="module" src="https://static.grand-challenge.org/9d6895e/js/copy_to_clipboard.mjs"></script>
+
+
+<script type="module" src="https://static.grand-challenge.org/9d6895e/js/disable_after_submit.mjs"></script>
+
+    
+
+
+
+
+
+<script id="setTimezoneUrl" type="application/json">"https://grand-challenge.org/api/v1/timezone/"</script>
+
+<script id="currentTimezone" type="application/json">"UTC"</script>
+<input type="hidden" name="csrfmiddlewaretoken" value="yEheGYAdHSK4k38gy3cR0YxygEGNU2gs73rzsbfIdq44CN4t1GYUZzzA8CZuWRAM">
+<script src="https://static.grand-challenge.org/9d6895e/timezones/js/detect-timezone.mjs" type="module"></script>
+
+
+</body>
+</html>
