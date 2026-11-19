@@ -1,0 +1,78 @@
+# Backend quality gate (Master Plan Section 15.4, items 1, 2, 4 and 9 for services/api).
+# Actions are pinned to full commit SHAs. uv resolves only releases older than the
+# exclude-newer date in pyproject.toml.
+name: api-check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api-quality:
+    name: api-quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+          python-version: "3.12"
+
+      # Resolve first, so every check below runs against exactly what the lock should contain.
+      # The last step fails the job if the committed uv.lock differs from this resolution.
+      - name: Resolve lockfile
+        run: uv lock
+
+      - name: Upload resolved lockfile
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: uv-lock
+          path: uv.lock
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Install
+        run: uv sync --locked --all-packages --all-groups
+
+      - name: Format (ruff format --check)
+        run: uv run --locked ruff format --check services/api
+
+      - name: Lint (ruff check)
+        run: uv run --locked ruff check services/api
+
+      - name: Types (mypy --strict)
+        run: uv run --locked mypy services/api/app services/api/tests
+
+      - name: Tests with coverage
+        run: >-
+          uv run --locked pytest services/api/tests
+          --cov=services/api/app --cov-report=term-missing --cov-fail-under=80
+
+      - name: Dependency audit (pip-audit)
+        run: uv run --locked pip-audit --skip-editable
+
+      - name: Committed uv.lock matches the resolution
+        run: |
+          if ! git ls-files --error-unmatch uv.lock > /dev/null 2>&1; then
+            echo "::error::uv.lock is not committed. Download the uv-lock artifact and commit it."
+            exit 1
+          fi
+          if ! git diff --exit-code -- uv.lock; then
+            echo "::error::uv.lock is out of date. Download the uv-lock artifact and commit it."
+            exit 1
+          fi
