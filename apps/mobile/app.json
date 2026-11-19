@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "LungGuard",
+    "slug": "lungguard",
+    "version": "0.1.0",
+    "scheme": "lungguard",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "plugins": ["expo-router"]
+  }
+}

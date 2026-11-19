@@ -1,0 +1,11 @@
+{
+  "name": "lungguard",
+  "private": true,
+  "description": "LungGuard AI monorepo (Master Plan Section 9). JavaScript workspaces; package-lock.json sits here.",
+  "workspaces": [
+    "apps/mobile"
+  ],
+  "engines": {
+    "node": ">=24.3.0 <25"
+  }
+}
