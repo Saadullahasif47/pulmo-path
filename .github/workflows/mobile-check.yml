@@ -45,6 +45,19 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      # Two React copies break hooks at runtime ("Invalid hook call") while simple tests pass.
+      - name: Exactly one copy of React in the lockfile
+        run: |
+          node -e '
+            const pkgs = require("./package-lock.json").packages;
+            const copies = Object.keys(pkgs).filter((k) => /(^|\/)node_modules\/react$/.test(k));
+            if (copies.length !== 1) {
+              console.error("Expected exactly one react, found:", copies);
+              process.exit(1);
+            }
+            console.log("single react:", copies[0], pkgs[copies[0]].version);
+          '
+
       - name: Install (no install scripts)
         run: npm ci --no-audit
 
