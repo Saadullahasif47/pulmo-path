@@ -3,12 +3,16 @@
 Only the fields in ``ALLOWED_FIELDS`` are ever written, so health data, tokens, phone numbers and
 precise coordinates cannot reach the logs through ``extra=``. Exception messages are not logged
 either, because they can carry input values; only the exception type and stack frames are.
+
+Third-party loggers that write full URLs (with query strings that may hold API keys or
+coordinates) are raised to WARNING.
 """
 
 import json
 import logging
 import sys
 import traceback
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Final
 
@@ -37,7 +41,11 @@ ALLOWED_FIELDS: Final[frozenset[str]] = frozenset(
     }
 )
 
+# Libraries whose INFO lines contain full request URLs, including query strings.
+QUIETED_LOGGERS: Final[tuple[str, ...]] = ("httpx", "httpcore", "uvicorn.access")
+
 _HANDLER_NAME: Final = "lungguard-json"
+_state: dict[str, bool] = {"record_factory_installed": False}
 
 
 class JsonFormatter(logging.Formatter):
@@ -50,9 +58,6 @@ class JsonFormatter(logging.Formatter):
             "logger": record.name,
             "event": record.getMessage(),
         }
-        request_id = get_request_id()
-        if request_id is not None:
-            entry["request_id"] = request_id
         for field in ALLOWED_FIELDS:
             if field in record.__dict__:
                 entry[field] = record.__dict__[field]
@@ -66,8 +71,34 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(entry, default=str)
 
 
+def _install_request_id_record_factory() -> None:
+    """Stamp the current request ID onto each record when it is created.
+
+    Stamping at creation (not at formatting) keeps the ID correct even when a record is
+    formatted later, for example by a queued or test handler. Callers must not pass
+    ``request_id`` in ``extra=``; logging would reject it as an overwrite.
+    """
+    if _state["record_factory_installed"]:
+        return
+    previous: Callable[..., logging.LogRecord] = logging.getLogRecordFactory()
+
+    def factory(*args: object, **kwargs: object) -> logging.LogRecord:
+        record = previous(*args, **kwargs)
+        request_id = get_request_id()
+        if request_id is not None:
+            # Stored like any ``extra=`` field; LogRecord declares no such attribute.
+            record.__dict__["request_id"] = request_id
+        return record
+
+    logging.setLogRecordFactory(factory)
+    _state["record_factory_installed"] = True
+
+
 def configure_logging(level: str = "INFO") -> None:
-    """Install the JSON handler on the root logger once (safe to call repeatedly)."""
+    """Install the JSON handler and request-ID stamping once (safe to call repeatedly)."""
+    _install_request_id_record_factory()
+    for name in QUIETED_LOGGERS:
+        logging.getLogger(name).setLevel(logging.WARNING)
     root = logging.getLogger()
     root.setLevel(level)
     if any(handler.get_name() == _HANDLER_NAME for handler in root.handlers):

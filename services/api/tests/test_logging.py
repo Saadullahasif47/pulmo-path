@@ -57,6 +57,33 @@ def test_extra_fields_outside_the_allowlist_are_dropped() -> None:
     assert entry["status_code"] == 200
 
 
+def test_third_party_url_logging_is_suppressed(
+    client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.INFO):
+        client.get("/api/v1/health?api_key=secret-value")
+
+    assert not [r for r in caplog.records if r.name.startswith(("httpx", "httpcore", "uvicorn"))]
+    assert "secret-value" not in json.dumps(_json_lines(caplog))
+
+
+def test_request_id_is_kept_when_a_record_is_formatted_later(
+    client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.INFO, logger="lungguard.access"):
+        response = client.get("/api/v1/health")
+
+    # Formatting happens here, after the request finished and its context was reset.
+    (line,) = [entry for entry in _json_lines(caplog) if entry["event"] == "request"]
+    assert line["request_id"] == response.headers["X-Request-ID"]
+
+
+def test_records_outside_a_request_have_no_request_id() -> None:
+    record = logging.getLogger("t").makeRecord("t", logging.INFO, __file__, 1, "event", None, None)
+
+    assert "request_id" not in json.loads(JsonFormatter().format(record))
+
+
 def test_configure_logging_installs_one_handler_only() -> None:
     root = logging.getLogger()
     before = len(root.handlers)
