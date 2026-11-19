@@ -79,7 +79,7 @@ def test_request_id_is_kept_when_a_record_is_formatted_later(
 
 
 def test_records_outside_a_request_have_no_request_id() -> None:
-    record = logging.getLogger("t").makeRecord("t", logging.INFO, __file__, 1, "event", None, None)
+    record = logging.getLogger("t").makeRecord("t", logging.INFO, __file__, 1, "event", (), None)
 
     assert "request_id" not in json.loads(JsonFormatter().format(record))
 
