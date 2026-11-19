@@ -39,7 +39,7 @@ Link the evidence file for every gate.
 | Step | Description | Status | Date | Evidence / notes |
 | --- | --- | --- | --- | --- |
 | 0.1 | v1 to v2.0 kept as history; v2.1 current; Track A marked pending | DONE | 2026-11-19 | This file (version history, Track A status); [`README.md`](../README.md) |
-| 0.2 | Intended Use v1 written | PENDING | | |
+| 0.2 | Intended Use v1 written | DONE | 2026-11-19 | [`intended_use_v1.md`](regulatory/intended_use_v1.md) (Track A, DRAP attachment); [`intended_use_v2.md`](regulatory/intended_use_v2.md) (current, adds Track B). PDF export made when attached to the DRAP request (0.4). |
 | 0.3 | Pulmonologist contacted with specific brief | PENDING | | |
 | 0.4 | DRAP classification request sent (Track A + Track B question) | PENDING | | |
 | 0.5 | Partner IRB (NBC-registered) contacted; NBC-R route confirmed | PENDING | | |

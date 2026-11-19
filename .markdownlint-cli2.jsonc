@@ -1,0 +1,9 @@
+// markdownlint-cli2 configuration (used locally and by the docs-check workflow).
+{
+  "config": {
+    "default": true,
+    // Long table rows and prose lines are allowed; wrapping is not enforced.
+    "MD013": false
+  },
+  "ignores": ["**/node_modules/**"]
+}
