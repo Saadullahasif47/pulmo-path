@@ -47,7 +47,7 @@ Link the evidence file for every gate.
 | 0.7 | Licence/data requests sent (ACT, GINA, EPA Punjab, Open-Meteo, TBX11K) | IN PROGRESS | 2026-11-19 | Emails drafted: [`licence_data_requests.md`](regulatory/licence_data_requests.md); register rows D6–D10. DONE when all five are sent and logged. |
 | 0.8 | Source and licence register built | DONE | 2026-11-19 | [`source_licence_register.md`](data-governance/source_licence_register.md) (S1–S15, checked against live pages); snapshots in [`docs/sources/2026-11-19/`](sources/2026-11-19/) |
 | 0.9 | Engine A exposure proxy specified with real units, comparison domain and version | DONE | 2026-11-19 | [`engine_a_exposure_index_spec.md`](clinical/engine_a_exposure_index_spec.md) (`exposure-pm25-v1`; weights from EPA EFH Table 6-2) |
-| 0.10 | Schema redesign finalised | PENDING | | |
+| 0.10 | Schema redesign finalised | DONE | 2026-11-19 | [`schema_design.md`](data-governance/schema_design.md) (SD-1 separate research DB, SD-2 single source for TB history/tier, SD-3 `lungprofile` domain; fixes F1–F6) |
 | 0.11 | Threat model and privacy data map | PENDING | | |
 | 0.12 | Repo, CI, local infrastructure | PENDING | | |
 | 0.13 | Auth/tenancy isolation tests written first | PENDING | | |
