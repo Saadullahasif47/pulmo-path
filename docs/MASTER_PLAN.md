@@ -49,7 +49,7 @@ Link the evidence file for every gate.
 | 0.9 | Engine A exposure proxy specified with real units, comparison domain and version | DONE | 2026-11-19 | [`engine_a_exposure_index_spec.md`](clinical/engine_a_exposure_index_spec.md) (`exposure-pm25-v1`; weights from EPA EFH Table 6-2) |
 | 0.10 | Schema redesign finalised | DONE | 2026-11-19 | [`schema_design.md`](data-governance/schema_design.md) (SD-1 separate research DB, SD-2 single source for TB history/tier, SD-3 `lungprofile` domain; fixes F1–F6) |
 | 0.11 | Threat model and privacy data map | DONE | 2026-11-19 | [`privacy_data_map.md`](data-governance/privacy_data_map.md) (DF-01–DF-23, processors); [`threat_model.md`](security/threat_model.md) (T01–T30, each mapped to a control and a test). Five proposed controls (P) await confirmation. |
-| 0.12 | Repo, CI, local infrastructure | PENDING | | |
+| 0.12 | Repo, CI, local infrastructure | IN PROGRESS | 2026-11-19 | Part 1 of 5: Section 9 layout and [ADR-001](adr/ADR-001-modular-monolith.md), [ADR-002](adr/ADR-002-tb-service-boundary.md). Remaining: backend skeleton, mobile skeleton, docker-compose, mock air-quality adapter. |
 | 0.13 | Auth/tenancy isolation tests written first | PENDING | | |
 | 0.14 | OpenAQ/Open-Meteo dev connectors with provenance | PENDING | | |
 | 0.15 | Expo replay dataset from real history | PENDING | | |

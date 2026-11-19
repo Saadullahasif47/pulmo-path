@@ -29,7 +29,21 @@ Master Plan v2.1.1). Its build progress tracker (Section 18) is kept up to date 
 
 React Native + Expo (TypeScript) · FastAPI (Python 3.12) · PostgreSQL 16 + PostGIS ·
 Redis 7 · scikit-learn/XGBoost + PyTorch · ONNX Runtime · Hetzner + Coolify.
-The repository layout follows Section 9 of the master plan and is created at Step 0.12.
+
+## Repository layout
+
+The layout follows Section 9 of the master plan; each area has a README.
+
+| Path | Contents |
+| --- | --- |
+| [`apps/mobile/`](apps/mobile/) | React Native + Expo app |
+| [`services/api/`](services/api/) | Main FastAPI backend ([ADR-001](docs/adr/ADR-001-modular-monolith.md)) |
+| [`services/tb/`](services/tb/) | Isolated TB research service ([ADR-002](docs/adr/ADR-002-tb-service-boundary.md)) |
+| [`ml/`](ml/) | Model research code (no data or weights committed) |
+| [`contracts/openapi/`](contracts/openapi/) | API contract snapshots |
+| [`tests/`](tests/) | End-to-end, performance, security and contract tests |
+| [`infra/`](infra/) | Local and deployment infrastructure |
+| [`docs/`](docs/) | Plan, ADRs, regulatory, clinical, data-governance, security and other records |
 
 ## Contributing
 
