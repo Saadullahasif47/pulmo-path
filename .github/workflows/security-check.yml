@@ -1,0 +1,137 @@
+# Security quality gate (Master Plan Section 15.4, item 9): Semgrep CE and an SBOM.
+# gitleaks, pip-audit and npm audit already run in docs-check, api-check and mobile-check.
+# The Semgrep image is pinned by digest and Syft is verified against its published SHA-256.
+# Semgrep registry rulesets are fetched at run time and cannot be pinned.
+name: security-check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  semgrep:
+    name: semgrep
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SEMGREP_IMAGE: semgrep/semgrep:1.184.0@sha256:cc1b68266f267878b39739373ea9985b9a78e5d64497dd875c8de100b22695ed
+      SEMGREP_RULES: >-
+        --config p/default --config p/python --config p/typescript --config p/react
+        --config p/github-actions
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Pull the pinned Semgrep image
+        run: docker pull "$SEMGREP_IMAGE"
+
+      # Control: the gate must report a high-severity finding on known-unsafe code, or a clean
+      # scan of the repository proves nothing.
+      - name: Gate detects known-unsafe code (control)
+        run: |
+          control="$RUNNER_TEMP/semgrep-control"
+          mkdir -p "$control"
+          cat > "$control/unsafe.py" <<'PY'
+          import subprocess
+
+          import yaml
+
+
+          def run(user_input: str) -> None:
+              subprocess.call(f"ls {user_input}", shell=True)
+              yaml.load(user_input)
+          PY
+          # shellcheck disable=SC2086 # SEMGREP_RULES is a list of flags
+          docker run --rm -v "$control:/src" -w /src "$SEMGREP_IMAGE" \
+            semgrep scan $SEMGREP_RULES --metrics=off --disable-version-check \
+            --json-output=/src/report.json
+          high=$(jq '[.results[] | select(.extra.severity | IN("ERROR", "HIGH", "CRITICAL"))] | length' \
+            "$control/report.json")
+          echo "high-severity findings in the control: $high"
+          if [ "$high" -lt 1 ]; then
+            echo "::error::Semgrep found no high-severity issue in known-unsafe code."
+            exit 1
+          fi
+
+      - name: Semgrep CE scan (fails on high severity)
+        run: |
+          # shellcheck disable=SC2086 # SEMGREP_RULES is a list of flags
+          docker run --rm -v "$GITHUB_WORKSPACE:/src" -w /src "$SEMGREP_IMAGE" \
+            semgrep scan $SEMGREP_RULES --metrics=off --disable-version-check \
+            --exclude docs/sources --json-output=/src/semgrep.json
+          scanned=$(jq '.paths.scanned | length' semgrep.json)
+          high=$(jq '[.results[] | select(.extra.severity | IN("ERROR", "HIGH", "CRITICAL"))] | length' \
+            semgrep.json)
+          echo "files scanned: $scanned; high-severity findings: $high"
+          jq -r '.results[] | "\(.extra.severity)\t\(.check_id)\t\(.path):\(.start.line)"' semgrep.json
+          if [ "$scanned" -lt 1 ]; then
+            echo "::error::Semgrep scanned no files."
+            exit 1
+          fi
+          if [ "$high" -gt 0 ]; then
+            echo "::error::Semgrep reported $high high-severity finding(s)."
+            exit 1
+          fi
+
+      - name: Upload Semgrep report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: semgrep-report
+          path: semgrep.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  sbom:
+    name: sbom
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SYFT_VERSION: "1.57.0"
+      SYFT_SHA256: 9c077a7d43029b3b13e98a8db720661e700c4d58db6352153a06395ae4a2a704
+      SYFT_CHECK_FOR_APP_UPDATE: "false"
+      # CI and build tools are part of the supply chain, so development dependencies are listed.
+      SYFT_JAVASCRIPT_INCLUDE_DEV_DEPENDENCIES: "true"
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Syft (checksum-verified)
+        run: |
+          archive="$RUNNER_TEMP/syft.tar.gz"
+          curl -fsSL --retry 3 -o "$archive" \
+            "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/syft_${SYFT_VERSION}_linux_amd64.tar.gz"
+          echo "${SYFT_SHA256}  ${archive}" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/syft"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/syft" syft
+          "$RUNNER_TEMP/syft/syft" version
+
+      # Built from the committed lockfiles (uv.lock, package-lock.json), before any install.
+      - name: Generate SBOM (CycloneDX JSON)
+        run: >-
+          "$RUNNER_TEMP/syft/syft" scan dir:. --exclude './docs/sources/**'
+          --source-name lungguard --output cyclonedx-json=sbom.cdx.json
+
+      - name: SBOM lists every locked dependency at its locked version
+        run: python3 .github/scripts/check_sbom.py sbom.cdx.json uv.lock package-lock.json
+
+      - name: Upload SBOM
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-cyclonedx
+          path: sbom.cdx.json
+          if-no-files-found: error
+          retention-days: 90
