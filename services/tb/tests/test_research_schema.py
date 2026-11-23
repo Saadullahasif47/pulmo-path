@@ -54,12 +54,14 @@ async def _expect_error(connection: AsyncConnection, sql: str, fragment: str) ->
 
 async def _model(connection: AsyncConnection, status: str = "research") -> str:
     model_id = f"tb-test-{uuid.uuid4().hex[:8]}"
+    # Each bound parameter is used once, so asyncpg infers a single type for it.
+    retired_at = "NOW()" if status == "retired" else "NULL"
     await connection.execute(
         text(
             "INSERT INTO research.model_versions (id, model_name, engine, artifact_sha256, "
             "git_commit, dataset_hash, manifest, metrics, clinical_status, retired_at) "
             "VALUES (:id, 'fixture', 'tb', :sha, 'abc1234', 'h', '{}', '{}', :status, "
-            "CASE WHEN :status = 'retired' THEN NOW() END)"
+            f"{retired_at})"
         ),
         {"id": model_id, "sha": SHA, "status": status},
     )
