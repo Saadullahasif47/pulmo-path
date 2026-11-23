@@ -1,4 +1,4 @@
-# Backend quality gate (Master Plan Section 15.4, items 1, 2, 4 and 9 for services/api).
+# Backend quality gate (Master Plan Section 15.4, items 1, 2, 4, 7 and 9 for services/api).
 # Actions are pinned to full commit SHAs. uv resolves only releases older than the
 # exclude-newer date in pyproject.toml.
 name: api-check
@@ -49,6 +49,20 @@ jobs:
       - name: Install
         run: uv sync --locked --all-packages --all-groups
 
+      # Generated before the tests, so a missing or stale snapshot can be committed from the
+      # artifact; the unit tests fail when the committed snapshot differs from the code.
+      - name: Generate OpenAPI contract snapshot
+        run: uv run --locked python -m app.contract --out "$RUNNER_TEMP/openapi/openapi.v1.json"
+
+      - name: Upload generated OpenAPI snapshot
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: openapi-snapshot
+          path: ${{ runner.temp }}/openapi/openapi.v1.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Format (ruff format --check)
         run: uv run --locked ruff format --check services
 
@@ -65,6 +79,54 @@ jobs:
 
       - name: Dependency audit (pip-audit)
         run: uv run --locked pip-audit --skip-editable
+
+      # Breaking-change diff of the committed contract against the base branch (item 7).
+      - name: Check out the base branch's API contract
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: contract-base
+          persist-credentials: false
+          sparse-checkout: contracts/openapi
+
+      - name: Install oasdiff (checksum-verified)
+        if: github.event_name == 'pull_request'
+        env:
+          OASDIFF_VERSION: "1.37.0"
+          OASDIFF_SHA256: eac87307d31d08c36800c58a409c247f1c5db37fbb72e2544402f22a87cbca3c
+        run: |
+          archive="$RUNNER_TEMP/oasdiff.tar.gz"
+          curl -fsSL --retry 3 -o "$archive"             "https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_VERSION}/oasdiff_${OASDIFF_VERSION}_linux_amd64.tar.gz"
+          echo "${OASDIFF_SHA256}  ${archive}" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/oasdiff"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/oasdiff"
+          "$RUNNER_TEMP/oasdiff/oasdiff" --version
+
+      # Control: the gate must fail on a known breaking change, or a passing diff proves nothing.
+      - name: Breaking-change gate detects a removed endpoint (control)
+        if: github.event_name == 'pull_request'
+        run: |
+          head=contracts/openapi/openapi.v1.json
+          broken="$RUNNER_TEMP/openapi-broken.json"
+          jq 'del(.paths["/api/v1/health"])' "$head" > "$broken"
+          if "$RUNNER_TEMP/oasdiff/oasdiff" breaking "$head" "$broken" --fail-on ERR               > "$RUNNER_TEMP/control.txt"; then
+            cat "$RUNNER_TEMP/control.txt"
+            echo "::error::oasdiff did not fail on a removed endpoint."
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/control.txt"
+          grep -q "api-path-removed" "$RUNNER_TEMP/control.txt"
+
+      - name: No breaking API change against the base branch
+        if: github.event_name == 'pull_request'
+        run: |
+          base=contract-base/contracts/openapi/openapi.v1.json
+          if [ ! -f "$base" ]; then
+            echo "::notice::The base branch has no API contract yet; nothing to compare."
+            exit 0
+          fi
+          "$RUNNER_TEMP/oasdiff/oasdiff" breaking "$base" contracts/openapi/openapi.v1.json             --fail-on ERR
 
       - name: Committed uv.lock matches the resolution
         run: |
