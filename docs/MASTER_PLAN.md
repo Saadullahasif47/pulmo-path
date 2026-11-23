@@ -56,14 +56,14 @@ Link the evidence file for every gate.
 | 0.16 | AAMOS-00 audit notebook | PENDING | | |
 | 0.17 | Clinical rule spec drafted (values pending) | PENDING | | |
 | 0.18 | 30 user + 5 clinic interviews | PENDING | | |
-| 0.19 | Alembic migrations: consent-ownership FKs, CHECKs, RLS policies, revocation procedure, deny tests | IN PROGRESS | 2026-11-23 | Part 1 (PR #16): Alembic and migration 0001 (retention, identity, authorization, consent, audit; runtime role `lungguard_api`). Part 2 (PR #17): migration 0002, seven health tables with forced RLS (owner, clinician-by-share; no caregiver access), schema design F1 sandbox CHECKs, deny tests as the runtime role. Part 3: migration 0003, air-quality, outdoor plan and session, recommendation and alert tables (RLS), `revoke_caregiver_link` and `revoke_clinic_share` (F2–F4), tested as the runtime role. Remaining: research database. |
+| 0.19 | Alembic migrations: consent-ownership FKs, CHECKs, RLS policies, revocation procedure, deny tests | DONE | 2026-11-23 | Main DB: migrations 0001 (identity, authorization, consent, audit; runtime role, PR #16), 0002 (health tables, forced RLS, PR #17), 0003 (air, planner, alerts; revocation functions F2–F4, PR #18). Research DB: separate migrations in `services/tb/alembic` (SD-1, F5; safety triggers for S17, S37, S39). All round-trip and deny-tested on PostgreSQL 16 in CI. S36 report refusal is enforced in the reports domain when it is built. |
 | 0.20 | Safety cases S24–S41 stubbed; Urdu review and comprehension test plan | PENDING | | |
 | 0.21 | Research protocol outcome definitions drafted (before any ML) | PENDING | | |
 | 0.22 | Reference Android phone named; pre-commit, lockfiles and Section 15.4 CI quality gate green on an empty skeleton | PENDING | | |
 | 0.23 | Radiologist contacted for zone annotation (Study 4); terms agreed in writing | PENDING | | |
 | 0.24 | Pakistani TB dataset authors emailed about licence and label confirmation | PENDING | | |
 | 0.25 | Paper 1 protocol v1 written and tagged in git before any training | PENDING | | |
-| G1 | ARCHITECTURE GATE | PENDING | | \*\*\* GATE \*\*\* |
+| G1 | ARCHITECTURE GATE | IN PROGRESS | 2026-11-23 | \*\*\* GATE \*\*\* Ready for review: every G1 item exists. [Intended Use v1](regulatory/intended_use_v1.md); tenancy and retention schema ([design](data-governance/schema_design.md), migrations 0.19); [source and licence register](data-governance/source_licence_register.md); [threat model](security/threat_model.md). Passes only after review. |
 | 1.x | Auth, MFA, sessions, authz + RLS, consent, DSR, retention, AQ ingestion | PENDING | | |
 | S1 | STAGE 1 COMPLETE — isolation tests pass | PENDING | | |
 | 2.x | ML-1 to ML-4: licence/duplicate audit, frozen splits, lung segmentation, TB classifiers + lung-crop ablation, zone head, calibration and abstention, quality gate, photo set, external evaluation, ONNX export | PENDING | | |
