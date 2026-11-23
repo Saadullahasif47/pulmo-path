@@ -5,6 +5,7 @@ description = "LungGuard AI main backend: FastAPI modular monolith (ADR-001)."
 requires-python = "==3.12.*"
 # Lower bounds only; exact versions are pinned in the workspace uv.lock (Constitution rule 6).
 dependencies = [
+    "alembic>=1.14",
     "asyncpg>=0.30",
     "fastapi>=0.115",
     "pydantic>=2.9",
