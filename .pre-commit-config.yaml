@@ -1,0 +1,57 @@
+# Pre-commit hooks (Master Plan Section 10.2 Day 8: ruff, ruff format, ESLint, Prettier, gitleaks).
+#
+# ruff, ESLint and Prettier run as local hooks through the locked toolchains (uv.lock and
+# package-lock.json), so pre-commit and CI always use the same versions. Remote hook repos are
+# pinned to full commit SHAs.
+#
+# Set up once:  uv sync --all-packages --all-groups && npm ci && uv run pre-commit install
+
+# Dated third-party licence snapshots are evidence and must stay byte-for-byte unchanged.
+exclude: ^docs/sources/
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # frozen: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=2048"]
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+      - id: trailing-whitespace
+        args: ["--markdown-linebreak-ext=md"]
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # frozen: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format (locked)
+        entry: uv run --locked ruff format
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-check
+        name: ruff check (locked)
+        entry: uv run --locked ruff check --fix --exit-non-zero-on-fix
+        language: system
+        types_or: [python, pyi]
+      - id: eslint
+        name: eslint (apps/mobile, locked)
+        entry: npm run lint --workspace @lungguard/mobile
+        language: system
+        files: ^apps/mobile/.*\.(js|jsx|ts|tsx)$
+        pass_filenames: false
+      - id: prettier
+        name: prettier --check (apps/mobile, locked)
+        entry: npm run format:check --workspace @lungguard/mobile
+        language: system
+        files: ^apps/mobile/
+        pass_filenames: false
