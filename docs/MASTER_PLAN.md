@@ -56,7 +56,7 @@ Link the evidence file for every gate.
 | 0.16 | AAMOS-00 audit notebook | PENDING | | |
 | 0.17 | Clinical rule spec drafted (values pending) | PENDING | | |
 | 0.18 | 30 user + 5 clinic interviews | PENDING | | |
-| 0.19 | Alembic migrations: consent-ownership FKs, CHECKs, RLS policies, revocation procedure, deny tests | IN PROGRESS | 2026-11-23 | Part 1: Alembic set-up and migration 0001 (retention, identity, authorization, consent, audit; runtime role `lungguard_api`), tested on PostgreSQL 16 in CI. Remaining: health tables with RLS and revocation (with schema design F1–F4), air and planner tables, research database. |
+| 0.19 | Alembic migrations: consent-ownership FKs, CHECKs, RLS policies, revocation procedure, deny tests | IN PROGRESS | 2026-11-23 | Part 1 (PR #16): Alembic and migration 0001 (retention, identity, authorization, consent, audit; runtime role `lungguard_api`). Part 2: migration 0002, seven health tables with forced RLS (owner, clinician-by-share; no caregiver access), schema design F1 sandbox CHECKs, deny tests as the runtime role. Remaining: air, planner and alert tables with revocation functions (F2–F4); research database. |
 | 0.20 | Safety cases S24–S41 stubbed; Urdu review and comprehension test plan | PENDING | | |
 | 0.21 | Research protocol outcome definitions drafted (before any ML) | PENDING | | |
 | 0.22 | Reference Android phone named; pre-commit, lockfiles and Section 15.4 CI quality gate green on an empty skeleton | PENDING | | |
