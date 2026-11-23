@@ -66,21 +66,25 @@ def test_spellings_of_micrograms_per_cubic_metre_are_accepted(unit: str) -> None
 
 
 @pytest.mark.parametrize("unit", ["ppb", "ppm", "mg/m3", "", "ug/l"])
+@pytest.mark.safety_case("S27")
 def test_other_units_are_rejected_not_converted(unit: str) -> None:
     assert _reason(_raw(unit=unit)) is RejectionReason.UNIT_NOT_CANONICAL
 
 
 @pytest.mark.parametrize("value", [None, float("nan"), float("inf"), float("-inf")])
+@pytest.mark.safety_case("S28")
 def test_missing_or_non_finite_values_are_rejected(value: float | None) -> None:
     assert _reason(_raw(value=value)) is RejectionReason.MISSING_VALUE
 
 
+@pytest.mark.safety_case("S28")
 def test_negative_values_are_rejected_and_zero_is_accepted() -> None:
     assert _reason(_raw(value=-0.1)) is RejectionReason.NEGATIVE_VALUE
     assert isinstance(validate_observation(_raw(value=0.0), NOW), ValidatedObservation)
 
 
 @pytest.mark.parametrize("pollutant", list(Pollutant))
+@pytest.mark.safety_case("S28")
 def test_plausibility_limit_is_inclusive(pollutant: Pollutant) -> None:
     limit = MAX_PLAUSIBLE_UG_M3[pollutant]
 
@@ -96,6 +100,7 @@ def test_timezone_naive_timestamps_are_rejected() -> None:
     assert _reason(_raw(observed_at=naive)) is RejectionReason.NAIVE_TIMESTAMP
 
 
+@pytest.mark.safety_case("S26")
 def test_future_timestamps_beyond_the_clock_skew_are_rejected() -> None:
     at_skew = validate_observation(_raw(observed_at=NOW + MAX_CLOCK_SKEW), NOW)
     assert isinstance(at_skew, ValidatedObservation)
@@ -103,10 +108,12 @@ def test_future_timestamps_beyond_the_clock_skew_are_rejected() -> None:
     assert _reason(beyond) is RejectionReason.FUTURE_TIMESTAMP
 
 
+@pytest.mark.safety_case("S27")
 def test_unit_is_checked_before_sign_so_a_unit_change_is_reported_as_such() -> None:
     assert _reason(_raw(value=-3.0, unit="ppb")) is RejectionReason.UNIT_NOT_CANONICAL
 
 
+@pytest.mark.safety_case("S35")
 def test_staleness_boundary() -> None:
     limit = timedelta(minutes=120)
 
