@@ -95,7 +95,9 @@ uncertainty; D = rules with uncertainty; E = profile-personalised rules with unc
 These outcomes never include "fewer asthma attacks" (Section 5.1 item 7).
 
 **DECIDE (D-5):** confirm these operational definitions and which outcome is primary for Paper 2.
-**DECIDE (D-6):** the replay days and data source (open question for Step 0.15).
+**D-6, partly decided** ([DEC-04](../../docs/decisions/decision_log.md), 2026-11-24): the source
+is Open-Meteo historical air quality (CAMS model data), labelled as model data, with station data
+added and compared when available. **DECIDE:** the replay days.
 
 ## 3. Optional Engine C (outside the FYP core; Section 5.3)
 
@@ -114,5 +116,5 @@ These outcomes never include "fewer asthma attacks" (Section 5.1 item 7).
 | D-3 | RQ4 coverage and the abstention target error | Supervisor |
 | D-4 | Zone-overlap sensitivity grid | Supervisor |
 | D-5 | Paper 2 operational definitions and primary outcome | Supervisor |
-| D-6 | Replay days and data source | Saad and supervisor |
+| D-6 | Replay days (source decided: DEC-04) | Saad and supervisor |
 | D-7, D-8 | Engine C window and secondary outcome | Supervisor and pulmonologist |

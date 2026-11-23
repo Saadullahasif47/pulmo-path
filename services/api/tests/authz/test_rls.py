@@ -218,13 +218,17 @@ def test_clinician_writes_follow_the_share_permissions() -> None:
         world = await _build_world(connection)
         await act_as(connection, world.clinician)
         plan = (
-            "INSERT INTO action_plans (user_id, green_text, yellow_text, red_text) "
-            "VALUES ('{user}', 'fixture', 'fixture', 'fixture')"
+            "INSERT INTO action_plans (user_id, green_text, yellow_text, red_text, "
+            "set_by_clinician) VALUES ('{user}', 'fixture', 'fixture', 'fixture', '{clinician}')"
         )
 
         # The share grants set_action_plan for this patient only.
-        await connection.execute(text(plan.format(user=world.patient)))
-        await expect_error(connection, plan.format(user=world.other_patient), "row-level security")
+        await connection.execute(text(plan.format(user=world.patient, clinician=world.clinician)))
+        await expect_error(
+            connection,
+            plan.format(user=world.other_patient, clinician=world.clinician),
+            "row-level security",
+        )
         # The share does not grant set_personal_best.
         await act_as_owner(connection)
         await connection.execute(
@@ -236,6 +240,123 @@ def test_clinician_writes_follow_the_share_permissions() -> None:
             {"u": world.patient},
         )
         assert updated.rowcount == 0
+
+    run_rolled_back(body)
+
+
+def test_a_deletion_request_ends_clinician_access_at_once() -> None:
+    """Decision DEC-05 (2026-11-24): no reading or writing once deletion is requested."""
+
+    async def body(connection: AsyncConnection) -> None:
+        world = await _build_world(connection)
+        await connection.execute(
+            text("UPDATE users SET status = 'deletion_requested' WHERE id = :u"),
+            {"u": world.patient},
+        )
+        await act_as(connection, world.clinician)
+
+        assert await _visible_log_owners(connection) == set()
+        await expect_error(
+            connection,
+            "INSERT INTO action_plans (user_id, green_text, yellow_text, red_text, "
+            f"set_by_clinician) VALUES ('{world.patient}', 'x', 'x', 'x', '{world.clinician}')",
+            "row-level security",
+        )
+
+    run_rolled_back(body)
+
+
+ACTION_PLAN = (
+    "INSERT INTO action_plans (user_id, green_text, yellow_text, red_text, set_by_clinician) "
+    "VALUES ('{user}', 'fixture', 'fixture', 'fixture', {set_by})"
+)
+
+
+def test_a_patient_entered_action_plan_cannot_claim_a_clinician() -> None:
+    """Decision DEC-08: patient-entered plans stay visibly patient-entered."""
+
+    async def body(connection: AsyncConnection) -> None:
+        world = await _build_world(connection)
+        await act_as(connection, world.patient)
+
+        await expect_error(
+            connection,
+            ACTION_PLAN.format(user=world.patient, set_by=f"'{world.clinician}'"),
+            "cannot name a clinician",
+        )
+        await connection.execute(text(ACTION_PLAN.format(user=world.patient, set_by="NULL")))
+
+    run_rolled_back(body)
+
+
+def test_a_clinician_plan_records_the_clinician_who_wrote_it() -> None:
+    async def body(connection: AsyncConnection) -> None:
+        world = await _build_world(connection)
+        await act_as(connection, world.clinician)
+
+        for set_by in ("NULL", f"'{world.other_clinic_clinician}'"):
+            await expect_error(
+                connection,
+                ACTION_PLAN.format(user=world.patient, set_by=set_by),
+                "must be the clinician writing the plan",
+            )
+        await connection.execute(
+            text(ACTION_PLAN.format(user=world.patient, set_by=f"'{world.clinician}'"))
+        )
+
+    run_rolled_back(body)
+
+
+def test_personal_best_confirmation_belongs_to_the_confirming_clinician() -> None:
+    async def body(connection: AsyncConnection) -> None:
+        world = await _build_world(connection)
+        await connection.execute(
+            text(
+                "UPDATE patient_clinic_shares SET permissions = permissions || "
+                "ARRAY['set_personal_best'] WHERE id = :id"
+            ),
+            {"id": world.share_id},
+        )
+        await connection.execute(
+            text("INSERT INTO respiratory_profiles (user_id) VALUES (:u)"), {"u": world.patient}
+        )
+        patient_set = (
+            "UPDATE respiratory_profiles SET personal_best_pef = {pef}, "
+            "clinician_confirmed_by = {by}, clinician_confirmed_at = {at} "
+            f"WHERE user_id = '{world.patient}'"
+        )
+
+        await act_as(connection, world.patient)
+        await expect_error(
+            connection,
+            patient_set.format(pef=400, by=f"'{world.clinician}'", at="NOW()"),
+            "cannot be clinician-confirmed",
+        )
+        await connection.execute(text(patient_set.format(pef=400, by="NULL", at="NULL")))
+
+        await act_as(connection, world.clinician)
+        await expect_error(
+            connection,
+            patient_set.format(pef=420, by="NULL", at="NULL"),
+            "must record that clinician as confirming",
+        )
+        confirmed = await connection.execute(
+            text(patient_set.format(pef=420, by=f"'{world.clinician}'", at="NOW()"))
+        )
+        assert confirmed.rowcount == 1
+
+        # The patient may edit other fields but not the clinician's confirmation.
+        await act_as(connection, world.patient)
+        await connection.execute(
+            text("UPDATE respiratory_profiles SET smoking_status = 'never' WHERE user_id = :u"),
+            {"u": world.patient},
+        )
+        await expect_error(
+            connection,
+            "UPDATE respiratory_profiles SET clinician_confirmed_by = NULL "
+            f"WHERE user_id = '{world.patient}'",
+            "cannot change the clinician confirmation",
+        )
 
     run_rolled_back(body)
 

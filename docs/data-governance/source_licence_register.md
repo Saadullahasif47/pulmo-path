@@ -35,8 +35,9 @@ applies until written confirmation arrives (see the open items in the
 
 1. **TBX11K licence conflict (S1).** The dataset's own project page states CC BY 4.0, while the
    repository `LICENSE.md` that the plan treats as canonical opens with "The code is released
-   under" CC BY-NC-SA 4.0. The plan's restrictive decision stands until the authors answer
-   the D10 email.
+   under" CC BY-NC-SA 4.0. Decided 2026-11-24 ([DEC-07](../decisions/decision_log.md)): TBX11K
+   is used for the FYP research and Paper 1, which the non-commercial licence allows; commercial
+   use of TBX11K-trained models still needs written permission. The D10 email is optional.
 2. **Mendeley site footer (S3).** The plan flagged a possible conflict. The saved page shows the
    footer itself defers to Creative Commons terms for open-access content.
 3. **ACT source (S13).** The plan's link is a 2009 printing on a third-party site. Current terms
