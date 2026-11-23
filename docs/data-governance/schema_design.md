@@ -94,6 +94,13 @@ Enabled **and forced** on every health and location table: `respiratory_profiles
 | Recipient read | `alerts` | As Section 8, including the active caregiver-link check |
 | Patient cancel | `alerts` (UPDATE) | F2 |
 
+- Migration 0005 (decisions of 2026-11-24, [decision log](../decisions/decision_log.md)): the
+  clinician share check also requires the patient's account to be `active`, so a deletion request
+  ends clinician access at once (DEC-05). A trigger on `action_plans` and `respiratory_profiles`
+  records provenance (DEC-08): through the runtime role, a patient's own write can never name a
+  clinician (`set_by_clinician`, `clinician_confirmed_by`), and a clinician's write must name that
+  clinician. A patient who changes a confirmed personal best must clear the confirmation in the
+  same update.
 - Caregivers get **no** policy on raw logs (Section 8). The source for a caregiver's
   `view_status` is defined in Stage 1, as a summary that is not a raw log.
 - If `app.user_id` is not set, `current_setting()` raises and the query returns nothing.

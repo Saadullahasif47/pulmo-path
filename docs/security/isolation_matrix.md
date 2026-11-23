@@ -23,6 +23,7 @@ that proves it.
 | Permission outside the share | Database (RLS) | Proven | `authz/test_rls.py::test_clinician_writes_follow_the_share_permissions` |
 | Revocation by someone other than the patient | Database (function) | Proven | `authz/test_revocation.py::test_only_the_patient_in_the_session_can_revoke` |
 | Deleting health, identity or consent rows | Database (privileges) | Proven | `authz/test_rls.py::test_runtime_role_cannot_delete_health_rows`; `test_migrations.py::test_runtime_role_cannot_delete_identity_or_consent_rows` |
+| Clinician access after a deletion request (DEC-05) | Database (RLS) | Proven | `authz/test_rls.py::test_a_deletion_request_ends_clinician_access_at_once` |
 | **Deleted account** | Authentication | **Pending** | Stage 1 authentication (Step 1.x), after gate G1 |
 | **Expired session** | Authentication | **Pending** | Stage 1 authentication (Step 1.x), after gate G1 |
 
@@ -33,7 +34,6 @@ rotation), which is Stage 1 work and downstream of gate G1. They are written as 
 same change that builds authentication, never as placeholders. Step 0.13 stays IN PROGRESS until
 they pass.
 
-Open question for the deleted-account case: after a patient requests deletion
-(`users.status = 'deletion_requested'`), should clinicians with an active share keep read access
-until the retention job runs, or lose it at once? This is a data-handling decision for Saad (with
-legal and ethics advice), not something to infer.
+Decided on 2026-11-24 ([DEC-05](../decisions/decision_log.md)): once a patient requests deletion
+(`users.status = 'deletion_requested'`), clinicians lose access at once. Migration 0005 enforces
+this in the share check. Whether caregiver alerts also stop at once is still open.

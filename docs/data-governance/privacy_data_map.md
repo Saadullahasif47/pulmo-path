@@ -5,7 +5,7 @@
 | Step | Master Plan v2.1.1, Step 0.11 (Section 10.2, Day 7; gate G1) |
 | Scope | Every flow of health or location data: phone → API → database / R2 → Gemini, Sentry, email, SMS, push, PDF, and the research store |
 | Companion | [Threat model](../security/threat_model.md) (threats and controls for these flows) |
-| Status | Design. Each flow is verified when its feature is built; proposed controls marked **P** need Saad's confirmation |
+| Status | Design. Each flow is verified when its feature is built. Controls marked **P** were confirmed by Saad on 2026-11-24 ([DEC-06](../decisions/decision_log.md)) |
 
 Data classes: **H** health (TB history, conditions, symptoms, peak flow, action plan, tier,
 X-ray-derived values), **L** location, **I** identity (phone, email, name on images), **T**
@@ -58,10 +58,13 @@ tokens and secrets, **O** operational (request IDs, timings, versions).
 
 Every processor's data-processing terms are reviewed before the alpha (§11 item 26).
 
-## 3. Proposed controls awaiting confirmation (P)
+## 3. Controls marked P (confirmed 2026-11-24, DEC-06)
 
-1. Round location on the phone before sending (DF-06).
+1. Round location on the phone before sending (DF-06). About 100 m does not change air-quality
+   values, which come from stations and model grids kilometres apart.
 2. Query air-quality providers by station or region only (DF-07).
-3. Generic push and SMS text, details only in the app (DF-10, DF-11).
+3. Generic push and SMS text, details only in the app (DF-10, DF-11). Notifications still arrive
+   while the app is closed. An air-quality alert may state the smog level and general advice, but
+   never the user's condition or health values.
 4. Never e-mail health reports (DF-12).
 5. API hostnames DNS-only in Cloudflare (Section 2).
