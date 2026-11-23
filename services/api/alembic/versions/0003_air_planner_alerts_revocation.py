@@ -274,6 +274,8 @@ def _execute_each(script: str) -> None:
             op.execute(statement)
 
 
+# Semgrep: the f-strings below interpolate module constants only (role, table and function
+# names). DDL cannot take bind parameters, and migrations take no runtime input.
 def upgrade() -> None:
     _execute_each(TABLES_SQL)
     for statement in POLICIES:
@@ -281,20 +283,28 @@ def upgrade() -> None:
     op.execute(REVOKE_CAREGIVER_FUNCTION)
     op.execute(REVOKE_SHARE_FUNCTION)
     for function in FUNCTIONS:
+        # nosemgrep: sqlalchemy-execute-raw-query, formatted-sql-query
         op.execute(f"REVOKE ALL ON FUNCTION {function} FROM PUBLIC")
+        # nosemgrep: sqlalchemy-execute-raw-query, formatted-sql-query
         op.execute(f"GRANT EXECUTE ON FUNCTION {function} TO {RUNTIME_ROLE}")
     # Ingestion writes air data; it holds no personal data. No DELETE anywhere.
     for table in AIR_TABLES:
+        # nosemgrep: sqlalchemy-execute-raw-query, formatted-sql-query
         op.execute(f"GRANT SELECT, INSERT ON {table} TO {RUNTIME_ROLE}")
+    # nosemgrep: sqlalchemy-execute-raw-query, formatted-sql-query
     op.execute(f"GRANT UPDATE (suspect_since) ON data_sources TO {RUNTIME_ROLE}")
     for table in (*PERSONAL_TABLES, "alerts"):
+        # nosemgrep: sqlalchemy-execute-raw-query, formatted-sql-query
         op.execute(f"GRANT SELECT, INSERT, UPDATE ON {table} TO {RUNTIME_ROLE}")
 
 
 def downgrade() -> None:
     for function in reversed(FUNCTIONS):
+        # nosemgrep: sqlalchemy-execute-raw-query, formatted-sql-query
         op.execute(f"DROP FUNCTION {function}")
     for table in ("alerts", "recommendations", "outdoor_sessions", "outdoor_plans"):
+        # nosemgrep: sqlalchemy-execute-raw-query, formatted-sql-query
         op.execute(f"DROP TABLE {table}")
     for table in reversed(AIR_TABLES):
+        # nosemgrep: sqlalchemy-execute-raw-query, formatted-sql-query
         op.execute(f"DROP TABLE {table}")

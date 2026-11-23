@@ -236,8 +236,11 @@ def _execute_each(script: str) -> None:
             op.execute(statement)
 
 
+# Semgrep: the f-strings below interpolate module constants only (role, table and function
+# names). DDL cannot take bind parameters, and migrations take no runtime input.
 def upgrade() -> None:
     # Cluster-wide role, created only if missing; its password is set by deployment.
+    # nosemgrep: sqlalchemy-execute-raw-query, formatted-sql-query
     op.execute(
         f"""
         DO $$
