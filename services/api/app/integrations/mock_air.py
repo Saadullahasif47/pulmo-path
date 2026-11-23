@@ -105,4 +105,3 @@ class MockAirQualityProvider:
             case MockScenario.NORMAL | MockScenario.STALE:
                 pass
         return observations
-
