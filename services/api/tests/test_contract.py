@@ -21,6 +21,18 @@ def test_every_path_is_under_api_v1() -> None:
     assert all(path.startswith("/api/v1/") for path in paths)
 
 
+def test_operation_ids_are_unique_route_names() -> None:
+    operations = [
+        operation
+        for path_item in json.loads(render())["paths"].values()
+        for operation in path_item.values()
+    ]
+    ids = [operation["operationId"] for operation in operations]
+
+    assert len(ids) == len(set(ids)), f"duplicate operationIds: {sorted(ids)}"
+    assert {"health", "ready"} <= set(ids)
+
+
 def test_snapshot_does_not_change_with_release_or_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
