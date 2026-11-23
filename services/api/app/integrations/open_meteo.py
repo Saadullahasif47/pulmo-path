@@ -1,0 +1,127 @@
+"""Open-Meteo Air Quality API adapter (development connector, Master Plan Step 0.14).
+
+Open-Meteo serves CAMS model data on an ~11-45 km grid, not station measurements. The free API is
+for non-commercial use only (source and licence register S11); a paid plan is needed before any
+commercial use. Attribution to CAMS ENSEMBLE and Open-Meteo is required.
+
+Only the fixed city points in ``regions`` are queried, never a user's location. Times are
+requested as unix seconds (UTC) to avoid any time-zone ambiguity. Values are passed on exactly as
+reported, with the unit Open-Meteo states, for the ingestion validator to accept or reject.
+"""
+
+import math
+from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
+from typing import Final, Self
+
+from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
+
+from app.domains.air.schemas import DataSourceInfo, Pollutant, RawObservation, Station
+from app.integrations.http import ProviderError, ResilientClient
+from app.integrations.regions import CITY_CENTRES
+
+PROVIDER: Final = "open_meteo"
+PATH: Final = "/v1/air-quality"
+MAX_PAST_DAYS: Final = 92
+
+SOURCE: Final = DataSourceInfo(
+    name="Open-Meteo Air Quality API (CAMS model data)",
+    owner="Open-Meteo; Copernicus Atmosphere Monitoring Service (CAMS)",
+    source_url="https://open-meteo.com/en/docs/air-quality-api",
+    licence_id="CC-BY-4.0",
+    licence_url="https://creativecommons.org/licenses/by/4.0/",
+    commercial_use_allowed=False,
+    attribution_text="Air quality data: CAMS ENSEMBLE via Open-Meteo.com",
+)
+
+_VARIABLES: Final = {"pm2_5": Pollutant.PM25, "pm10": Pollutant.PM10}
+
+
+class _Hourly(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    time: list[int]
+    pm2_5: list[float | None]
+    pm10: list[float | None]
+
+    @model_validator(mode="after")
+    def _same_length(self) -> Self:
+        if not len(self.time) == len(self.pm2_5) == len(self.pm10):
+            raise ValueError("hourly arrays differ in length")
+        return self
+
+
+class _Response(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    hourly: _Hourly
+    hourly_units: dict[str, str]
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+class OpenMeteoProvider:
+    def __init__(
+        self,
+        client: ResilientClient,
+        points: Sequence[Station] = CITY_CENTRES,
+        clock: Callable[[], datetime] = _utc_now,
+    ) -> None:
+        self._client = client
+        self._points = tuple(points)
+        self._clock = clock
+
+    @property
+    def source(self) -> DataSourceInfo:
+        return SOURCE
+
+    async def list_stations(self) -> Sequence[Station]:
+        return self._points
+
+    async def fetch_observations(self, since: datetime) -> Sequence[RawObservation]:
+        now = self._clock()
+        past_days = min(MAX_PAST_DAYS, max(1, math.ceil((now - since).total_seconds() / 86400)))
+        observations: list[RawObservation] = []
+        for point in self._points:
+            payload = await self._client.get_json(
+                PATH,
+                params={
+                    "latitude": f"{point.latitude:.4f}",
+                    "longitude": f"{point.longitude:.4f}",
+                    "hourly": ",".join(_VARIABLES),
+                    "timeformat": "unixtime",
+                    "timezone": "GMT",
+                    "past_days": str(past_days),
+                    "forecast_days": "1",
+                },
+            )
+            observations.extend(_parse(payload, point, since, now))
+        return observations
+
+
+def _parse(payload: object, point: Station, since: datetime, now: datetime) -> list[RawObservation]:
+    try:
+        response = _Response.model_validate(payload)
+    except ValidationError as exc:
+        raise ProviderError(PROVIDER, "unexpected_response") from exc
+
+    observations: list[RawObservation] = []
+    for index, unix_seconds in enumerate(response.hourly.time):
+        observed_at = datetime.fromtimestamp(unix_seconds, tz=UTC)
+        # Only past hours are observations; later hours are forecasts.
+        if not since <= observed_at <= now:
+            continue
+        for variable, pollutant in _VARIABLES.items():
+            values: list[float | None] = getattr(response.hourly, variable)
+            observations.append(
+                RawObservation(
+                    source_station_id=point.source_station_id,
+                    observed_at=observed_at,
+                    pollutant=pollutant,
+                    value=values[index],
+                    unit=response.hourly_units.get(variable, ""),
+                )
+            )
+    return observations

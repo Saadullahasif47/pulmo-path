@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     redis_url: SecretStr | None = None
     # Configurable default from Section 13.2, validated in Stage 2 (S8, S35).
     aq_stale_after_min: int = Field(default=120, ge=1)
+    # Air-quality providers (Section 13.2). Open-Meteo's free tier is for development only.
+    open_meteo_base_url: str = "https://air-quality-api.open-meteo.com"
+    openaq_base_url: str = "https://api.openaq.org"
+    openaq_api_key: SecretStr | None = None
 
     @property
     def is_production(self) -> bool:
