@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.routing import APIRoute
 
 from app.core.config import Settings, get_settings
 from app.core.errors import install_error_handlers
@@ -14,6 +15,11 @@ from app.core.readiness import ReadinessCheck
 from app.routers import health
 
 API_PREFIX = "/api/v1"
+
+
+def operation_id(route: APIRoute) -> str:
+    """OpenAPI operationId = the route function's name, so generated clients get clean names."""
+    return route.name
 
 
 def create_app(
@@ -38,6 +44,7 @@ def create_app(
         redoc_url=None,
         openapi_url=None if settings.is_production else f"{API_PREFIX}/openapi.json",
         lifespan=lifespan,
+        generate_unique_id_function=operation_id,
     )
     app.state.readiness_checks = list(
         readiness_checks if readiness_checks is not None else infrastructure.readiness_checks()
