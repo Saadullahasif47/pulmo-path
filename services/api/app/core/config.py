@@ -2,7 +2,9 @@
 
 from enum import StrEnum
 from functools import lru_cache
+from typing import Self
 
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,7 +15,10 @@ class AppEnv(StrEnum):
 
 
 class Settings(BaseSettings):
-    """Typed settings. Unknown variables are ignored; invalid values fail at start-up."""
+    """Typed settings. Unknown variables are ignored; invalid values fail at start-up.
+
+    Connection URLs are ``SecretStr`` so their passwords never appear in reprs or logs.
+    """
 
     model_config = SettingsConfigDict(extra="ignore", frozen=True)
 
@@ -21,10 +26,21 @@ class Settings(BaseSettings):
     release_version: str = "0.0.0-dev"
     git_sha: str = "unknown"
     log_level: str = "INFO"
+    database_url: SecretStr | None = None
+    redis_url: SecretStr | None = None
 
     @property
     def is_production(self) -> bool:
         return self.app_env is AppEnv.PRODUCTION
+
+    @model_validator(mode="after")
+    def _deployed_environments_need_infrastructure(self) -> Self:
+        if self.app_env is not AppEnv.DEVELOPMENT:
+            required = {"DATABASE_URL": self.database_url, "REDIS_URL": self.redis_url}
+            missing = [name for name, value in required.items() if value is None]
+            if missing:
+                raise ValueError(f"{', '.join(missing)} must be set when APP_ENV={self.app_env}")
+        return self
 
 
 @lru_cache(maxsize=1)

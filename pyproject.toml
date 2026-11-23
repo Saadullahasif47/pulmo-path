@@ -31,6 +31,9 @@ warn_required_dynamic_aliases = true
 
 [tool.pytest.ini_options]
 addopts = "--strict-markers --strict-config"
+markers = [
+    "integration: needs real Postgres and Redis (infra/docker-compose.yml); run with -m integration",
+]
 
 [tool.coverage.run]
 branch = true

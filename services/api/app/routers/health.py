@@ -1,13 +1,14 @@
-"""Liveness and readiness endpoints."""
+"""Liveness and readiness endpoints (transport only; checks live in app.core.readiness)."""
 
 from typing import Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-router = APIRouter(tags=["health"])
+from app.core.readiness import CheckStatus, ReadinessCheck, run_checks
 
-CheckStatus = Literal["ok", "fail"]
+router = APIRouter(tags=["health"])
 
 
 class HealthResponse(BaseModel):
@@ -25,11 +26,15 @@ async def health() -> HealthResponse:
     return HealthResponse(status="ok")
 
 
-@router.get("/ready", response_model=ReadinessResponse)
-async def ready() -> ReadinessResponse:
-    """Readiness: dependencies are reachable.
-
-    Only configuration exists in this skeleton; database and Redis checks are added with the
-    local infrastructure (Step 0.12, part 4).
-    """
-    return ReadinessResponse(status="ready", checks={"config": "ok"})
+@router.get(
+    "/ready",
+    response_model=ReadinessResponse,
+    responses={503: {"model": ReadinessResponse}},
+)
+async def ready(request: Request) -> JSONResponse:
+    """Readiness: every configured dependency is reachable (503 otherwise)."""
+    checks: list[ReadinessCheck] = request.app.state.readiness_checks
+    results = await run_checks(checks)
+    all_ok = all(status == "ok" for status in results.values())
+    body = ReadinessResponse(status="ready" if all_ok else "not_ready", checks=results)
+    return JSONResponse(status_code=200 if all_ok else 503, content=body.model_dump())
