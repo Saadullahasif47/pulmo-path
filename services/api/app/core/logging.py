@@ -38,6 +38,7 @@ ALLOWED_FIELDS: Final[frozenset[str]] = frozenset(
         "aq_source",
         "aq_age_seconds",
         "worker_job_id",
+        "readiness_check",
     }
 )
 

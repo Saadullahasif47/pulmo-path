@@ -58,9 +58,9 @@ jobs:
       - name: Types (mypy --strict)
         run: uv run --locked mypy services/api/app services/api/tests
 
-      - name: Tests with coverage
+      - name: Unit tests with coverage
         run: >-
-          uv run --locked pytest services/api/tests
+          uv run --locked pytest services/api/tests -m "not integration"
           --cov=services/api/app --cov-report=term-missing --cov-fail-under=80
 
       - name: Dependency audit (pip-audit)
@@ -76,3 +76,61 @@ jobs:
             echo "::error::uv.lock is out of date. Download the uv-lock artifact and commit it."
             exit 1
           fi
+
+  api-integration:
+    name: api-integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+          python-version: "3.12"
+
+      # Fresh random passwords on every run; nothing secret is stored in the repository.
+      - name: Start local infrastructure (docker compose)
+        run: |
+          umask 077
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
+            echo "RESEARCH_POSTGRES_PASSWORD=$(openssl rand -hex 24)"
+            echo "REDIS_PASSWORD=$(openssl rand -hex 24)"
+          } > infra/.env
+          set -a; . infra/.env; set +a
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          echo "::add-mask::$RESEARCH_POSTGRES_PASSWORD"
+          echo "::add-mask::$REDIS_PASSWORD"
+          docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --wait --wait-timeout 180
+          {
+            echo "DATABASE_URL=postgresql+asyncpg://lungguard_owner:${POSTGRES_PASSWORD}@127.0.0.1:5432/lungguard"
+            echo "REDIS_URL=redis://:${REDIS_PASSWORD}@127.0.0.1:6379/0"
+          } >> "$GITHUB_ENV"
+
+      - name: Research database runs separately
+        run: >-
+          docker compose -f infra/docker-compose.yml --env-file infra/.env
+          exec -T postgres-research pg_isready -h 127.0.0.1 -U lungguard_research_owner -d lungguard_research
+
+      - name: Install
+        run: |
+          uv lock
+          uv sync --locked --all-packages --all-groups
+
+      - name: Integration tests (real Postgres + PostGIS and Redis)
+        env:
+          REQUIRE_INTEGRATION: "1"
+        run: uv run --locked pytest services/api/tests -m integration -v
+
+      - name: Service logs (on failure)
+        if: failure()
+        run: docker compose -f infra/docker-compose.yml --env-file infra/.env logs --no-color --tail 100
+
+      - name: Stop local infrastructure
+        if: always()
+        run: docker compose -f infra/docker-compose.yml --env-file infra/.env down --volumes
