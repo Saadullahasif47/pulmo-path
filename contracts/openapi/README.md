@@ -13,3 +13,13 @@ Generated OpenAPI schema for `/api/v1` (Master Plan Section 15.4, item 7).
   ```
 
   CI also uploads the generated file as the `openapi-snapshot` artifact.
+
+- The mobile API client in [`apps/mobile/src/api/generated`](../../apps/mobile/src/api/generated)
+  is generated from this file with `@hey-api/openapi-ts` and committed. After changing the
+  snapshot, regenerate it too:
+
+  ```sh
+  npm run api:generate --workspace @lungguard/mobile
+  ```
+
+  CI regenerates it and fails if the committed client differs (artifact `mobile-api-client`).
