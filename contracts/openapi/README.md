@@ -13,3 +13,18 @@ Generated OpenAPI schema for `/api/v1` (Master Plan Section 15.4, item 7).
   ```
 
   CI also uploads the generated file as the `openapi-snapshot` artifact.
+
+- The mobile API client in [`apps/mobile/src/api/generated`](../../apps/mobile/src/api/generated)
+  is generated from this file with `@hey-api/openapi-ts` and committed. After changing the
+  snapshot, regenerate it too:
+
+  ```sh
+  npm run api:generate --workspace @lungguard/mobile
+  ```
+
+  CI regenerates it and fails if the committed client differs (artifact `mobile-api-client`).
+
+- The root `package.json` overrides `js-yaml` to 4.3.2 for `@hey-api/json-schema-ref-parser`,
+  whose latest release (1.4.4) pins 4.2.0, which has high-severity denial-of-service advisories
+  (GHSA-52cp-r559-cp3m, GHSA-5p4m-2wfm-xmqj, GHSA-2883-xcg3-v3hh). Remove the override once a
+  release ships a fixed version.
