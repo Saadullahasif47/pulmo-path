@@ -4,7 +4,7 @@ from enum import StrEnum
 from functools import lru_cache
 from typing import Self
 
-from pydantic import SecretStr, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     database_url: SecretStr | None = None
     redis_url: SecretStr | None = None
+    # Configurable default from Section 13.2, validated in Stage 2 (S8, S35).
+    aq_stale_after_min: int = Field(default=120, ge=1)
 
     @property
     def is_production(self) -> bool:
