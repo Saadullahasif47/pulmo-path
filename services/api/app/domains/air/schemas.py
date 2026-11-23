@@ -43,6 +43,9 @@ class Station:
     name: str
     latitude: float
     longitude: float
+    # Licence identifiers of the provider's data for this station (Section 2.3: OpenAQ licences
+    # are per source and are stored per station).
+    licence_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
