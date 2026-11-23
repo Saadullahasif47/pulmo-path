@@ -1,12 +1,13 @@
 # Licence and data requests — email templates
 
-Master Plan v2.1.1, Step 0.7 (Section 10.2, Day 4; Section 2.3). Five separate emails. Fill
+Master Plan v2.1.1, Steps 0.7 and 0.24 (Section 10.2, Days 4 and 12; Section 2.3). Six separate
+emails. Fill
 the [square-bracket] fields in copies kept outside the repository. Find each recipient's
 contact on its official website or project page; do not use addresses from third-party sites.
-When an email is sent or answered, update its row (D6–D10) in the
+When an email is sent or answered, update its row (D5–D10) in the
 [regulatory dependency register](dependency_register.md) and keep the reply, dated, as evidence.
 
-Common signature for all five:
+Common signature for all six:
 
 > [Full name]
 > Final-year student, [Department], [University]
@@ -128,5 +129,36 @@ as non-commercial until I hear from you.
 4. If a product were developed later, could written permission for commercial use be granted,
    and on what terms?
 5. What citation and attribution text do you require?
+
+Thank you.
+
+---
+
+## 6. Pakistani TB chest X-ray set authors — licence and labels (register D5)
+
+**To:** The dataset authors (contact listed on the Mendeley Data page,
+[doi:10.17632/8j2g3csprk.3](https://doi.org/10.17632/8j2g3csprk.3))
+
+**Subject:** Licence and label confirmation for the Pakistani TB chest X-ray dataset (version 3)
+
+Dear Authors,
+
+I would like to use your dataset of 2,494 TB and 514 normal chest X-rays as an **external test
+set only** in my final-year research project on TB-consistent findings and lung-zone estimation
+from chest X-rays. No model will be trained on it, and I will cite the dataset DOI.
+
+1. The dataset page states CC BY 4.0, while the Mendeley Data site footer reserves some rights,
+   including for AI training. Is CC BY 4.0 the licence that applies to this dataset, and does it
+   permit evaluating a model on it and publishing the results?
+2. How were the TB labels confirmed: GeneXpert, sputum smear, culture, a radiologist's reading,
+   a clinical diagnosis, or a combination? How were the normal images confirmed?
+3. Can any image show the same patient more than once? If so, is a patient identifier, or a
+   grouping by patient, available, so test results are not inflated by repeated patients?
+4. Were the images de-identified, and was the collection covered by an ethics approval that
+   permits research reuse? A reference number is enough.
+5. If it can be shared, which hospital and which years were the images collected from? This helps
+   describe the test population accurately.
+6. Are the images at their original resolution available, or only the resized versions?
+7. What citation and attribution text do you require?
 
 Thank you.
