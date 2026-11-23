@@ -19,6 +19,8 @@ dev = [
     "httpx>=0.28",
     "mypy>=1.13",
     "pip-audit>=2.7",
+    # Repository-wide git hooks; locked here so the tool and its dependencies are hashed.
+    "pre-commit>=4.7",
     "pytest>=8.3",
     "pytest-cov>=6.0",
     "ruff>=0.8",

@@ -45,6 +45,26 @@ The layout follows Section 9 of the master plan; each area has a README.
 | [`infra/`](infra/) | Local and deployment infrastructure |
 | [`docs/`](docs/) | Plan, ADRs, regulatory, clinical, data-governance, security and other records |
 
+## Development setup
+
+Requires Python 3.12 with [uv](https://docs.astral.sh/uv/) 0.13.7, Node 24 (see `.nvmrc`) and
+Docker. Dependencies resolve only from the locked files (`uv.lock`, `package-lock.json`).
+
+```bash
+uv sync --all-packages --all-groups        # Python toolchain and the API
+npm ci                                     # mobile app (install scripts are disabled in .npmrc)
+uv run pre-commit install                  # run the hooks before every commit
+cp infra/.env.example infra/.env           # then set your own local passwords
+docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --wait
+```
+
+| Check | Command |
+| --- | --- |
+| Backend tests | `uv run pytest services/api/tests -m "not integration"` |
+| Backend integration tests (needs Docker) | `uv run pytest services/api/tests -m integration` |
+| Mobile tests | `npm test --workspace @lungguard/mobile` |
+| All hooks on all files | `uv run pre-commit run --all-files` |
+
 ## Contributing
 
 There is one developer. Changes go through a pull request with a green CI quality gate
