@@ -50,13 +50,13 @@ jobs:
         run: uv sync --locked --all-packages --all-groups
 
       - name: Format (ruff format --check)
-        run: uv run --locked ruff format --check services/api
+        run: uv run --locked ruff format --check services
 
       - name: Lint (ruff check)
-        run: uv run --locked ruff check services/api
+        run: uv run --locked ruff check services
 
       - name: Types (mypy --strict)
-        run: uv run --locked mypy services/api/app services/api/tests
+        run: uv run --locked mypy services/api/app services/api/tests services/tb/tests
 
       - name: Unit tests with coverage
         run: >-
@@ -110,6 +110,7 @@ jobs:
           {
             echo "DATABASE_URL=postgresql+asyncpg://lungguard_owner:${POSTGRES_PASSWORD}@127.0.0.1:5432/lungguard"
             echo "MIGRATION_DATABASE_URL=postgresql+asyncpg://lungguard_owner:${POSTGRES_PASSWORD}@127.0.0.1:5432/lungguard"
+            echo "RESEARCH_MIGRATION_DATABASE_URL=postgresql+asyncpg://lungguard_research_owner:${RESEARCH_POSTGRES_PASSWORD}@127.0.0.1:5433/lungguard_research"
             echo "REDIS_URL=redis://:${REDIS_PASSWORD}@127.0.0.1:6379/0"
           } >> "$GITHUB_ENV"
 
@@ -132,6 +133,14 @@ jobs:
           $alembic_cmd upgrade head
           $alembic_cmd current
 
+      - name: Research database migrations (upgrade, downgrade to empty, upgrade again)
+        run: |
+          alembic_cmd="uv run --locked alembic -c services/tb/alembic.ini"
+          $alembic_cmd upgrade head
+          $alembic_cmd downgrade base
+          $alembic_cmd upgrade head
+          $alembic_cmd current
+
       # The runtime role is created by the migration without a password; deployment sets one.
       - name: Give the runtime role a password for this run
         run: |
@@ -145,7 +154,7 @@ jobs:
       - name: Integration tests (real Postgres + PostGIS and Redis)
         env:
           REQUIRE_INTEGRATION: "1"
-        run: uv run --locked pytest services/api/tests -m integration -v
+        run: uv run --locked pytest services/api/tests services/tb/tests -m integration -v
 
       - name: Service logs (on failure)
         if: failure()

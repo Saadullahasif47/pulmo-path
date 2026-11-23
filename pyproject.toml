@@ -2,7 +2,7 @@
 # Tool settings below follow Master Plan Section 15.4.
 
 [tool.uv.workspace]
-members = ["services/api"]
+members = ["services/api", "services/tb"]
 
 [tool.uv]
 # Supply-chain guard: resolve only package releases published at least two weeks before this

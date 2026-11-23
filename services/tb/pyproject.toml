@@ -1,0 +1,21 @@
+[project]
+name = "lungguard-tb"
+version = "0.1.0"
+description = "LungGuard AI TB research service (isolated, ADR-002). Research database migrations."
+requires-python = "==3.12.*"
+# Lower bounds only; exact versions are pinned in the workspace uv.lock.
+dependencies = [
+    "alembic>=1.14",
+    "asyncpg>=0.30",
+    "sqlalchemy[asyncio]>=2.0.36",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+]
+
+[tool.uv]
+# Not a Python package yet (no importable code): uv installs the dependencies only. This also keeps
+# the migrations folder named alembic/ from ever shadowing the alembic library.
+package = false
