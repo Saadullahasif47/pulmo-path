@@ -19,7 +19,7 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U lungguard_owner -d lungguard"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U lungguard_owner -d lungguard"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -38,7 +38,7 @@ services:
     volumes:
       - postgres-research-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U lungguard_research_owner -d lungguard_research"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U lungguard_research_owner -d lungguard_research"]
       interval: 5s
       timeout: 5s
       retries: 20

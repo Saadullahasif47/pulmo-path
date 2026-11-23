@@ -115,7 +115,7 @@ jobs:
       - name: Research database runs separately
         run: >-
           docker compose -f infra/docker-compose.yml --env-file infra/.env
-          exec -T postgres-research pg_isready -U lungguard_research_owner -d lungguard_research
+          exec -T postgres-research pg_isready -h 127.0.0.1 -U lungguard_research_owner -d lungguard_research
 
       - name: Install
         run: |
