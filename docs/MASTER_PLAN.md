@@ -61,7 +61,7 @@ Link the evidence file for every gate.
 | 0.21 | Research protocol outcome definitions drafted (before any ML) | DONE | 2026-11-24 | [Outcome definitions v0](../ml/protocols/outcome_definitions_v0.md): Paper 1 (RQ1–RQ4, reference standards, metrics, fixed zone rule, shortcut audit), Paper 2 (arms A–E, operational outcomes), optional Engine C. Eight decisions (D-1 to D-8) for the supervisor before the protocol is frozen (0.25). |
 | 0.22 | Reference Android phone named; pre-commit, lockfiles and Section 15.4 CI quality gate green on an empty skeleton | PENDING | | |
 | 0.23 | Radiologist contacted for zone annotation (Study 4); terms agreed in writing | PENDING | | |
-| 0.24 | Pakistani TB dataset authors emailed about licence and label confirmation | PENDING | | |
+| 0.24 | Pakistani TB dataset authors emailed about licence and label confirmation | IN PROGRESS | 2026-11-24 | [Email drafted](regulatory/licence_data_requests.md#6-pakistani-tb-chest-x-ray-set-authors--licence-and-labels-register-d5) (licence vs site footer, how labels were confirmed, repeated patients, ethics, provenance); register D5 `Drafted`. DONE when sent. |
 | 0.25 | Paper 1 protocol v1 written and tagged in git before any training | PENDING | | |
 | G1 | ARCHITECTURE GATE | IN PROGRESS | 2026-11-23 | \*\*\* GATE \*\*\* Ready for review: every G1 item exists. [Intended Use v1](regulatory/intended_use_v1.md); tenancy and retention schema ([design](data-governance/schema_design.md), migrations 0.19); [source and licence register](data-governance/source_licence_register.md); [threat model](security/threat_model.md). Passes only after review. |
 | 1.x | Auth, MFA, sessions, authz + RLS, consent, DSR, retention, AQ ingestion | PENDING | | |
