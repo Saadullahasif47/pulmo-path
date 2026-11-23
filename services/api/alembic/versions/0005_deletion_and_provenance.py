@@ -124,8 +124,11 @@ TRIGGERS = (
 )
 
 
+# Semgrep: PROVENANCE_FUNCTION interpolates only the RUNTIME_ROLE constant. DDL cannot take bind
+# parameters, and migrations take no runtime input.
 def upgrade() -> None:
     op.execute(SHARE_CHECK_ACTIVE_PATIENT)
+    # nosemgrep: sqlalchemy-execute-raw-query, formatted-sql-query
     op.execute(PROVENANCE_FUNCTION)
     op.execute("REVOKE ALL ON FUNCTION app_guard_clinical_provenance() FROM PUBLIC")
     for statement in TRIGGERS:
