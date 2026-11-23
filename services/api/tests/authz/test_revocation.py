@@ -68,6 +68,7 @@ async def _status_counts(connection: AsyncConnection, link: str) -> dict[str, in
     return {row.delivery_status: row.n for row in rows}
 
 
+@pytest.mark.safety_case("S40")
 def test_revoking_a_caregiver_link_cancels_its_queued_alerts_in_one_transaction() -> None:
     async def body(connection: AsyncConnection) -> None:
         world = await _caregiver_world(connection)
@@ -187,6 +188,7 @@ def test_alerts_can_only_go_to_the_patient_or_an_active_linked_caregiver() -> No
     run_rolled_back(body)
 
 
+@pytest.mark.safety_case("S36")
 def test_revoking_a_clinic_share_removes_clinician_access() -> None:
     async def body(connection: AsyncConnection) -> None:
         patient = await new_user(connection)

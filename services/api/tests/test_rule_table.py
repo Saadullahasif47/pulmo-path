@@ -103,6 +103,7 @@ def test_no_clinical_value_or_text_is_filled_in_before_sign_off(table: RuleTable
         assert template.text_ur == PENDING, template.id
 
 
+@pytest.mark.safety_case("S30")
 def test_emergency_rules_run_first_without_network_or_language_model(table: RuleTable) -> None:
     emergency = [rule for rule in table.rules if rule.id.startswith("EMG-")]
     others = [rule for rule in table.rules if not rule.id.startswith("EMG-")]

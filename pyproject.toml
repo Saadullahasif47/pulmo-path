@@ -37,6 +37,7 @@ warn_required_dynamic_aliases = true
 addopts = "--strict-markers --strict-config"
 markers = [
     "integration: needs real Postgres and Redis (infra/docker-compose.yml); run with -m integration",
+    "safety_case(case_id): the Section 12 safety case a test proves (docs/clinical/safety_case_register.md)",
 ]
 
 [tool.coverage.run]

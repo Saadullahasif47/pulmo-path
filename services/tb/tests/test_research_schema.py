@@ -128,6 +128,7 @@ def test_no_foreign_key_cascades_on_delete() -> None:
     _run_rolled_back(body)
 
 
+@pytest.mark.safety_case("S39")
 def test_results_only_for_deidentified_images() -> None:
     async def body(connection: AsyncConnection) -> None:
         model = await _model(connection)
@@ -143,6 +144,7 @@ def test_results_only_for_deidentified_images() -> None:
     _run_rolled_back(body)
 
 
+@pytest.mark.safety_case("S37")
 def test_a_retired_model_gives_no_result_and_holds_no_alias() -> None:
     async def body(connection: AsyncConnection) -> None:
         retired = await _model(connection, status="retired")
@@ -173,6 +175,7 @@ def test_a_retired_model_gives_no_result_and_holds_no_alias() -> None:
     _run_rolled_back(body)
 
 
+@pytest.mark.safety_case("S38")
 def test_quality_rejections_carry_a_reason_and_no_score() -> None:
     async def body(connection: AsyncConnection) -> None:
         model = await _model(connection)

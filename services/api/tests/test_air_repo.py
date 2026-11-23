@@ -74,6 +74,8 @@ def test_storing_the_same_hours_again_changes_nothing() -> None:
     run_rolled_back(body)
 
 
+@pytest.mark.safety_case("S27")
+@pytest.mark.safety_case("S28")
 def test_rejected_values_are_not_stored_and_a_unit_change_marks_the_source_suspect() -> None:
     async def body(connection: AsyncConnection) -> None:
         await _ingest_and_store(connection, MockScenario.UNIT_CHANGE)
