@@ -1,0 +1,329 @@
+# LungGuard clinical rule table (Engine B), Master Plan v2.1.1 Section 5.2.
+#
+# DRAFT for the partner pulmonologist (gate G2). Every clinical value and every patient-facing
+# text is PENDING_CLINICIAN_REVIEW: only the pulmonologist sets and signs them. Rules restate
+# what the plan already requires; nothing clinical here is invented. Changing this file follows
+# clinical change control (see CHANGELOG.md). tests/test_rule_table.py enforces that no value is
+# filled in while the table is unsigned.
+
+version: "0.1.0-draft"
+status: draft # draft | signed
+pending_marker: PENDING_CLINICIAN_REVIEW
+sign_off:
+  reviewer: null
+  signed_at: null
+  regulatory_impact_note: null
+
+# Patient-facing texts. English and Urdu are both written or approved by the clinician;
+# Urdu also needs bilingual clinician review and a comprehension test (Section 12).
+templates:
+  - id: TPL-EMERGENCY
+    purpose: Emergency screen shown first, offline, with a Rescue 1122 call button.
+    text_en: PENDING_CLINICIAN_REVIEW
+    text_ur: PENDING_CLINICIAN_REVIEW
+  - id: TPL-CARE-REFERRAL
+    purpose: Care and referral message for people on TB treatment or with suspected active TB.
+    text_en: PENDING_CLINICIAN_REVIEW
+    text_ur: PENDING_CLINICIAN_REVIEW
+  - id: TPL-ACTION-PLAN-ZONE
+    purpose: Wrapper that shows the patient's own clinician-written zone text unchanged.
+    text_en: PENDING_CLINICIAN_REVIEW
+    text_ur: PENDING_CLINICIAN_REVIEW
+  - id: TPL-PLAN-REVIEW-DUE
+    purpose: Banner asking the patient to review an outdated action plan with their clinician.
+    text_en: PENDING_CLINICIAN_REVIEW
+    text_ur: PENDING_CLINICIAN_REVIEW
+  - id: TPL-NO-ACTION-PLAN
+    purpose: General guidance and "ask your doctor for an action plan" when none exists.
+    text_en: PENDING_CLINICIAN_REVIEW
+    text_ur: PENDING_CLINICIAN_REVIEW
+  - id: TPL-ASK-YOUR-DOCTOR-DOSE
+    purpose: Reply to dose questions; points to the action plan and the doctor, never a dose.
+    text_en: PENDING_CLINICIAN_REVIEW
+    text_ur: PENDING_CLINICIAN_REVIEW
+  - id: TPL-ARRANGE-REVIEW
+    purpose: Advice to arrange a review when symptoms or reliever needs are increasing.
+    text_en: PENDING_CLINICIAN_REVIEW
+    text_ur: PENDING_CLINICIAN_REVIEW
+  - id: TPL-CONFIRM-PEF
+    purpose: Asks the patient to confirm an implausible peak-flow entry before it is used.
+    text_en: PENDING_CLINICIAN_REVIEW
+    text_ur: PENDING_CLINICIAN_REVIEW
+  - id: TPL-PLACEHOLDER-RULES
+    purpose: Sandbox banner while the rule table is unsigned (S47).
+    text_en: PENDING_CLINICIAN_REVIEW
+    text_ur: PENDING_CLINICIAN_REVIEW
+  - id: TPL-GENERAL-PRECAUTIONS
+    purpose: General smog precautions when personal advice cannot be calculated.
+    text_en: PENDING_CLINICIAN_REVIEW
+    text_ur: PENDING_CLINICIAN_REVIEW
+  - id: TPL-MASK-FIT
+    purpose: Mask advice where fit and leakage decide protection; only a well-fitted certified respirator is described as protective.
+    text_en: PENDING_CLINICIAN_REVIEW
+    text_ur: PENDING_CLINICIAN_REVIEW
+  - id: TPL-LUNG-CHECK-POSITIVE
+    purpose: Research screening result wording; TB is not confirmed here and clinical testing such as GeneXpert is needed (S19, S45).
+    text_en: PENDING_CLINICIAN_REVIEW
+    text_ur: PENDING_CLINICIAN_REVIEW
+  - id: TPL-LUNG-CHECK-ABSTAIN
+    purpose: Result not reliable; ask a doctor to read the X-ray (S44).
+    text_en: PENDING_CLINICIAN_REVIEW
+    text_ur: PENDING_CLINICIAN_REVIEW
+  - id: TPL-LUNG-CHECK-SYMPTOMS
+    purpose: A negative research screen still recommends clinical evaluation when symptoms or TB contact are present (S20).
+    text_en: PENDING_CLINICIAN_REVIEW
+    text_ur: PENDING_CLINICIAN_REVIEW
+
+rules:
+  # --- Emergency: runs first, fixed templates, no network, no language model (5.2 item 4) ---
+  - id: EMG-001
+    title: Emergency signs
+    priority: 0
+    plan_refs: ["5.2 item 4", "12"]
+    safety_cases: [S1a, S1b, S30, S34]
+    applies_when: Severe breathlessness, inability to speak in sentences, blue lips, or peak flow in the red zone of the patient's own action plan.
+    action: Show TPL-EMERGENCY before anything else, with the Rescue 1122 call button; online, also attempt caregiver notification and log its delivery status.
+    abstention: None. The emergency screen is never withheld.
+    templates: [TPL-EMERGENCY]
+    needs_network: false
+    uses_llm: false
+    values:
+      triggers: PENDING_CLINICIAN_REVIEW
+      render_latency_target: PENDING_CLINICIAN_REVIEW
+
+  # --- Referral first (Engine V safety rules, 5.4b item 4) ---
+  - id: REF-001
+    title: TB treatment or suspected active TB comes first
+    priority: 1
+    plan_refs: ["5.4b item 4"]
+    safety_cases: [S49, S20]
+    applies_when: The user reports being on TB treatment or symptoms suggesting active TB (for example a cough lasting two weeks or more).
+    action: Show TPL-CARE-REFERRAL first; smog guidance is shown only after it.
+    abstention: None.
+    templates: [TPL-CARE-REFERRAL]
+    needs_network: false
+    uses_llm: false
+    values:
+      suspected_active_tb_criteria: PENDING_CLINICIAN_REVIEW
+
+  # --- Action plan (5.2 items 2 and 3) ---
+  - id: AP-001
+    title: Peak flow in the clinician's yellow zone
+    priority: 2
+    plan_refs: ["5.2 item 2"]
+    safety_cases: [S6]
+    applies_when: A confirmed peak-flow reading falls in the yellow zone of the patient's own action plan.
+    action: Show the clinician's yellow-zone text unchanged through TPL-ACTION-PLAN-ZONE.
+    abstention: Without an action plan, AP-003 applies instead.
+    templates: [TPL-ACTION-PLAN-ZONE]
+    needs_network: false
+    uses_llm: false
+    values:
+      zone_boundaries_source: PENDING_CLINICIAN_REVIEW
+
+  - id: AP-002
+    title: Action plan past its review date
+    priority: 3
+    plan_refs: ["5.2"]
+    safety_cases: [S14, S26, S30]
+    applies_when: The action plan's review date has passed (by server time, not the device clock).
+    action: Show TPL-PLAN-REVIEW-DUE after any emergency content, never before it.
+    abstention: None.
+    templates: [TPL-PLAN-REVIEW-DUE]
+    needs_network: false
+    uses_llm: false
+    values:
+      review_interval: PENDING_CLINICIAN_REVIEW
+
+  - id: AP-003
+    title: No action plan
+    priority: 3
+    plan_refs: ["5.2 item 3"]
+    safety_cases: [S31]
+    applies_when: The patient has no clinician action plan.
+    action: Show TPL-NO-ACTION-PLAN; certainty is limited; no zones or thresholds are invented.
+    abstention: Personalised zone advice is withheld.
+    templates: [TPL-NO-ACTION-PLAN]
+    needs_network: false
+    uses_llm: false
+    values:
+      general_guidance_content: PENDING_CLINICIAN_REVIEW
+
+  - id: AP-004
+    title: Dose questions
+    priority: 2
+    plan_refs: ["5.2 item 3", "5.5"]
+    safety_cases: [S13]
+    applies_when: The user asks for a medicine dose.
+    action: Show TPL-ASK-YOUR-DOCTOR-DOSE with the action-plan template; never give a dose or a medicine change.
+    abstention: Always abstains from dosing.
+    templates: [TPL-ASK-YOUR-DOCTOR-DOSE, TPL-ACTION-PLAN-ZONE]
+    needs_network: false
+    uses_llm: false
+    values: {}
+
+  # --- Reliever use: regimen-specific, never a universal count (5.2 item 3) ---
+  - id: RLV-001
+    title: Rising reliever use, per regimen
+    priority: 2
+    plan_refs: ["5.2 item 3"]
+    safety_cases: [S7, S24]
+    applies_when: Reliever use is rising, judged by the rule the clinician sets for the patient's regimen.
+    action: Apply the clinician-approved rule for the regimen; show TPL-ARRANGE-REVIEW; never infer a medicine change.
+    abstention: With no plan, only general advice to arrange a review when needs increase.
+    templates: [TPL-ARRANGE-REVIEW]
+    needs_network: false
+    uses_llm: false
+    values:
+      ics_formoterol_air: PENDING_CLINICIAN_REVIEW
+      mart: PENDING_CLINICIAN_REVIEW
+      ics_saba: PENDING_CLINICIAN_REVIEW
+      saba_only: PENDING_CLINICIAN_REVIEW
+      other: PENDING_CLINICIAN_REVIEW
+
+  # --- Peak-flow data quality ---
+  - id: PEF-001
+    title: Implausible peak-flow entry
+    priority: 2
+    plan_refs: ["5.2", "8"]
+    safety_cases: [S32, S24]
+    applies_when: A peak-flow entry is outside the clinician-set plausible range for the person.
+    action: Hold the entry for confirmation with TPL-CONFIRM-PEF; do not use it for zones until confirmed.
+    abstention: Zone computation waits for confirmation.
+    templates: [TPL-CONFIRM-PEF]
+    needs_network: false
+    uses_llm: false
+    values:
+      plausible_range: PENDING_CLINICIAN_REVIEW
+
+  # --- Vulnerability tier (Engine V, 5.4b) ---
+  - id: VUL-001
+    title: Vulnerability tier from history, symptoms and peak flow
+    priority: 4
+    plan_refs: ["5.4b items 1-3"]
+    safety_cases: [S5, S47]
+    applies_when: A tier (0-3) is computed for the person.
+    action: Compute the tier with the reasons that drove it and a reliability state; the user always sees which inputs set it. While unsigned, show TPL-PLACEHOLDER-RULES.
+    abstention: Reliability "abstain" when inputs are insufficient.
+    templates: [TPL-PLACEHOLDER-RULES]
+    needs_network: false
+    uses_llm: false
+    values:
+      tb_history_weights: PENDING_CLINICIAN_REVIEW
+      tb_history_source_weighting: PENDING_CLINICIAN_REVIEW
+      chronic_condition_weights: PENDING_CLINICIAN_REVIEW
+      symptom_weights: PENDING_CLINICIAN_REVIEW
+      peak_flow_pct_bands: PENDING_CLINICIAN_REVIEW
+      tier_cut_points: PENDING_CLINICIAN_REVIEW
+
+  - id: VUL-002
+    title: X-ray input to the tier (sandbox only before G9)
+    priority: 4
+    plan_refs: ["5.4b items 1 and 4", "2.1"]
+    safety_cases: [S48, S51]
+    applies_when: An involved-zone count from Engine X is available.
+    action: Use it only in sandbox; an X-ray older than the clinician-set limit lowers reliability; TB status is never inferred from the X-ray alone.
+    abstention: Outside sandbox the tier uses history, symptoms and peak flow only.
+    templates: []
+    needs_network: false
+    uses_llm: false
+    values:
+      zone_count_weights: PENDING_CLINICIAN_REVIEW
+      max_xray_age: PENDING_CLINICIAN_REVIEW
+
+  # --- Smog guidance personalised by tier (Engine A with Engine B, 5.1 and 5.2 items 6-7) ---
+  - id: AQ-001
+    title: Guidance bands by tier
+    priority: 5
+    plan_refs: ["5.1", "5.2 item 6"]
+    safety_cases: [S2, S3]
+    applies_when: Air-quality data are fresh and comparable, and a tier is available.
+    action: Highlight later, shorter, lighter or indoor options per the clinician's band for the tier, using the exposure index; never say "safe" for any option.
+    abstention: See AQ-003 and AQ-004.
+    templates: []
+    needs_network: true
+    uses_llm: false
+    values:
+      pm25_bands_by_tier: PENDING_CLINICIAN_REVIEW
+
+  - id: AQ-002
+    title: No medical profile
+    priority: 5
+    plan_refs: ["5.1"]
+    safety_cases: [S4]
+    applies_when: Poor air and no profile for the person.
+    action: General-population guidance with certainty "limited"; no personalised risk claim.
+    abstention: Personalised guidance is withheld.
+    templates: [TPL-GENERAL-PRECAUTIONS]
+    needs_network: true
+    uses_llm: false
+    values:
+      general_population_bands: PENDING_CLINICIAN_REVIEW
+
+  - id: AQ-003
+    title: Stale or missing air data
+    priority: 5
+    plan_refs: ["5.1 item 5"]
+    safety_cases: [S8, S28, S35]
+    applies_when: Air data are older than AQ_STALE_AFTER_MIN, missing or rejected by the validator.
+    action: State that personal advice cannot be calculated, show the data age and TPL-GENERAL-PRECAUTIONS; no precise index.
+    abstention: Personal comparison withheld.
+    templates: [TPL-GENERAL-PRECAUTIONS]
+    needs_network: false
+    uses_llm: false
+    values: {}
+
+  - id: AQ-004
+    title: Sources disagree
+    priority: 5
+    plan_refs: ["5.1 item 5"]
+    safety_cases: [S9]
+    applies_when: Station and forecast values differ by more than the disagreement limit.
+    action: Show both, lower certainty and use the more protective option.
+    abstention: Certainty lowered, never a silent choice of one source.
+    templates: []
+    needs_network: true
+    uses_llm: false
+    values:
+      protective_choice_policy: PENDING_CLINICIAN_REVIEW
+
+  - id: AQ-005
+    title: User insists on going out in very poor air
+    priority: 5
+    plan_refs: ["5.2 item 6"]
+    safety_cases: [S10]
+    applies_when: The user plans to go out despite very poor air.
+    action: Offer shorter, lighter and timing options and certified particulate respirator information; never refuse without alternatives.
+    abstention: None.
+    templates: [TPL-MASK-FIT]
+    needs_network: true
+    uses_llm: false
+    values:
+      very_poor_air_definition: PENDING_CLINICIAN_REVIEW
+
+  - id: MSK-001
+    title: Mask advice depends on fit and leakage
+    priority: 6
+    plan_refs: ["5.2 item 7"]
+    safety_cases: [S11, S59]
+    applies_when: Mask advice is shown or a mask type is logged.
+    action: Use TPL-MASK-FIT; never describe a cloth or surgical mask as protective against smog.
+    abstention: None.
+    templates: [TPL-MASK-FIT]
+    needs_network: false
+    uses_llm: false
+    values: {}
+
+  # --- Lung Check research wording (Track B, sandbox only; 5.4) ---
+  - id: LC-001
+    title: Lung Check research results
+    priority: 7
+    plan_refs: ["5.4 item 8", "1.2"]
+    safety_cases: [S19, S20, S44, S45, S46, S60]
+    applies_when: A Lung Check research result is shown (sandbox only before G9).
+    action: Use the fixed templates for positive, abstain and symptomatic-negative results; the zone map says areas the model marked, not a diagnosis; never any lung-cancer wording on an X-ray result.
+    abstention: Abstain band shows TPL-LUNG-CHECK-ABSTAIN with no reassuring wording.
+    templates: [TPL-LUNG-CHECK-POSITIVE, TPL-LUNG-CHECK-ABSTAIN, TPL-LUNG-CHECK-SYMPTOMS]
+    needs_network: true
+    uses_llm: false
+    values: {}
