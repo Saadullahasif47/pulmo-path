@@ -1,4 +1,15 @@
 # contracts/openapi
 
-Generated OpenAPI schema for `/api/v1` and compatibility snapshots. CI diffs each change against
-the snapshot; a breaking change needs `/api/v2` or a compatibility window (Section 15.4).
+Generated OpenAPI schema for `/api/v1` (Master Plan Section 15.4, item 7).
+
+- `openapi.v1.json` is produced by [`services/api/app/contract.py`](../../services/api/app/contract.py)
+  and committed. A unit test fails when the code's schema differs from it.
+- On every pull request, CI diffs this file against the base branch with `oasdiff` and fails on
+  a breaking change. A breaking change needs `/api/v2` or a compatibility window.
+- After an intended API change, regenerate and commit it (from the repository root):
+
+  ```sh
+  uv run --locked python -m app.contract
+  ```
+
+  CI also uploads the generated file as the `openapi-snapshot` artifact.
