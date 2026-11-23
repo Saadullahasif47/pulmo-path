@@ -231,9 +231,12 @@ def _execute_each(script: str) -> None:
             op.execute(statement)
 
 
+# Semgrep: the f-strings below interpolate module constants only (role, table and function
+# names). DDL cannot take bind parameters, and migrations take no runtime input.
 def upgrade() -> None:
     # The role is cluster-wide, so it is created only if missing and never dropped here.
     # Its password is set by deployment, outside migrations (no secrets in the repository).
+    # nosemgrep: sqlalchemy-execute-raw-query, formatted-sql-query
     op.execute(
         f"""
         DO $$
@@ -246,6 +249,7 @@ def upgrade() -> None:
         """
     )
     _execute_each(UPGRADE_SQL)
+    # nosemgrep: sqlalchemy-execute-raw-query, formatted-sql-query
     op.execute(
         "INSERT INTO retention_policies (retention_class, keep_for_days, action_after, basis) "
         "VALUES "
@@ -259,4 +263,5 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     _execute_each(DOWNGRADE_SQL)
+    # nosemgrep: sqlalchemy-execute-raw-query, formatted-sql-query
     op.execute(f"REVOKE USAGE ON SCHEMA public FROM {RUNTIME_ROLE}")

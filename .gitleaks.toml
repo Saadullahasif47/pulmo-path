@@ -12,6 +12,6 @@ regexes = [
   '''^6Lc7zfghAAAAAJddWDrA4ut1paXf4bh1b0_YjmIx$''',
   '''^6LcEHc8ZAAAAAMenhT9jO_B\-EJAoGq_v29B7HaCf$''',
   '''^6LfJ2oMtAAAAAPi\-LXs6uisdE\-p9oQ5jfnWBEcy5$''',
-  '''^AKIAJOHYI4KJCE6Q7MIQ$''',
+  '''^AKIAJOHYI4KJCE6Q7MIQ$''',  # nosemgrep: detected-aws-access-key-id-value
   '''^NRJS\-10516b9ce6a4c633b1f$''',
 ]

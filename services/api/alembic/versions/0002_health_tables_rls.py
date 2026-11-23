@@ -229,6 +229,8 @@ def _policy_statements(table: str) -> list[str]:
     return statements
 
 
+# Semgrep: the f-strings below interpolate module constants only (role, table and function
+# names). DDL cannot take bind parameters, and migrations take no runtime input.
 def upgrade() -> None:
     _execute_each(TABLES_SQL)
     op.execute(CURRENT_USER_FUNCTION)
@@ -237,17 +239,21 @@ def upgrade() -> None:
         "app_current_user_id()",
         "app_clinician_has_share_permission(UUID, TEXT)",
     ):
+        # nosemgrep: sqlalchemy-execute-raw-query, formatted-sql-query
         op.execute(f"REVOKE ALL ON FUNCTION {function} FROM PUBLIC")
+        # nosemgrep: sqlalchemy-execute-raw-query, formatted-sql-query
         op.execute(f"GRANT EXECUTE ON FUNCTION {function} TO {RUNTIME_ROLE}")
     for table in HEALTH_TABLES:
         for statement in _policy_statements(table):
             op.execute(statement)
         # No DELETE: health records leave only through the retention job.
+        # nosemgrep: sqlalchemy-execute-raw-query, formatted-sql-query
         op.execute(f"GRANT SELECT, INSERT, UPDATE ON {table} TO {RUNTIME_ROLE}")
 
 
 def downgrade() -> None:
     for table in reversed(HEALTH_TABLES):
+        # nosemgrep: sqlalchemy-execute-raw-query, formatted-sql-query
         op.execute(f"DROP TABLE {table}")
     op.execute("DROP FUNCTION app_clinician_has_share_permission(UUID, TEXT)")
     op.execute("DROP FUNCTION app_current_user_id()")
