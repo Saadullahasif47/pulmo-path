@@ -151,7 +151,7 @@ class ResilientClient:
         cap = self._retry.max_delay_s
         if retry_after is not None:
             return min(retry_after, cap)
-        backoff = min(cap, self._retry.base_delay_s * 2 ** (attempt - 1))
+        backoff = min(cap, self._retry.base_delay_s * 2.0 ** (attempt - 1))
         return self._jitter() * backoff
 
     def _log(self, status_code: int, started: float) -> None:
