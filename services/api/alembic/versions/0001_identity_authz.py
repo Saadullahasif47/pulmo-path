@@ -220,6 +220,18 @@ DROP TABLE retention_policies;
 """
 
 
+def _execute_each(script: str) -> None:
+    """Run a script one statement at a time (asyncpg accepts one statement per call).
+
+    Statements in this file end with a semicolon at the end of a line, and no statement
+    contains one inside it, so splitting on that is exact.
+    """
+    for statement in script.split(";
+"):
+        if statement.strip():
+            op.execute(statement)
+
+
 def upgrade() -> None:
     # The role is cluster-wide, so it is created only if missing and never dropped here.
     # Its password is set by deployment, outside migrations (no secrets in the repository).
@@ -234,7 +246,7 @@ def upgrade() -> None:
         END $$;
         """
     )
-    op.execute(UPGRADE_SQL)
+    _execute_each(UPGRADE_SQL)
     op.execute(
         "INSERT INTO retention_policies (retention_class, keep_for_days, action_after, basis) "
         "VALUES "
@@ -243,9 +255,9 @@ def upgrade() -> None:
             for name in RETENTION_CLASSES
         )
     )
-    op.execute(GRANTS_SQL)
+    _execute_each(GRANTS_SQL)
 
 
 def downgrade() -> None:
-    op.execute(DOWNGRADE_SQL)
+    _execute_each(DOWNGRADE_SQL)
     op.execute(f"REVOKE USAGE ON SCHEMA public FROM {RUNTIME_ROLE}")
