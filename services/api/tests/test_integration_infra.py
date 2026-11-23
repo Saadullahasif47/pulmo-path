@@ -43,9 +43,10 @@ def test_ready_reports_every_real_dependency_ok(infra_settings: Settings) -> Non
 
 def test_main_database_has_postgis(infra_settings: Settings) -> None:
     assert infra_settings.database_url is not None
+    database_url = infra_settings.database_url.get_secret_value()
 
     async def postgis_version() -> str:
-        engine = create_async_engine(infra_settings.database_url.get_secret_value())
+        engine = create_async_engine(database_url)
         try:
             async with engine.connect() as connection:
                 result = await connection.execute(text("SELECT PostGIS_Lib_Version()"))
