@@ -226,8 +226,7 @@ def _execute_each(script: str) -> None:
     Statements in this file end with a semicolon at the end of a line, and no statement
     contains one inside it, so splitting on that is exact.
     """
-    for statement in script.split(";
-"):
+    for statement in script.split(";\n"):
         if statement.strip():
             op.execute(statement)
 
