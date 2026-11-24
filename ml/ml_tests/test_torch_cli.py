@@ -98,6 +98,7 @@ def test_classifier_training_and_prediction_steps(tmp_path: Path) -> None:
     scores = np.load(out)
     assert sorted(scores["image_ids"].tolist()) == paths[4:]
     assert scores["tb_logits"].shape == (4,) and scores["zone_logits"].shape == (4, 6)
+    assert scores["zone_labels"].shape == (4, 6)
 
 
 def test_segmentation_training_and_mask_prediction_steps(tmp_path: Path) -> None:

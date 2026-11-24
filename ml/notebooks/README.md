@@ -2,7 +2,7 @@
 
 The notebook [`engine_x_kaggle.ipynb`](engine_x_kaggle.ipynb) runs Stage 2 ML-1 and ML-2 on
 Kaggle's free GPU, using **public datasets only** (plan Section 10.4). It clones the reviewed code
-at the tag `engine-x-code-v0.1` and runs `python -m xray.train.cli` step by step. Every result
+at the tag `engine-x-code-v0.2` and runs `python -m xray.train.cli` step by step. Every result
 file records the protocol tag (`paper1-protocol-v1.2`) and the software versions.
 
 ## One-time setup (Saad)

@@ -113,6 +113,7 @@ class Predictions:
     zone_logits: NDArray[np.float64]
     embeddings: NDArray[np.float64]
     labels: NDArray[np.int8]
+    zone_labels: NDArray[np.int8]  # the weak labels, for per-zone temperature scaling
 
 
 @torch.no_grad()
@@ -120,15 +121,16 @@ def predict(
     model: TbClassifier, dataset: Dataset[Sample], device: torch.device, workers: int = 2
 ) -> Predictions:
     model.eval()
-    parts: dict[str, list[Tensor]] = {k: [] for k in ("i", "tb", "zones", "emb", "y")}
+    parts: dict[str, list[Tensor]] = {k: [] for k in ("i", "tb", "zones", "emb", "y", "zy")}
     for batch in _loader(dataset, shuffle=False, seed=0, workers=workers):
-        images, labels, _, indices = batch
+        images, labels, zone_labels, indices = batch
         outputs = model(images.to(device))
         parts["i"].append(indices)
         parts["tb"].append(outputs.tb_logit.cpu())
         parts["zones"].append(outputs.zone_logits.cpu())
         parts["emb"].append(outputs.embedding.cpu())
         parts["y"].append(labels)
+        parts["zy"].append(zone_labels)
 
     def stack(key: str) -> NDArray[np.float64]:
         return torch.cat(parts[key]).double().numpy()
@@ -139,6 +141,7 @@ def predict(
         stack("zones"),
         stack("emb"),
         torch.cat(parts["y"]).numpy().astype(np.int8),
+        torch.cat(parts["zy"]).numpy().astype(np.int8),
     )
 
 

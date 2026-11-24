@@ -431,6 +431,7 @@ def cmd_cls_predict(args: argparse.Namespace) -> int:
         labels=scores.labels,
         tb_logits=scores.tb_logits,
         zone_logits=scores.zone_logits,
+        zone_labels=scores.zone_labels,
         embeddings=scores.embeddings,
     )
     print(f"{len(ids)} {args.split} predictions saved")
