@@ -5,9 +5,38 @@ import { client } from './client.gen';
 import type {
   HealthData,
   HealthResponses,
+  MeData,
+  MeResponses,
   ReadyData,
   ReadyErrors,
   ReadyResponses,
+  RefreshData,
+  RefreshErrors,
+  RefreshResponses,
+  RegisterData,
+  RegisterErrors,
+  RegisterResponses,
+  RequestOtpData,
+  RequestOtpErrors,
+  RequestOtpResponses,
+  RevokeSessionData,
+  RevokeSessionErrors,
+  RevokeSessionResponses,
+  SessionsData,
+  SessionsResponses,
+  SignInWithOtpData,
+  SignInWithOtpErrors,
+  SignInWithOtpResponses,
+  SignInWithPasswordData,
+  SignInWithPasswordErrors,
+  SignInWithPasswordResponses,
+  SignOutData,
+  SignOutResponses,
+  TotpSetupData,
+  TotpSetupResponses,
+  TotpVerifyData,
+  TotpVerifyErrors,
+  TotpVerifyResponses,
 } from './types.gen';
 
 export type Options<
@@ -29,6 +58,141 @@ export type Options<
 };
 
 /**
+ * Sign In With Password
+ *
+ * Sign in with email and password; opens a device session.
+ */
+export const signInWithPassword = <ThrowOnError extends boolean = false>(
+  options: Options<SignInWithPasswordData, ThrowOnError>,
+): RequestResult<SignInWithPasswordResponses, SignInWithPasswordErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    SignInWithPasswordResponses,
+    SignInWithPasswordErrors,
+    ThrowOnError
+  >({
+    url: '/api/v1/auth/login',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Sign Out
+ *
+ * End the current device session.
+ */
+export const signOut = <ThrowOnError extends boolean = false>(
+  options?: Options<SignOutData, ThrowOnError>,
+): RequestResult<SignOutResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<SignOutResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/auth/logout',
+    ...options,
+  });
+
+/**
+ * Totp Setup
+ *
+ * Start authenticator-app enrolment; confirm it with a first code.
+ */
+export const totpSetup = <ThrowOnError extends boolean = false>(
+  options?: Options<TotpSetupData, ThrowOnError>,
+): RequestResult<TotpSetupResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<TotpSetupResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/auth/mfa/totp/setup',
+    ...options,
+  });
+
+/**
+ * Totp Verify
+ *
+ * Confirm enrolment, or prove MFA for this session.
+ */
+export const totpVerify = <ThrowOnError extends boolean = false>(
+  options: Options<TotpVerifyData, ThrowOnError>,
+): RequestResult<TotpVerifyResponses, TotpVerifyErrors, ThrowOnError> =>
+  (options.client ?? client).post<TotpVerifyResponses, TotpVerifyErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/auth/mfa/totp/verify',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Request Otp
+ *
+ * Send a sign-in code by SMS. The answer is the same whether or not the number is known.
+ */
+export const requestOtp = <ThrowOnError extends boolean = false>(
+  options: Options<RequestOtpData, ThrowOnError>,
+): RequestResult<RequestOtpResponses, RequestOtpErrors, ThrowOnError> =>
+  (options.client ?? client).post<RequestOtpResponses, RequestOtpErrors, ThrowOnError>({
+    url: '/api/v1/auth/otp/request',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Sign In With Otp
+ *
+ * Sign in (or sign up) with the code; opens a device session.
+ */
+export const signInWithOtp = <ThrowOnError extends boolean = false>(
+  options: Options<SignInWithOtpData, ThrowOnError>,
+): RequestResult<SignInWithOtpResponses, SignInWithOtpErrors, ThrowOnError> =>
+  (options.client ?? client).post<SignInWithOtpResponses, SignInWithOtpErrors, ThrowOnError>({
+    url: '/api/v1/auth/otp/verify',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Refresh
+ *
+ * Rotate the refresh token. Reusing an old one ends the session.
+ */
+export const refresh = <ThrowOnError extends boolean = false>(
+  options: Options<RefreshData, ThrowOnError>,
+): RequestResult<RefreshResponses, RefreshErrors, ThrowOnError> =>
+  (options.client ?? client).post<RefreshResponses, RefreshErrors, ThrowOnError>({
+    url: '/api/v1/auth/refresh',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Register
+ *
+ * Create an account with email and password; opens a device session.
+ */
+export const register = <ThrowOnError extends boolean = false>(
+  options: Options<RegisterData, ThrowOnError>,
+): RequestResult<RegisterResponses, RegisterErrors, ThrowOnError> =>
+  (options.client ?? client).post<RegisterResponses, RegisterErrors, ThrowOnError>({
+    url: '/api/v1/auth/register',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
  * Health
  *
  * Liveness: the process is up and serving requests.
@@ -38,6 +202,46 @@ export const health = <ThrowOnError extends boolean = false>(
 ): RequestResult<HealthResponses, unknown, ThrowOnError> =>
   (options?.client ?? client).get<HealthResponses, unknown, ThrowOnError>({
     url: '/api/v1/health',
+    ...options,
+  });
+
+/**
+ * Me
+ */
+export const me = <ThrowOnError extends boolean = false>(
+  options?: Options<MeData, ThrowOnError>,
+): RequestResult<MeResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<MeResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me',
+    ...options,
+  });
+
+/**
+ * Sessions
+ *
+ * Every live device session of this account.
+ */
+export const sessions = <ThrowOnError extends boolean = false>(
+  options?: Options<SessionsData, ThrowOnError>,
+): RequestResult<SessionsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<SessionsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/sessions',
+    ...options,
+  });
+
+/**
+ * Revoke Session
+ *
+ * Sign a device out at once.
+ */
+export const revokeSession = <ThrowOnError extends boolean = false>(
+  options: Options<RevokeSessionData, ThrowOnError>,
+): RequestResult<RevokeSessionResponses, RevokeSessionErrors, ThrowOnError> =>
+  (options.client ?? client).delete<RevokeSessionResponses, RevokeSessionErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/sessions/{session_id}',
     ...options,
   });
 
