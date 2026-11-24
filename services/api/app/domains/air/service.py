@@ -1,11 +1,16 @@
 """Public interface of the air domain (ADR-001): run one ingestion from a provider.
 
 Fetch raw values, validate each one with the pure engine, and report what was accepted, rejected
-and stale. Storing accepted values arrives with the migrations (Step 0.19).
+and stale. ``ingest_and_store`` also stores the accepted values with their provenance in one
+transaction (rejected values are never stored).
 """
 
 from datetime import datetime, timedelta
 
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from app.core.db import transaction
+from app.domains.air import repo
 from app.domains.air.engine import is_stale, validate_observation
 from app.domains.air.provider import AirQualityProvider
 from app.domains.air.schemas import (
@@ -44,3 +49,13 @@ class AirIngestionService:
             stale=tuple(o for o in accepted if is_stale(o.observed_at, now, self._stale_after)),
             source_suspect=any(r.reason is RejectionReason.UNIT_NOT_CANONICAL for r in rejected),
         )
+
+    async def ingest_and_store(
+        self, engine: AsyncEngine, since: datetime, now: datetime
+    ) -> tuple[IngestionReport, repo.StoreResult]:
+        """One scheduled run: stations first (OpenAQ maps sensors there), then values."""
+        stations = await self._provider.list_stations()
+        report = await self.ingest(since, now)
+        async with transaction(engine) as connection:
+            stored = await repo.store_report(connection, report, stations)
+        return report, stored
