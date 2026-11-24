@@ -35,8 +35,8 @@ This involves people, so it runs only under an ethics determination from the par
 | Participants | Adults (18+) with chronic respiratory conditions and adult caregivers, Urdu readers and Roman Urdu readers |
 | Materials | The emergency screen, referral message, action-plan zones and smog guidance, shown on the reference phone |
 | Method | Participants read each screen and answer short questions on what it tells them to do; answers are scored against the intended action |
-| Sample size | Set in the protocol with the supervisor: `PENDING` |
-| Pass criteria | Set in the protocol before testing (for example, the share of participants who identify the correct action for each emergency and red-zone screen): `PENDING` |
+| Sample size | 60 adults: 30 Urdu-script and 30 Roman Urdu readers (DEC-18) |
+| Pass criteria | Emergency and red-zone screens: at least 55 of 60 correct and at least 27 of 30 in each group; other screens: at least 48 of 60; any dangerous choice forces a rewrite and re-test (DEC-19) |
 | Failure handling | A string that fails is rewritten, re-reviewed by the clinician and re-tested |
 
 ## 4. Layout checks (S41)
@@ -45,8 +45,8 @@ Automated screenshot and layout checks in all three locales, on small and large 
 largest system font, on the reference phone. Truncated or reordered emergency text fails the build
 (Section 15.4, Localization and accessibility). Built with the mobile screens in Stage 3.
 
-## 5. Open items for the supervisor
+## 5. Decisions
 
-- Who performs the bilingual clinical review if the pulmonologist cannot.
-- Sample size and pass criteria for the comprehension test (pre-set in the protocol).
-- The ethics route for the comprehension test (partner IRB, dependency register D2).
+Decided on 2026-11-24 under Saad's delegation (decision log DEC-18 to DEC-21): sample size and
+pass criteria above; a second bilingual physician from the partner hospital, named by the
+pulmonologist, as backup reviewer; the partner hospital's IRB as the ethics route.
