@@ -1,3 +1,5 @@
+import base64
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr, ValidationError
@@ -8,14 +10,62 @@ from app.main import create_app
 # Unreachable placeholders: deployed environments must have URLs, but these tests never connect.
 _DATABASE_URL = "postgresql+asyncpg://u:p@127.0.0.1:1/db"
 _REDIS_URL = "redis://:p@127.0.0.1:1/0"
+# Obviously fake keys, built at run time so no key-like literal is committed.
+_FIELD_KEY = base64.urlsafe_b64encode(b"k" * 32).decode()
+
+_DEPLOYED_ENV = {
+    "DATABASE_URL": _DATABASE_URL,
+    "REDIS_URL": _REDIS_URL,
+    "SECRET_KEY": "s" * 40,
+    "JWT_SIGNING_KEY": "j" * 40,
+    "FIELD_ENCRYPTION_KEY": _FIELD_KEY,
+    "SMS_PROVIDER": "disabled",
+}
+
+
+def _deployed_settings(app_env: AppEnv) -> Settings:
+    return Settings(
+        app_env=app_env,
+        database_url=SecretStr(_DATABASE_URL),
+        redis_url=SecretStr(_REDIS_URL),
+        secret_key=SecretStr(_DEPLOYED_ENV["SECRET_KEY"]),
+        jwt_signing_key=SecretStr(_DEPLOYED_ENV["JWT_SIGNING_KEY"]),
+        field_encryption_key=SecretStr(_FIELD_KEY),
+        sms_provider="disabled",
+    )
 
 
 def test_app_env_is_read_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("APP_ENV", "staging")
-    monkeypatch.setenv("DATABASE_URL", _DATABASE_URL)
-    monkeypatch.setenv("REDIS_URL", _REDIS_URL)
+    for name, value in _DEPLOYED_ENV.items():
+        monkeypatch.setenv(name, value)
 
     assert Settings().app_env is AppEnv.STAGING
+
+
+@pytest.mark.parametrize("missing", ["SECRET_KEY", "JWT_SIGNING_KEY", "FIELD_ENCRYPTION_KEY"])
+def test_deployed_environments_need_every_key(
+    monkeypatch: pytest.MonkeyPatch, missing: str
+) -> None:
+    monkeypatch.setenv("APP_ENV", "production")
+    for name, value in _DEPLOYED_ENV.items():
+        if name != missing:
+            monkeypatch.setenv(name, value)
+
+    with pytest.raises(ValidationError, match=missing):
+        Settings()
+
+
+def test_the_console_sms_sender_is_refused_outside_development(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("APP_ENV", "staging")
+    for name, value in _DEPLOYED_ENV.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("SMS_PROVIDER", "console")
+
+    with pytest.raises(ValidationError, match="development only"):
+        Settings()
 
 
 def test_an_unknown_app_env_fails_at_start_up(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -30,12 +80,6 @@ def test_docs_and_schema_are_served_outside_production(client: TestClient) -> No
 
 
 def test_docs_and_schema_are_not_served_in_production() -> None:
-    settings = Settings(
-        app_env=AppEnv.PRODUCTION,
-        database_url=SecretStr(_DATABASE_URL),
-        redis_url=SecretStr(_REDIS_URL),
-    )
-
-    with TestClient(create_app(settings)) as client:
+    with TestClient(create_app(_deployed_settings(AppEnv.PRODUCTION))) as client:
         assert client.get("/api/v1/openapi.json").status_code == 404
         assert client.get("/api/v1/docs").status_code == 404

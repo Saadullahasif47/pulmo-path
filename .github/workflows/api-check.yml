@@ -72,10 +72,10 @@ jobs:
       - name: Types (mypy --strict)
         run: uv run --locked mypy services/api/app services/api/tests services/tb/tests
 
-      - name: Unit tests with coverage
-        run: >-
-          uv run --locked pytest services/api/tests -m "not integration"
-          --cov=services/api/app --cov-report=term-missing --cov-fail-under=80
+      # Coverage is gated in api-integration, over unit and integration tests together: sign-in,
+      # sessions and RLS can only be exercised against real PostgreSQL and Redis.
+      - name: Unit tests
+        run: uv run --locked pytest services/api/tests -m "not integration"
 
       - name: Dependency audit (pip-audit)
         run: uv run --locked pip-audit --skip-editable
@@ -213,10 +213,12 @@ jobs:
             -c "ALTER ROLE lungguard_api PASSWORD '${api_password}'"
           echo "API_ROLE_DATABASE_URL=postgresql+asyncpg://lungguard_api:${api_password}@127.0.0.1:5432/lungguard" >> "$GITHUB_ENV"
 
-      - name: Integration tests (real Postgres + PostGIS and Redis)
+      - name: All tests with coverage (real Postgres + PostGIS and Redis)
         env:
           REQUIRE_INTEGRATION: "1"
-        run: uv run --locked pytest services/api/tests services/tb/tests -m integration -v
+        run: >-
+          uv run --locked pytest services/api/tests services/tb/tests -v
+          --cov=services/api/app --cov-report=term-missing --cov-fail-under=80
 
       - name: Service logs (on failure)
         if: failure()

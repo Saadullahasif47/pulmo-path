@@ -11,7 +11,7 @@
     "lint": "eslint . --max-warnings 0",
     "format:check": "prettier --check .",
     "test": "jest",
-    "api:generate": "openapi-ts -i ../../contracts/openapi/openapi.v1.json -o src/api/generated && prettier --write src/api/generated"
+    "api:generate": "openapi-ts -i ../../contracts/openapi/openapi.v1.json -o src/api/generated && eslint --fix src/api/generated && prettier --write src/api/generated"
   },
   "jest": {
     "preset": "jest-expo"

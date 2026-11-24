@@ -5,6 +5,64 @@ export type ClientOptions = {
 };
 
 /**
+ * DeviceInfo
+ */
+export type DeviceInfo = {
+  /**
+   * Label
+   */
+  label?: string | null;
+  /**
+   * Platform
+   */
+  platform: 'android' | 'ios' | 'web';
+};
+
+/**
+ * DeviceSession
+ */
+export type DeviceSession = {
+  /**
+   * Created At
+   */
+  created_at: string;
+  /**
+   * Current
+   */
+  current: boolean;
+  /**
+   * Expires At
+   */
+  expires_at: string;
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Label
+   */
+  label: string | null;
+  /**
+   * Last Seen At
+   */
+  last_seen_at: string | null;
+  /**
+   * Platform
+   */
+  platform: 'android' | 'ios' | 'web' | null;
+};
+
+/**
+ * HTTPValidationError
+ */
+export type HttpValidationError = {
+  /**
+   * Detail
+   */
+  detail?: ValidationError[];
+};
+
+/**
  * HealthResponse
  */
 export type HealthResponse = {
@@ -12,6 +70,101 @@ export type HealthResponse = {
    * Status
    */
   status: 'ok';
+};
+
+/**
+ * Me
+ */
+export type Me = {
+  /**
+   * Email
+   */
+  email: string | null;
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Mfa Enabled
+   */
+  mfa_enabled: boolean;
+  /**
+   * Phone
+   */
+  phone: string | null;
+  /**
+   * Preferred Language
+   */
+  preferred_language: 'ur-PK' | 'ur-Latn-PK' | 'en-PK';
+  /**
+   * Session Mfa Verified
+   */
+  session_mfa_verified: boolean;
+};
+
+/**
+ * OtpRequest
+ */
+export type OtpRequest = {
+  /**
+   * Phone
+   */
+  phone: string;
+};
+
+/**
+ * OtpRequestAccepted
+ */
+export type OtpRequestAccepted = {
+  /**
+   * Status
+   */
+  status?: 'sent';
+};
+
+/**
+ * OtpSignIn
+ */
+export type OtpSignIn = {
+  /**
+   * Code
+   */
+  code: string;
+  device: DeviceInfo;
+  /**
+   * Phone
+   */
+  phone: string;
+};
+
+/**
+ * PasswordRegistration
+ */
+export type PasswordRegistration = {
+  device: DeviceInfo;
+  /**
+   * Email
+   */
+  email: string;
+  /**
+   * Password
+   */
+  password: string;
+};
+
+/**
+ * PasswordSignIn
+ */
+export type PasswordSignIn = {
+  device: DeviceInfo;
+  /**
+   * Email
+   */
+  email: string;
+  /**
+   * Password
+   */
+  password: string;
 };
 
 /**
@@ -30,6 +183,281 @@ export type ReadinessResponse = {
   status: 'ready' | 'not_ready';
 };
 
+/**
+ * RefreshRequest
+ */
+export type RefreshRequest = {
+  /**
+   * Refresh Token
+   */
+  refresh_token: string;
+};
+
+/**
+ * TokenPair
+ */
+export type TokenPair = {
+  /**
+   * Access Token
+   */
+  access_token: string;
+  /**
+   * Expires In
+   *
+   * Access-token lifetime in seconds
+   */
+  expires_in: number;
+  /**
+   * Refresh Token
+   */
+  refresh_token: string;
+  /**
+   * Session Id
+   */
+  session_id: string;
+  /**
+   * Token Type
+   */
+  token_type?: 'bearer';
+};
+
+/**
+ * TotpCode
+ */
+export type TotpCode = {
+  /**
+   * Code
+   */
+  code: string;
+};
+
+/**
+ * TotpSetup
+ */
+export type TotpSetup = {
+  /**
+   * Otpauth Uri
+   */
+  otpauth_uri: string;
+  /**
+   * Secret
+   *
+   * Base32 secret for manual entry
+   */
+  secret: string;
+};
+
+/**
+ * ValidationError
+ */
+export type ValidationError = {
+  /**
+   * Context
+   */
+  ctx?: {
+    [key: string]: unknown;
+  };
+  /**
+   * Input
+   */
+  input?: unknown;
+  /**
+   * Location
+   */
+  loc: (string | number)[];
+  /**
+   * Message
+   */
+  msg: string;
+  /**
+   * Error Type
+   */
+  type: string;
+};
+
+export type SignInWithPasswordData = {
+  body: PasswordSignIn;
+  path?: never;
+  query?: never;
+  url: '/api/v1/auth/login';
+};
+
+export type SignInWithPasswordErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SignInWithPasswordError = SignInWithPasswordErrors[keyof SignInWithPasswordErrors];
+
+export type SignInWithPasswordResponses = {
+  /**
+   * Successful Response
+   */
+  200: TokenPair;
+};
+
+export type SignInWithPasswordResponse =
+  SignInWithPasswordResponses[keyof SignInWithPasswordResponses];
+
+export type SignOutData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v1/auth/logout';
+};
+
+export type SignOutResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type SignOutResponse = SignOutResponses[keyof SignOutResponses];
+
+export type TotpSetupData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v1/auth/mfa/totp/setup';
+};
+
+export type TotpSetupResponses = {
+  /**
+   * Successful Response
+   */
+  200: TotpSetup;
+};
+
+export type TotpSetupResponse = TotpSetupResponses[keyof TotpSetupResponses];
+
+export type TotpVerifyData = {
+  body: TotpCode;
+  path?: never;
+  query?: never;
+  url: '/api/v1/auth/mfa/totp/verify';
+};
+
+export type TotpVerifyErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type TotpVerifyError = TotpVerifyErrors[keyof TotpVerifyErrors];
+
+export type TotpVerifyResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type TotpVerifyResponse = TotpVerifyResponses[keyof TotpVerifyResponses];
+
+export type RequestOtpData = {
+  body: OtpRequest;
+  path?: never;
+  query?: never;
+  url: '/api/v1/auth/otp/request';
+};
+
+export type RequestOtpErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RequestOtpError = RequestOtpErrors[keyof RequestOtpErrors];
+
+export type RequestOtpResponses = {
+  /**
+   * Successful Response
+   */
+  202: OtpRequestAccepted;
+};
+
+export type RequestOtpResponse = RequestOtpResponses[keyof RequestOtpResponses];
+
+export type SignInWithOtpData = {
+  body: OtpSignIn;
+  path?: never;
+  query?: never;
+  url: '/api/v1/auth/otp/verify';
+};
+
+export type SignInWithOtpErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SignInWithOtpError = SignInWithOtpErrors[keyof SignInWithOtpErrors];
+
+export type SignInWithOtpResponses = {
+  /**
+   * Successful Response
+   */
+  200: TokenPair;
+};
+
+export type SignInWithOtpResponse = SignInWithOtpResponses[keyof SignInWithOtpResponses];
+
+export type RefreshData = {
+  body: RefreshRequest;
+  path?: never;
+  query?: never;
+  url: '/api/v1/auth/refresh';
+};
+
+export type RefreshErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RefreshError = RefreshErrors[keyof RefreshErrors];
+
+export type RefreshResponses = {
+  /**
+   * Successful Response
+   */
+  200: TokenPair;
+};
+
+export type RefreshResponse = RefreshResponses[keyof RefreshResponses];
+
+export type RegisterData = {
+  body: PasswordRegistration;
+  path?: never;
+  query?: never;
+  url: '/api/v1/auth/register';
+};
+
+export type RegisterErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RegisterError = RegisterErrors[keyof RegisterErrors];
+
+export type RegisterResponses = {
+  /**
+   * Successful Response
+   */
+  201: TokenPair;
+};
+
+export type RegisterResponse = RegisterResponses[keyof RegisterResponses];
+
 export type HealthData = {
   body?: never;
   path?: never;
@@ -45,6 +473,70 @@ export type HealthResponses = {
 };
 
 export type HealthResponse2 = HealthResponses[keyof HealthResponses];
+
+export type MeData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v1/me';
+};
+
+export type MeResponses = {
+  /**
+   * Successful Response
+   */
+  200: Me;
+};
+
+export type MeResponse = MeResponses[keyof MeResponses];
+
+export type SessionsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v1/me/sessions';
+};
+
+export type SessionsResponses = {
+  /**
+   * Response Sessions
+   *
+   * Successful Response
+   */
+  200: DeviceSession[];
+};
+
+export type SessionsResponse = SessionsResponses[keyof SessionsResponses];
+
+export type RevokeSessionData = {
+  body?: never;
+  path: {
+    /**
+     * Session Id
+     */
+    session_id: string;
+  };
+  query?: never;
+  url: '/api/v1/me/sessions/{session_id}';
+};
+
+export type RevokeSessionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RevokeSessionError = RevokeSessionErrors[keyof RevokeSessionErrors];
+
+export type RevokeSessionResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type RevokeSessionResponse = RevokeSessionResponses[keyof RevokeSessionResponses];
 
 export type ReadyData = {
   body?: never;

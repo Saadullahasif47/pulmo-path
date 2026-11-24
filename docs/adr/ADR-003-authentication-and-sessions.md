@@ -46,7 +46,10 @@ deleting an account or expiring a session must take effect at once (Section 11 i
    query and the setting cannot leak to the next request.
 9. **Rate limits** are fixed windows counted in Redis: sign-in endpoints per IP address and per
    identifier, and the general API per session. The numbers are project targets in
-   `app/core/config.py`, re-set after the first load baseline (Section 15.4).
+   `app/core/config.py`, re-set after the first load baseline (Section 15.4). The address is the
+   connection's peer, so deployment behind a proxy must pass the client address through trusted
+   proxy headers (for example uvicorn `--proxy-headers` with `--forwarded-allow-ips`), or every
+   client shares the proxy's limit.
 10. **Secrets** (`SECRET_KEY`, `JWT_SIGNING_KEY` with `JWT_KEY_ID`, `FIELD_ENCRYPTION_KEY` with
     `FIELD_ENCRYPTION_KEY_ID`) are required outside development. Section 13.2 names
     `JWT_SIGNING_KEY_REF` and `FIELD_ENCRYPTION_KEY_REF`; deployment resolves the key-vault

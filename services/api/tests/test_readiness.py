@@ -74,15 +74,18 @@ def test_unreachable_database_and_redis_are_reported_without_leaking_urls() -> N
 
 @pytest.mark.parametrize("env", [AppEnv.STAGING, AppEnv.PRODUCTION])
 def test_deployed_environments_require_database_and_redis_urls(env: AppEnv) -> None:
-    with pytest.raises(ValidationError, match="DATABASE_URL, REDIS_URL must be set"):
+    with pytest.raises(ValidationError, match="DATABASE_URL, REDIS_URL, "):
         Settings(app_env=env)
 
 
 def test_connection_urls_never_appear_in_settings_repr() -> None:
     settings = Settings(
-        app_env=AppEnv.STAGING,
+        app_env=AppEnv.DEVELOPMENT,
         database_url=SecretStr(f"postgresql+asyncpg://u:{SECRET_PASSWORD}@db/x"),
         redis_url=SecretStr(f"redis://:{SECRET_PASSWORD}@cache/0"),
+        secret_key=SecretStr(SECRET_PASSWORD),
+        jwt_signing_key=SecretStr(SECRET_PASSWORD),
+        field_encryption_key=SecretStr(SECRET_PASSWORD),
     )
 
     assert SECRET_PASSWORD not in repr(settings)
