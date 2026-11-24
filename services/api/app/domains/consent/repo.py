@@ -1,4 +1,4 @@
-"""Storage for clinic shares and caregiver links. Revocation goes through the database
+"""Storage for consents, clinic shares and caregiver links. Revocation goes through the database
 functions revoke_clinic_share and revoke_caregiver_link (F2-F4), which check the actor, withdraw
 the consent, cancel queued alerts, audit and notify in one transaction."""
 
@@ -62,3 +62,78 @@ async def clinic_patients(connection: AsyncConnection, clinic: uuid.UUID) -> lis
         {"clinic": clinic},
     )
     return list(result.mappings().all())
+
+
+async def published_documents(
+    connection: AsyncConnection, language: str | None
+) -> list[RowMapping]:
+    """The newest published version of each document, per language."""
+    result = await connection.execute(
+        text(
+            "SELECT DISTINCT ON (consent_type, language) consent_type, version, language, "
+            "title, body, body_sha256, published_at FROM consent_documents "
+            "WHERE status = 'published' AND (language = :language OR :any_language) "
+            "ORDER BY consent_type, language, published_at DESC"
+        ),
+        {"language": language or "", "any_language": language is None},
+    )
+    return list(result.mappings().all())
+
+
+async def is_published(
+    connection: AsyncConnection, consent_type: str, version: str, language: str
+) -> bool:
+    found = await connection.execute(
+        text(
+            "SELECT 1 FROM consent_documents WHERE consent_type = :type AND version = :version "
+            "AND language = :language AND status = 'published'"
+        ),
+        {"type": consent_type, "version": version, "language": language},
+    )
+    return found.first() is not None
+
+
+async def insert_consent(
+    connection: AsyncConnection, user: uuid.UUID, consent_type: str, version: str, granted: bool
+) -> RowMapping:
+    result = await connection.execute(
+        text(
+            "INSERT INTO consents (user_id, consent_type, document_version, granted) "
+            "VALUES (:user, :type, :version, :granted) "
+            "RETURNING id, consent_type, document_version, granted, granted_at, withdrawn_at"
+        ),
+        {"user": user, "type": consent_type, "version": version, "granted": granted},
+    )
+    return result.mappings().one()
+
+
+async def consents_of(connection: AsyncConnection, user: uuid.UUID) -> list[RowMapping]:
+    result = await connection.execute(
+        text(
+            "SELECT id, consent_type, document_version, granted, granted_at, withdrawn_at "
+            "FROM consents WHERE user_id = :user ORDER BY granted_at DESC"
+        ),
+        {"user": user},
+    )
+    return list(result.mappings().all())
+
+
+async def consent_type_of(
+    connection: AsyncConnection, user: uuid.UUID, consent: uuid.UUID
+) -> str | None:
+    value = (
+        await connection.execute(
+            text(
+                "SELECT consent_type FROM consents WHERE id = :id AND user_id = :user "
+                "AND granted AND withdrawn_at IS NULL FOR UPDATE"
+            ),
+            {"id": consent, "user": user},
+        )
+    ).scalar_one_or_none()
+    return None if value is None else str(value)
+
+
+async def withdraw_consent(connection: AsyncConnection, consent: uuid.UUID) -> None:
+    await connection.execute(
+        text("UPDATE consents SET withdrawn_at = NOW() WHERE id = :id"), {"id": consent}
+    )

@@ -123,6 +123,249 @@
         "title": "ClinicShare",
         "type": "object"
       },
+      "ConsentDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "consent_type": {
+            "enum": [
+              "app_terms",
+              "research",
+              "xray_processing",
+              "session_location"
+            ],
+            "title": "Consent Type",
+            "type": "string"
+          },
+          "document_version": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Document Version",
+            "type": "string"
+          },
+          "granted": {
+            "title": "Granted",
+            "type": "boolean"
+          },
+          "language": {
+            "enum": [
+              "ur-PK",
+              "ur-Latn-PK",
+              "en-PK"
+            ],
+            "title": "Language",
+            "type": "string"
+          }
+        },
+        "required": [
+          "consent_type",
+          "document_version",
+          "language",
+          "granted"
+        ],
+        "title": "ConsentDecision",
+        "type": "object"
+      },
+      "ConsentDocument": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "body_sha256": {
+            "title": "Body Sha256",
+            "type": "string"
+          },
+          "consent_type": {
+            "enum": [
+              "app_terms",
+              "research",
+              "xray_processing",
+              "session_location",
+              "caregiver_share",
+              "clinic_share"
+            ],
+            "title": "Consent Type",
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "ur-PK",
+              "ur-Latn-PK",
+              "en-PK"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "published_at": {
+            "format": "date-time",
+            "title": "Published At",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "consent_type",
+          "version",
+          "language",
+          "title",
+          "body",
+          "body_sha256",
+          "published_at"
+        ],
+        "title": "ConsentDocument",
+        "type": "object"
+      },
+      "ConsentRecord": {
+        "properties": {
+          "consent_type": {
+            "enum": [
+              "app_terms",
+              "research",
+              "xray_processing",
+              "session_location",
+              "caregiver_share",
+              "clinic_share"
+            ],
+            "title": "Consent Type",
+            "type": "string"
+          },
+          "document_version": {
+            "title": "Document Version",
+            "type": "string"
+          },
+          "granted": {
+            "title": "Granted",
+            "type": "boolean"
+          },
+          "granted_at": {
+            "format": "date-time",
+            "title": "Granted At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "withdrawn_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawn At"
+          }
+        },
+        "required": [
+          "id",
+          "consent_type",
+          "document_version",
+          "granted",
+          "granted_at",
+          "withdrawn_at"
+        ],
+        "title": "ConsentRecord",
+        "type": "object"
+      },
+      "DataRequest": {
+        "properties": {
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "request_type": {
+            "enum": [
+              "export",
+              "delete",
+              "correct",
+              "withdraw_research"
+            ],
+            "title": "Request Type",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "received",
+              "in_progress",
+              "completed",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "request_type",
+          "status",
+          "received_at",
+          "completed_at"
+        ],
+        "title": "DataRequest",
+        "type": "object"
+      },
+      "DataRequestCreate": {
+        "additionalProperties": false,
+        "description": "A data-subject request (Section 11 item 17). ``notes`` says what to correct.",
+        "properties": {
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "request_type": {
+            "enum": [
+              "export",
+              "delete",
+              "correct",
+              "withdraw_research"
+            ],
+            "title": "Request Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_type"
+        ],
+        "title": "DataRequestCreate",
+        "type": "object"
+      },
       "DeviceInfo": {
         "additionalProperties": false,
         "properties": {
@@ -938,6 +1181,65 @@
         ]
       }
     },
+    "/api/v1/consents/documents": {
+      "get": {
+        "description": "The newest published version of each consent document (no sign-in needed to read).",
+        "operationId": "documents",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "ur-PK",
+                    "ur-Latn-PK",
+                    "en-PK"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConsentDocument"
+                  },
+                  "title": "Response Documents",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Documents",
+        "tags": [
+          "consent"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "description": "Liveness: the process is up and serving requests.",
@@ -1055,6 +1357,198 @@
         "summary": "Revoke Caregiver Link",
         "tags": [
           "sharing"
+        ]
+      }
+    },
+    "/api/v1/me/consents": {
+      "get": {
+        "description": "Every consent decision of this account, newest first, withdrawals included.",
+        "operationId": "my_consents",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConsentRecord"
+                  },
+                  "title": "Response My Consents",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My Consents",
+        "tags": [
+          "consent"
+        ]
+      },
+      "post": {
+        "description": "Grant or decline one published document version.",
+        "operationId": "decide",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Decide",
+        "tags": [
+          "consent"
+        ]
+      }
+    },
+    "/api/v1/me/consents/{consent_id}/withdraw": {
+      "post": {
+        "operationId": "withdraw",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "consent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Consent Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Withdraw",
+        "tags": [
+          "consent"
+        ]
+      }
+    },
+    "/api/v1/me/data-requests": {
+      "get": {
+        "operationId": "requests",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DataRequest"
+                  },
+                  "title": "Response Requests",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Requests",
+        "tags": [
+          "data-requests"
+        ]
+      },
+      "post": {
+        "description": "Record a request. A deletion request ends access and every session at once.",
+        "operationId": "submit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataRequestCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataRequest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Submit",
+        "tags": [
+          "data-requests"
         ]
       }
     },

@@ -15,10 +15,10 @@ from app.core.ratelimit import RedisRateLimiter
 from app.core.readiness import ReadinessCheck
 from app.core.security.keys import build_keyring
 from app.domains.auth.otp import RedisOtpStore
-from app.domains.auth.service import AuthService
+from app.domains.auth.service import AuthService, DataRequestService
 from app.domains.auth.sms import ConsoleSmsSender, SmsSender
-from app.domains.consent.service import SharingService
-from app.routers import auth, clinics, health, me, sharing
+from app.domains.consent.service import ConsentService, SharingService
+from app.routers import auth, clinics, consents, data_requests, health, me, sharing
 
 API_PREFIX = "/api/v1"
 
@@ -77,6 +77,8 @@ def create_app(
         )
     if infrastructure.engine is not None:
         app.state.sharing = SharingService(infrastructure.engine)
+        app.state.consent = ConsentService(infrastructure.engine)
+        app.state.data_requests = DataRequestService(infrastructure.engine)
     install_error_handlers(app)
     app.add_middleware(RequestContextMiddleware, settings=settings)
     app.include_router(health.router, prefix=API_PREFIX)
@@ -84,6 +86,8 @@ def create_app(
     app.include_router(me.router, prefix=API_PREFIX)
     app.include_router(sharing.router, prefix=API_PREFIX)
     app.include_router(clinics.router, prefix=API_PREFIX)
+    app.include_router(consents.router, prefix=API_PREFIX)
+    app.include_router(data_requests.router, prefix=API_PREFIX)
     return app
 
 

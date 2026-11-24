@@ -98,3 +98,21 @@ class Me(BaseModel):
     preferred_language: Literal["ur-PK", "ur-Latn-PK", "en-PK"]
     mfa_enabled: bool
     session_mfa_verified: bool
+
+
+DataRequestType = Literal["export", "delete", "correct", "withdraw_research"]
+
+
+class DataRequestCreate(_Strict):
+    """A data-subject request (Section 11 item 17). ``notes`` says what to correct."""
+
+    request_type: DataRequestType
+    notes: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None
+
+
+class DataRequest(BaseModel):
+    id: uuid.UUID
+    request_type: DataRequestType
+    status: Literal["received", "in_progress", "completed", "rejected"]
+    received_at: datetime
+    completed_at: datetime | None
