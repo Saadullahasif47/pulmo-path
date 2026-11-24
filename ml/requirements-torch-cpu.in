@@ -1,4 +1,6 @@
 # CPU PyTorch for the ml-torch CI job (ADR-004 item 3). Resolved with hashes by CI into
 # requirements-torch-cpu.txt; training notebooks use the notebook image's GPU build instead.
-torch==2.15.0+cpu
-torchvision==0.29.2+cpu
+# The two CPU wheels are referenced by URL so no package comes from the PyTorch index by
+# accident; their dependencies resolve from PyPI under the workspace's exclude-newer date.
+torch @ https://download.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl
+torchvision @ https://download.pytorch.org/whl/cpu/torchvision-0.29.2%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl
