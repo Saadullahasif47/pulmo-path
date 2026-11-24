@@ -171,7 +171,7 @@ jobs:
       - name: Install the workspace
         run: uv sync --locked --all-packages --all-groups
 
-      # The .in file names the CPU torch wheel by URL; everything else comes from PyPI.
+      # The .in file names the two CPU wheels by URL; everything else comes from PyPI.
       - name: Resolve CPU PyTorch with hashes
         run: >-
           uv pip compile ml/requirements-torch-cpu.in --generate-hashes --no-header --no-annotate
