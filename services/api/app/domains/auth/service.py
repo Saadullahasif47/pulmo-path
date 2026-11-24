@@ -28,7 +28,15 @@ from app.core.security.tokens import (
 )
 from app.domains.auth import repo
 from app.domains.auth.otp import OtpStore, new_code
-from app.domains.auth.schemas import DeviceInfo, DeviceSession, Me, TokenPair, TotpSetup
+from app.domains.auth.schemas import (
+    DataRequest,
+    DataRequestCreate,
+    DeviceInfo,
+    DeviceSession,
+    Me,
+    TokenPair,
+    TotpSetup,
+)
 from app.domains.auth.sms import SmsSender
 
 HOUR_S = 3600
@@ -305,3 +313,48 @@ class AuthService:
                     )
         if step is None:
             raise _unauthenticated("invalid_code")
+
+
+class DataRequestService:
+    """Data-subject requests (Section 11 item 17; DEC-05, DEC-09).
+
+    Every request is recorded. A deletion request also marks the account in the same
+    transaction, which ends clinician and caregiver access at once (migrations 0005-0006), and
+    ends every device session. Export, correction and research withdrawal are recorded for
+    processing; their processing jobs come with the reports and research domains.
+    """
+
+    def __init__(self, engine: AsyncEngine) -> None:
+        self._engine = engine
+
+    async def submit(
+        self, principal: Principal, request: DataRequestCreate, ip: str | None
+    ) -> DataRequest:
+        if request.request_type == "correct" and not request.notes:
+            raise AppError("notes_required", "Say what should be corrected.", status_code=422)
+        async with transaction(self._engine, principal.user_id) as connection:
+            row = await repo.insert_data_request(
+                connection, principal.user_id, request.request_type, request.notes
+            )
+            if request.request_type == "delete":
+                if not await repo.mark_deletion_requested(connection, principal.user_id):
+                    raise AppError(
+                        "deletion_already_requested",
+                        "Deletion has already been requested.",
+                        status_code=409,
+                    )
+                await repo.revoke_all_sessions(connection, principal.user_id, "deletion_requested")
+            await audit.record(
+                connection,
+                principal.user_id,
+                f"data_request_{request.request_type}",
+                "data_subject_request",
+                uuid.UUID(str(row["id"])),
+                ip=ip,
+            )
+        return DataRequest.model_validate(dict(row))
+
+    async def requests(self, principal: Principal) -> list[DataRequest]:
+        async with transaction(self._engine, principal.user_id) as connection:
+            rows = await repo.data_requests(connection, principal.user_id)
+        return [DataRequest.model_validate(dict(row)) for row in rows]

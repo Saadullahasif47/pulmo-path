@@ -77,6 +77,146 @@ export type ClinicShare = {
 };
 
 /**
+ * ConsentDecision
+ */
+export type ConsentDecision = {
+  /**
+   * Consent Type
+   */
+  consent_type: 'app_terms' | 'research' | 'xray_processing' | 'session_location';
+  /**
+   * Document Version
+   */
+  document_version: string;
+  /**
+   * Granted
+   */
+  granted: boolean;
+  /**
+   * Language
+   */
+  language: 'ur-PK' | 'ur-Latn-PK' | 'en-PK';
+};
+
+/**
+ * ConsentDocument
+ */
+export type ConsentDocument = {
+  /**
+   * Body
+   */
+  body: string;
+  /**
+   * Body Sha256
+   */
+  body_sha256: string;
+  /**
+   * Consent Type
+   */
+  consent_type:
+    | 'app_terms'
+    | 'research'
+    | 'xray_processing'
+    | 'session_location'
+    | 'caregiver_share'
+    | 'clinic_share';
+  /**
+   * Language
+   */
+  language: 'ur-PK' | 'ur-Latn-PK' | 'en-PK';
+  /**
+   * Published At
+   */
+  published_at: string;
+  /**
+   * Title
+   */
+  title: string;
+  /**
+   * Version
+   */
+  version: string;
+};
+
+/**
+ * ConsentRecord
+ */
+export type ConsentRecord = {
+  /**
+   * Consent Type
+   */
+  consent_type:
+    | 'app_terms'
+    | 'research'
+    | 'xray_processing'
+    | 'session_location'
+    | 'caregiver_share'
+    | 'clinic_share';
+  /**
+   * Document Version
+   */
+  document_version: string;
+  /**
+   * Granted
+   */
+  granted: boolean;
+  /**
+   * Granted At
+   */
+  granted_at: string;
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Withdrawn At
+   */
+  withdrawn_at: string | null;
+};
+
+/**
+ * DataRequest
+ */
+export type DataRequest = {
+  /**
+   * Completed At
+   */
+  completed_at: string | null;
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Received At
+   */
+  received_at: string;
+  /**
+   * Request Type
+   */
+  request_type: 'export' | 'delete' | 'correct' | 'withdraw_research';
+  /**
+   * Status
+   */
+  status: 'received' | 'in_progress' | 'completed' | 'rejected';
+};
+
+/**
+ * DataRequestCreate
+ *
+ * A data-subject request (Section 11 item 17). ``notes`` says what to correct.
+ */
+export type DataRequestCreate = {
+  /**
+   * Notes
+   */
+  notes?: string | null;
+  /**
+   * Request Type
+   */
+  request_type: 'export' | 'delete' | 'correct' | 'withdraw_research';
+};
+
+/**
  * DeviceInfo
  */
 export type DeviceInfo = {
@@ -562,6 +702,38 @@ export type ClinicPatientsResponses = {
 
 export type ClinicPatientsResponse = ClinicPatientsResponses[keyof ClinicPatientsResponses];
 
+export type DocumentsData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Language
+     */
+    language?: 'ur-PK' | 'ur-Latn-PK' | 'en-PK' | null;
+  };
+  url: '/api/v1/consents/documents';
+};
+
+export type DocumentsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DocumentsError = DocumentsErrors[keyof DocumentsErrors];
+
+export type DocumentsResponses = {
+  /**
+   * Response Documents
+   *
+   * Successful Response
+   */
+  200: ConsentDocument[];
+};
+
+export type DocumentsResponse = DocumentsResponses[keyof DocumentsResponses];
+
 export type HealthData = {
   body?: never;
   path?: never;
@@ -642,6 +814,122 @@ export type RevokeCaregiverLinkResponses = {
 
 export type RevokeCaregiverLinkResponse =
   RevokeCaregiverLinkResponses[keyof RevokeCaregiverLinkResponses];
+
+export type MyConsentsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v1/me/consents';
+};
+
+export type MyConsentsResponses = {
+  /**
+   * Response My Consents
+   *
+   * Successful Response
+   */
+  200: ConsentRecord[];
+};
+
+export type MyConsentsResponse = MyConsentsResponses[keyof MyConsentsResponses];
+
+export type DecideData = {
+  body: ConsentDecision;
+  path?: never;
+  query?: never;
+  url: '/api/v1/me/consents';
+};
+
+export type DecideErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DecideError = DecideErrors[keyof DecideErrors];
+
+export type DecideResponses = {
+  /**
+   * Successful Response
+   */
+  201: ConsentRecord;
+};
+
+export type DecideResponse = DecideResponses[keyof DecideResponses];
+
+export type WithdrawData = {
+  body?: never;
+  path: {
+    /**
+     * Consent Id
+     */
+    consent_id: string;
+  };
+  query?: never;
+  url: '/api/v1/me/consents/{consent_id}/withdraw';
+};
+
+export type WithdrawErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type WithdrawError = WithdrawErrors[keyof WithdrawErrors];
+
+export type WithdrawResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type WithdrawResponse = WithdrawResponses[keyof WithdrawResponses];
+
+export type RequestsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v1/me/data-requests';
+};
+
+export type RequestsResponses = {
+  /**
+   * Response Requests
+   *
+   * Successful Response
+   */
+  200: DataRequest[];
+};
+
+export type RequestsResponse = RequestsResponses[keyof RequestsResponses];
+
+export type SubmitData = {
+  body: DataRequestCreate;
+  path?: never;
+  query?: never;
+  url: '/api/v1/me/data-requests';
+};
+
+export type SubmitErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SubmitError = SubmitErrors[keyof SubmitErrors];
+
+export type SubmitResponses = {
+  /**
+   * Successful Response
+   */
+  202: DataRequest;
+};
+
+export type SubmitResponse = SubmitResponses[keyof SubmitResponses];
 
 export type SessionsData = {
   body?: never;

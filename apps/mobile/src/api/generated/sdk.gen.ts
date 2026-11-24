@@ -8,10 +8,18 @@ import type {
   ClinicPatientsData,
   ClinicPatientsErrors,
   ClinicPatientsResponses,
+  DecideData,
+  DecideErrors,
+  DecideResponses,
+  DocumentsData,
+  DocumentsErrors,
+  DocumentsResponses,
   HealthData,
   HealthResponses,
   MeData,
   MeResponses,
+  MyConsentsData,
+  MyConsentsResponses,
   ReadyData,
   ReadyErrors,
   ReadyResponses,
@@ -24,6 +32,8 @@ import type {
   RequestOtpData,
   RequestOtpErrors,
   RequestOtpResponses,
+  RequestsData,
+  RequestsResponses,
   RevokeCaregiverLinkData,
   RevokeCaregiverLinkErrors,
   RevokeCaregiverLinkResponses,
@@ -45,11 +55,17 @@ import type {
   SignInWithPasswordResponses,
   SignOutData,
   SignOutResponses,
+  SubmitData,
+  SubmitErrors,
+  SubmitResponses,
   TotpSetupData,
   TotpSetupResponses,
   TotpVerifyData,
   TotpVerifyErrors,
   TotpVerifyResponses,
+  WithdrawData,
+  WithdrawErrors,
+  WithdrawResponses,
 } from './types.gen';
 
 export type Options<
@@ -220,6 +236,19 @@ export const clinicPatients = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Documents
+ *
+ * The newest published version of each consent document (no sign-in needed to read).
+ */
+export const documents = <ThrowOnError extends boolean = false>(
+  options?: Options<DocumentsData, ThrowOnError>,
+): RequestResult<DocumentsResponses, DocumentsErrors, ThrowOnError> =>
+  (options?.client ?? client).get<DocumentsResponses, DocumentsErrors, ThrowOnError>({
+    url: '/api/v1/consents/documents',
+    ...options,
+  });
+
+/**
  * Health
  *
  * Liveness: the process is up and serving requests.
@@ -272,6 +301,80 @@ export const revokeCaregiverLink = <ThrowOnError extends boolean = false>(
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/me/caregiver-links/{link_id}',
     ...options,
+  });
+
+/**
+ * My Consents
+ *
+ * Every consent decision of this account, newest first, withdrawals included.
+ */
+export const myConsents = <ThrowOnError extends boolean = false>(
+  options?: Options<MyConsentsData, ThrowOnError>,
+): RequestResult<MyConsentsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<MyConsentsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/consents',
+    ...options,
+  });
+
+/**
+ * Decide
+ *
+ * Grant or decline one published document version.
+ */
+export const decide = <ThrowOnError extends boolean = false>(
+  options: Options<DecideData, ThrowOnError>,
+): RequestResult<DecideResponses, DecideErrors, ThrowOnError> =>
+  (options.client ?? client).post<DecideResponses, DecideErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/consents',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Withdraw
+ */
+export const withdraw = <ThrowOnError extends boolean = false>(
+  options: Options<WithdrawData, ThrowOnError>,
+): RequestResult<WithdrawResponses, WithdrawErrors, ThrowOnError> =>
+  (options.client ?? client).post<WithdrawResponses, WithdrawErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/consents/{consent_id}/withdraw',
+    ...options,
+  });
+
+/**
+ * Requests
+ */
+export const requests = <ThrowOnError extends boolean = false>(
+  options?: Options<RequestsData, ThrowOnError>,
+): RequestResult<RequestsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<RequestsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/data-requests',
+    ...options,
+  });
+
+/**
+ * Submit
+ *
+ * Record a request. A deletion request ends access and every session at once.
+ */
+export const submit = <ThrowOnError extends boolean = false>(
+  options: Options<SubmitData, ThrowOnError>,
+): RequestResult<SubmitResponses, SubmitErrors, ThrowOnError> =>
+  (options.client ?? client).post<SubmitResponses, SubmitErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/data-requests',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
   });
 
 /**

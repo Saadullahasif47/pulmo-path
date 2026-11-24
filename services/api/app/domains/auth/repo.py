@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import text
+from sqlalchemy.engine import RowMapping
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -289,3 +290,40 @@ async def record_totp_success(
         text("UPDATE device_sessions SET mfa_verified_at = NOW() WHERE id = :sid"),
         {"sid": session_id},
     )
+
+
+async def insert_data_request(
+    connection: AsyncConnection, user_id: uuid.UUID, request_type: str, notes: str | None
+) -> RowMapping:
+    result = await connection.execute(
+        text(
+            "INSERT INTO data_subject_requests (user_id, request_type, notes) "
+            "VALUES (:uid, :type, :notes) "
+            "RETURNING id, request_type, status, received_at, completed_at"
+        ),
+        {"uid": user_id, "type": request_type, "notes": notes},
+    )
+    return result.mappings().one()
+
+
+async def data_requests(connection: AsyncConnection, user_id: uuid.UUID) -> list[RowMapping]:
+    result = await connection.execute(
+        text(
+            "SELECT id, request_type, status, received_at, completed_at "
+            "FROM data_subject_requests WHERE user_id = :uid ORDER BY received_at DESC"
+        ),
+        {"uid": user_id},
+    )
+    return list(result.mappings().all())
+
+
+async def mark_deletion_requested(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    """Set the account to deletion_requested. The users trigger (migration 0006) cancels queued
+    caregiver alerts; the share check (0005) and caregiver policies end access at once."""
+    result = await connection.execute(
+        text(
+            "UPDATE users SET status = 'deletion_requested' WHERE id = :uid AND status = 'active'"
+        ),
+        {"uid": user_id},
+    )
+    return result.rowcount == 1
