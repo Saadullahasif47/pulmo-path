@@ -179,3 +179,51 @@ def test_runtime_role_cannot_delete_identity_or_consent_rows() -> None:
             await expect_error(connection, f"DELETE FROM {table}", "permission denied")
 
     run_rolled_back(body, "API_ROLE_DATABASE_URL")
+
+
+def test_auth_tables_are_append_only_or_read_only_for_the_runtime_role() -> None:
+    """Migration 0007: rotated refresh tokens are never erased; consent texts are not editable."""
+
+    async def body(connection: AsyncConnection) -> None:
+        for sql in (
+            "UPDATE refresh_token_uses SET used_at = NOW()",
+            "DELETE FROM refresh_token_uses",
+            "DELETE FROM device_sessions",
+            "INSERT INTO consent_documents (consent_type, version, language, title, body, "
+            "body_sha256) VALUES ('app_terms', 'v1', 'en-PK', 't', 'b', repeat('a', 64))",
+            "UPDATE consent_documents SET body = 'changed'",
+        ):
+            await expect_error(connection, sql, "permission denied")
+
+    run_rolled_back(body, "API_ROLE_DATABASE_URL")
+
+
+def test_auth_check_constraints_reject_inconsistent_rows() -> None:
+    async def body(connection: AsyncConnection) -> None:
+        user = await new_user(connection)
+        session = (
+            "INSERT INTO device_sessions (user_id, refresh_token_hash, revoked_at, revoked_reason) "
+            f"VALUES ('{user}', md5(random()::text), {{at}}, {{reason}})"
+        )
+        await expect_error(
+            connection, session.format(at="NOW()", reason="NULL"), "ck_device_sessions_revocation"
+        )
+        await expect_error(
+            connection,
+            session.format(at="NULL", reason="'logout'"),
+            "ck_device_sessions_revocation",
+        )
+        await expect_error(
+            connection,
+            f"UPDATE users SET mfa_enabled = true WHERE id = '{user}'",
+            "ck_users_mfa_needs_secret",
+        )
+        await expect_error(
+            connection,
+            "INSERT INTO consent_documents (consent_type, version, language, title, body, "
+            "body_sha256, status) VALUES ('app_terms', 'v1', 'en-PK', 't', 'b', repeat('a', 64), "
+            "'published')",
+            "check constraint",
+        )
+
+    run_rolled_back(body)
