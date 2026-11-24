@@ -162,6 +162,8 @@ def cmd_seg_train(args: argparse.Namespace) -> int:
         log=lambda entry: print(json.dumps(entry)),
     )
     out.mkdir(parents=True, exist_ok=True)
+    # Our own state dict; every load uses weights_only=True, which runs no pickled code.
+    # nosemgrep: pickles-in-pytorch
     torch.save(result.best_state, out / "unet.pt")
     _write_json(
         out / "run.json",
@@ -385,6 +387,8 @@ def cmd_cls_train(args: argparse.Namespace) -> int:
     )
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    # Our own state dict; every load uses weights_only=True, which runs no pickled code.
+    # nosemgrep: pickles-in-pytorch
     torch.save(result.best_state, out / "model.pt")
     _write_json(
         out / "run.json",
