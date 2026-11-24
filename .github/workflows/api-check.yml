@@ -171,14 +171,7 @@ jobs:
       - name: Install the workspace
         run: uv sync --locked --all-packages --all-groups
 
-      - name: TEMP list CPU wheel names
-        continue-on-error: true
-        run: |
-          for p in torch torchvision; do
-            curl -fsSL "https://download.pytorch.org/whl/cpu/$p/" | grep -o "$p-[0-9.]*%2Bcpu-cp312-cp312-[a-z0-9_]*\.whl" | sort -u | tail -6
-          done
-
-      # The .in file names the two CPU wheels by URL; everything else comes from PyPI.
+      # The .in file names the CPU torch wheel by URL; everything else comes from PyPI.
       - name: Resolve CPU PyTorch with hashes
         run: >-
           uv pip compile ml/requirements-torch-cpu.in --generate-hashes --no-header --no-annotate
