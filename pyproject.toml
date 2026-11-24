@@ -2,7 +2,7 @@
 # Tool settings below follow Master Plan Section 15.4.
 
 [tool.uv.workspace]
-members = ["services/api", "services/tb"]
+members = ["services/api", "services/tb", "ml"]
 
 [tool.uv]
 # Supply-chain guard: resolve only package releases published at least two weeks before this
@@ -13,7 +13,7 @@ exclude-newer = "2026-11-05T00:00:00Z"
 target-version = "py312"
 line-length = 100
 # First-party package roots, so imports of `app` and `tests` sort as our own code.
-src = ["services/api"]
+src = ["services/api", "ml"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]

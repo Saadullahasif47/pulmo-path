@@ -20,6 +20,7 @@ GoogleService-Info.plist
 # ---------------------------------------------------------------------------
 /ml/data/*
 !/ml/data/README.md
+!/ml/data/acquisition_plan.md
 !/ml/data/*.dvc
 !/ml/data/manifests/
 *.dcm

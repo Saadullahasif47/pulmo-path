@@ -64,18 +64,25 @@ jobs:
           retention-days: 7
 
       - name: Format (ruff format --check)
-        run: uv run --locked ruff format --check services
+        run: uv run --locked ruff format --check services ml
 
       - name: Lint (ruff check)
-        run: uv run --locked ruff check services
+        run: uv run --locked ruff check services ml
 
       - name: Types (mypy --strict)
-        run: uv run --locked mypy services/api/app services/api/tests services/tb/tests
+        run: uv run --locked mypy services/api/app services/api/tests services/tb/tests ml/xray ml/ml_tests
 
       # Coverage is gated in api-integration, over unit and integration tests together: sign-in,
       # sessions and RLS can only be exercised against real PostgreSQL and Redis.
       - name: Unit tests
         run: uv run --locked pytest services/api/tests -m "not integration"
+
+      # Engine X research code decides every Paper 1 number (ADR-004): 90% branch coverage,
+      # the plan's bar for engine code (Section 15.4).
+      - name: Engine X research code tests
+        run: >-
+          uv run --locked pytest ml/ml_tests
+          --cov=ml/xray --cov-report=term-missing --cov-fail-under=90
 
       - name: Dependency audit (pip-audit)
         run: uv run --locked pip-audit --skip-editable
