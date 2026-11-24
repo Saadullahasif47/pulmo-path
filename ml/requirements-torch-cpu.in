@@ -1,4 +1,4 @@
 # CPU PyTorch for the ml-torch CI job (ADR-004 item 3). Resolved with hashes by CI into
 # requirements-torch-cpu.txt; training notebooks use the notebook image's GPU build instead.
-torch==2.15.0
-torchvision==0.29.2
+torch==2.15.0+cpu
+torchvision==0.29.2+cpu

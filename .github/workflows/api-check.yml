@@ -171,10 +171,12 @@ jobs:
       - name: Install the workspace
         run: uv sync --locked --all-packages --all-groups
 
+      # uv searches --extra-index-url before --index-url, so the CPU index is listed as the extra
+      # one; the +cpu pins in the .in file make a CUDA build impossible to pick.
       - name: Resolve CPU PyTorch with hashes
         run: >-
           uv pip compile ml/requirements-torch-cpu.in --generate-hashes --no-header --no-annotate
-          --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+          --index-url https://pypi.org/simple --extra-index-url https://download.pytorch.org/whl/cpu
           --python-version 3.12 --python-platform x86_64-manylinux_2_28
           -o "$RUNNER_TEMP/requirements-torch-cpu.txt"
 
