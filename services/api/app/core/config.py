@@ -2,7 +2,7 @@
 
 from enum import StrEnum
 from functools import lru_cache
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -35,6 +35,27 @@ class Settings(BaseSettings):
     openaq_base_url: str = "https://api.openaq.org"
     openaq_api_key: SecretStr | None = None
 
+    # Authentication (ADR-003). Keys are required outside development; there, missing keys are
+    # replaced by random per-process keys (app.core.security.keys).
+    secret_key: SecretStr | None = None
+    jwt_signing_key: SecretStr | None = None
+    jwt_key_id: str = Field(default="dev", min_length=1, max_length=40)
+    field_encryption_key: SecretStr | None = None  # URL-safe base64 of 32 bytes
+    field_encryption_key_id: str = Field(default="dev", min_length=1, max_length=40)
+    # "console" logs codes (development only); "disabled" turns phone sign-in off. A real
+    # provider is added once Saad chooses one (ADR-003 item 4).
+    sms_provider: Literal["console", "disabled"] = "console"
+    access_token_ttl_s: int = Field(default=600, ge=60, le=3600)
+    session_ttl_days: int = Field(default=30, ge=1, le=90)
+    otp_ttl_s: int = Field(default=300, ge=60, le=600)
+    otp_max_attempts: int = Field(default=5, ge=1, le=10)
+    # Rate limits (project targets, re-set after the first load baseline, Section 15.4).
+    otp_requests_per_phone_per_hour: int = Field(default=5, ge=1)
+    otp_requests_per_ip_per_hour: int = Field(default=20, ge=1)
+    sign_in_attempts_per_ip_per_15_min: int = Field(default=30, ge=1)
+    sign_in_attempts_per_identifier_per_15_min: int = Field(default=10, ge=1)
+    api_requests_per_session_per_minute: int = Field(default=300, ge=1)
+
     @property
     def is_production(self) -> bool:
         return self.app_env is AppEnv.PRODUCTION
@@ -43,9 +64,18 @@ class Settings(BaseSettings):
     def _deployed_environments_need_infrastructure(self) -> Self:
         if self.app_env is not AppEnv.DEVELOPMENT:
             required = {"DATABASE_URL": self.database_url, "REDIS_URL": self.redis_url}
+            required |= {
+                "SECRET_KEY": self.secret_key,
+                "JWT_SIGNING_KEY": self.jwt_signing_key,
+                "FIELD_ENCRYPTION_KEY": self.field_encryption_key,
+            }
             missing = [name for name, value in required.items() if value is None]
             if missing:
                 raise ValueError(f"{', '.join(missing)} must be set when APP_ENV={self.app_env}")
+            if self.sms_provider == "console":
+                raise ValueError(
+                    f"SMS_PROVIDER=console is for development only, not APP_ENV={self.app_env}"
+                )
         return self
 
 

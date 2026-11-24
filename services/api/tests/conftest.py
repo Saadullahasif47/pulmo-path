@@ -38,6 +38,20 @@ def _add_test_routes(app: FastAPI) -> None:
         raise RuntimeError(f"database said: {SENSITIVE_MARKER}")
 
 
+# Read from the environment by Settings; CI's integration job sets them for every test.
+_INFRASTRUCTURE_VARIABLES = ("DATABASE_URL", "REDIS_URL", "APP_ENV")
+
+
+@pytest.fixture(autouse=True)
+def _unit_tests_run_without_infrastructure(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Unit tests never see real connection settings; integration tests keep them."""
+    if request.node.get_closest_marker("integration") is None:
+        for name in _INFRASTRUCTURE_VARIABLES:
+            monkeypatch.delenv(name, raising=False)
+
+
 @pytest.fixture
 def settings() -> Settings:
     return Settings(app_env=AppEnv.DEVELOPMENT, release_version="9.9.9-test", git_sha="abc1234")
