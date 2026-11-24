@@ -22,8 +22,8 @@ from app.core.security.tokens import (
     keyed_digest,
     new_refresh_token,
 )
-from app.domains.identity.otp import MemoryOtpStore, new_code
-from app.domains.identity.sms import masked
+from app.domains.auth.otp import MemoryOtpStore, new_code
+from app.domains.auth.sms import masked
 
 NOW = datetime(2026, 11, 24, 12, 0, tzinfo=UTC)
 
@@ -270,7 +270,7 @@ def test_phone_numbers_are_masked_in_logs() -> None:
 def test_only_valid_ip_addresses_are_used_for_audit_and_limits() -> None:
     from starlette.requests import Request
 
-    from app.core.auth import client_ip
+    from app.domains.auth.dependencies import client_ip
 
     def request(host: str | None) -> Request:
         scope: dict[str, object] = {"type": "http", "headers": []}

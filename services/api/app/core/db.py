@@ -10,6 +10,8 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from sqlalchemy import text
+from sqlalchemy.dialects.postgresql.asyncpg import AsyncAdapt_asyncpg_dbapi
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 
@@ -24,3 +26,11 @@ async def transaction(
                 {"user_id": str(acting_user)},
             )
         yield connection
+
+
+def sqlstate(error: DBAPIError) -> str | None:
+    """The PostgreSQL SQLSTATE of a database error raised through asyncpg, if any."""
+    original = error.orig
+    if isinstance(original, AsyncAdapt_asyncpg_dbapi.Error):
+        return original.sqlstate
+    return None

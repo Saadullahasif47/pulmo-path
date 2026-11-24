@@ -37,17 +37,22 @@ class AuthWorld:
     owner_url: str
 
     def owner_sql(self, sql: str, **params: object) -> None:
-        """Run one committed statement as the owner (to age or close an account)."""
+        """Run one committed statement as the owner (fixtures, ageing or closing an account)."""
+        self.owner_scalar(sql, **params)
 
-        async def run() -> None:
+    def owner_scalar(self, sql: str, **params: object) -> object:
+        """Run one committed statement as the owner; return its first column, if it has rows."""
+
+        async def run() -> object:
             engine = create_async_engine(self.owner_url, poolclass=NullPool)
             try:
                 async with engine.begin() as connection:
-                    await connection.execute(text(sql), params)
+                    result = await connection.execute(text(sql), params)
+                    return result.scalar_one() if result.returns_rows else None
             finally:
                 await engine.dispose()
 
-        asyncio.run(run())
+        return asyncio.run(run())
 
 
 def new_phone() -> str:

@@ -6,14 +6,15 @@ exists: a wrong code, an unknown email and a wrong password all look the same to
 
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
+from app.core import audit
 from app.core.config import Settings
 from app.core.db import transaction
 from app.core.errors import AppError
+from app.core.principal import Principal
 from app.core.ratelimit import RateLimiter
 from app.core.security import crypto, passwords, totp
 from app.core.security.keys import KeyRing
@@ -25,24 +26,15 @@ from app.core.security.tokens import (
     keyed_digest,
     new_refresh_token,
 )
-from app.domains.identity import repo
-from app.domains.identity.otp import OtpStore, new_code
-from app.domains.identity.schemas import DeviceInfo, DeviceSession, Me, TokenPair, TotpSetup
-from app.domains.identity.sms import SmsSender
+from app.domains.auth import repo
+from app.domains.auth.otp import OtpStore, new_code
+from app.domains.auth.schemas import DeviceInfo, DeviceSession, Me, TokenPair, TotpSetup
+from app.domains.auth.sms import SmsSender
 
 HOUR_S = 3600
 QUARTER_HOUR_S = 900
 MINUTE_S = 60
 TOTP_ATTEMPTS_PER_15_MIN = 5
-
-
-@dataclass(frozen=True, slots=True)
-class Principal:
-    """The verified caller of one request."""
-
-    user_id: uuid.UUID
-    session_id: uuid.UUID
-    mfa_verified: bool
 
 
 def _unauthenticated(code: str = "unauthenticated") -> AppError:
@@ -191,7 +183,7 @@ class AuthService:
             if reused_session is not None and await repo.revoke_session(
                 connection, reused_session, "refresh_reuse"
             ):
-                await repo.audit(
+                await audit.record(
                     connection, None, "refresh_token_reuse", "device_session", reused_session, ip=ip
                 )
         # Raised after the transaction commits, so the revocation is kept.
@@ -308,7 +300,7 @@ class AuthService:
                     connection, principal.user_id, principal.session_id, step
                 )
                 if not fields.mfa_enabled:
-                    await repo.audit(
+                    await audit.record(
                         connection, principal.user_id, "mfa_enabled", "user", principal.user_id
                     )
         if step is None:

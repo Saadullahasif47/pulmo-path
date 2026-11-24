@@ -1,6 +1,128 @@
 {
   "components": {
     "schemas": {
+      "CaregiverLink": {
+        "properties": {
+          "caregiver_id": {
+            "format": "uuid",
+            "title": "Caregiver Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "enum": [
+                "view_alerts",
+                "view_status"
+              ],
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "caregiver_id",
+          "permissions",
+          "created_at"
+        ],
+        "title": "CaregiverLink",
+        "type": "object"
+      },
+      "ClinicPatient": {
+        "description": "What a clinician sees in the clinic's list: the share, not health data.",
+        "properties": {
+          "patient_id": {
+            "format": "uuid",
+            "title": "Patient Id",
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "enum": [
+                "view_reports",
+                "set_action_plan",
+                "set_personal_best"
+              ],
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "share_id": {
+            "format": "uuid",
+            "title": "Share Id",
+            "type": "string"
+          },
+          "shared_at": {
+            "format": "date-time",
+            "title": "Shared At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "patient_id",
+          "share_id",
+          "permissions",
+          "shared_at"
+        ],
+        "title": "ClinicPatient",
+        "type": "object"
+      },
+      "ClinicShare": {
+        "properties": {
+          "clinic_id": {
+            "format": "uuid",
+            "title": "Clinic Id",
+            "type": "string"
+          },
+          "clinic_name": {
+            "title": "Clinic Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "enum": [
+                "view_reports",
+                "set_action_plan",
+                "set_personal_best"
+              ],
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "shared_at": {
+            "format": "date-time",
+            "title": "Shared At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "clinic_id",
+          "clinic_name",
+          "permissions",
+          "shared_at"
+        ],
+        "title": "ClinicShare",
+        "type": "object"
+      },
       "DeviceInfo": {
         "additionalProperties": false,
         "properties": {
@@ -763,6 +885,59 @@
         ]
       }
     },
+    "/api/v1/clinics/{clinic_id}/patients": {
+      "get": {
+        "description": "Patients with an active share with this clinic.",
+        "operationId": "clinic_patients",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clinic_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Clinic Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ClinicPatient"
+                  },
+                  "title": "Response Clinic Patients",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Clinic Patients",
+        "tags": [
+          "clinics"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "description": "Liveness: the process is up and serving requests.",
@@ -808,6 +983,78 @@
         "summary": "Me",
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/api/v1/me/caregiver-links": {
+      "get": {
+        "operationId": "caregiver_links",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CaregiverLink"
+                  },
+                  "title": "Response Caregiver Links",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Caregiver Links",
+        "tags": [
+          "sharing"
+        ]
+      }
+    },
+    "/api/v1/me/caregiver-links/{link_id}": {
+      "delete": {
+        "description": "Unlink a caregiver; queued alerts to them are cancelled in the same step.",
+        "operationId": "revoke_caregiver_link",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Link Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke Caregiver Link",
+        "tags": [
+          "sharing"
         ]
       }
     },
@@ -881,6 +1128,78 @@
         "summary": "Revoke Session",
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/api/v1/me/shares": {
+      "get": {
+        "operationId": "shares",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ClinicShare"
+                  },
+                  "title": "Response Shares",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Shares",
+        "tags": [
+          "sharing"
+        ]
+      }
+    },
+    "/api/v1/me/shares/{share_id}": {
+      "delete": {
+        "description": "Stop sharing with a clinic; the clinic loses access at once.",
+        "operationId": "revoke_share",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "share_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Share Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke Share",
+        "tags": [
+          "sharing"
         ]
       }
     },

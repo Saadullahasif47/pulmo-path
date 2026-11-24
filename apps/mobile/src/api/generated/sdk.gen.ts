@@ -3,6 +3,11 @@
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
 import type {
+  CaregiverLinksData,
+  CaregiverLinksResponses,
+  ClinicPatientsData,
+  ClinicPatientsErrors,
+  ClinicPatientsResponses,
   HealthData,
   HealthResponses,
   MeData,
@@ -19,11 +24,19 @@ import type {
   RequestOtpData,
   RequestOtpErrors,
   RequestOtpResponses,
+  RevokeCaregiverLinkData,
+  RevokeCaregiverLinkErrors,
+  RevokeCaregiverLinkResponses,
   RevokeSessionData,
   RevokeSessionErrors,
   RevokeSessionResponses,
+  RevokeShareData,
+  RevokeShareErrors,
+  RevokeShareResponses,
   SessionsData,
   SessionsResponses,
+  SharesData,
+  SharesResponses,
   SignInWithOtpData,
   SignInWithOtpErrors,
   SignInWithOtpResponses,
@@ -193,6 +206,20 @@ export const register = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Clinic Patients
+ *
+ * Patients with an active share with this clinic.
+ */
+export const clinicPatients = <ThrowOnError extends boolean = false>(
+  options: Options<ClinicPatientsData, ThrowOnError>,
+): RequestResult<ClinicPatientsResponses, ClinicPatientsErrors, ThrowOnError> =>
+  (options.client ?? client).get<ClinicPatientsResponses, ClinicPatientsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/clinics/{clinic_id}/patients',
+    ...options,
+  });
+
+/**
  * Health
  *
  * Liveness: the process is up and serving requests.
@@ -214,6 +241,36 @@ export const me = <ThrowOnError extends boolean = false>(
   (options?.client ?? client).get<MeResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/me',
+    ...options,
+  });
+
+/**
+ * Caregiver Links
+ */
+export const caregiverLinks = <ThrowOnError extends boolean = false>(
+  options?: Options<CaregiverLinksData, ThrowOnError>,
+): RequestResult<CaregiverLinksResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<CaregiverLinksResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/caregiver-links',
+    ...options,
+  });
+
+/**
+ * Revoke Caregiver Link
+ *
+ * Unlink a caregiver; queued alerts to them are cancelled in the same step.
+ */
+export const revokeCaregiverLink = <ThrowOnError extends boolean = false>(
+  options: Options<RevokeCaregiverLinkData, ThrowOnError>,
+): RequestResult<RevokeCaregiverLinkResponses, RevokeCaregiverLinkErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    RevokeCaregiverLinkResponses,
+    RevokeCaregiverLinkErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/caregiver-links/{link_id}',
     ...options,
   });
 
@@ -242,6 +299,32 @@ export const revokeSession = <ThrowOnError extends boolean = false>(
   (options.client ?? client).delete<RevokeSessionResponses, RevokeSessionErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/me/sessions/{session_id}',
+    ...options,
+  });
+
+/**
+ * Shares
+ */
+export const shares = <ThrowOnError extends boolean = false>(
+  options?: Options<SharesData, ThrowOnError>,
+): RequestResult<SharesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<SharesResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/shares',
+    ...options,
+  });
+
+/**
+ * Revoke Share
+ *
+ * Stop sharing with a clinic; the clinic loses access at once.
+ */
+export const revokeShare = <ThrowOnError extends boolean = false>(
+  options: Options<RevokeShareData, ThrowOnError>,
+): RequestResult<RevokeShareResponses, RevokeShareErrors, ThrowOnError> =>
+  (options.client ?? client).delete<RevokeShareResponses, RevokeShareErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/shares/{share_id}',
     ...options,
   });
 

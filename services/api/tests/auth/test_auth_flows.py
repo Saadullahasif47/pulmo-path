@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 import pytest
 
 from app.core.security import totp
-from tests.identity.conftest import DEVICE, AuthWorld, new_email, new_phone
+from tests.auth.conftest import DEVICE, AuthWorld, new_email, new_phone
 
 pytestmark = pytest.mark.integration
 

@@ -6,20 +6,15 @@ from typing import Annotated
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app.core.dependencies import from_state
 from app.core.errors import AppError
-from app.domains.identity.service import AuthService, Principal
+from app.core.principal import Principal
+from app.domains.auth.service import AuthService
 
 _bearer = HTTPBearer(auto_error=False, description="Access token from sign-in or refresh")
 
 
-def auth_service(request: Request) -> AuthService:
-    service = getattr(request.app.state, "auth", None)
-    if not isinstance(service, AuthService):
-        # No database or Redis configured (local development without infrastructure).
-        raise AppError(
-            "service_unavailable", "Sign-in is not available right now.", status_code=503
-        )
-    return service
+auth_service = from_state("auth", AuthService)
 
 
 def client_ip(request: Request) -> str | None:
