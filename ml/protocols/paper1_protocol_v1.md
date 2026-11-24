@@ -4,7 +4,7 @@
 | --- | --- |
 | Step | Master Plan v2.1.1, Step 0.25 and Stage 2 ML-1 (Sections 5.4, 5.6, 10.4) |
 | Working title | Quality-gated, lung-focused TB screening and six-zone lung involvement from digital and smartphone-photographed chest X-rays, with calibrated abstention and external validation including Pakistani data |
-| Status | **Frozen.** Git tag `paper1-protocol-v1`. Any later change is a dated amendment (Section 11) |
+| Status | **Frozen.** Git tag `paper1-protocol-v1`; Amendment 1 (2026-11-24, before any data) tagged `paper1-protocol-v1.1`. Any later change is a dated amendment (Section 11) |
 | Decisions | [Outcome definitions](outcome_definitions_v0.md); decision log DEC-10 to DEC-15 and DEC-22 ([log](../../docs/decisions/decision_log.md)) |
 | Reporting | CLAIM 2024, with TRIPOD+AI items where they apply |
 | Claims | Research only. Not a diagnostic device, not WHO-endorsed, not DRAP-authorized; meeting a benchmark is not clinical validation |
@@ -141,5 +141,27 @@ context and not claimed as head-to-head comparisons unless the protocol matches.
 
 ## 11. Amendments
 
-None. An amendment is dated, gives its reason, and is made before the external runs it affects;
+An amendment is dated, gives its reason, and is made before the external runs it affects;
 anything changed after an external run is reported as post hoc.
+
+### Amendment 1 — 2026-11-24, before any data were downloaded
+
+Reason: writing the analysis code (`ml/xray`, ADR-004) showed details that v1 did not fix. They
+are fixed here so that no choice is made after seeing data.
+
+1. **Involved zones.** A zone counts as involved when its probability, after per-zone
+   temperature scaling on the calibration split, is at least 0.5 (the 0-6 count of RQ3).
+2. **Bootstrap.** Resampling is by image and stratified by class (positives and negatives are
+   drawn separately), so every resample has both classes.
+3. **Duplicates.** A near-duplicate group whose images have different labels is left out and
+   reported. A TBX11K official-validation image that duplicates an official-training image is
+   removed from calibration and the internal test.
+4. **Lung masks.** Connected regions smaller than 1% of the image are ignored when counting
+   lungs.
+5. **Quality measures.** Glare is the share of pixels at or above 250 of 255. The Mahalanobis
+   distance uses the validation covariance plus a ridge of 0.001 times its mean variance.
+6. **Abstention fallback.** When no band reaches 10% selective error, the band with coverage at
+   least 50% and the lowest selective error is used (ties: the narrowest).
+7. **Active-only analysis.** TB images without an active-TB box are left out of it.
+8. **Seed averaging.** Three seeds' probabilities are averaged per image before calibration;
+   the seed spread is reported.
