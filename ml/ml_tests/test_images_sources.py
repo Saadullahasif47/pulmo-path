@@ -1,0 +1,107 @@
+"""Image geometry, dataset-layout readers and the PyTorch boundary (protocol v1 Sections 2 and 4;
+ADR-004)."""
+
+import ast
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from xray.data import images, sources
+from xray.data.labels import ImageClass
+from xray.zones.geometry import Box
+from xray.zones.weak_labels import TbBox
+
+XRAY = Path(__file__).resolve().parents[1] / "xray"
+PURE_PACKAGES = ("data", "zones", "metrics", "uncertainty", "quality")
+PURE_MODULES = ("contract.py", "train/protocol.py")
+
+
+def test_letterboxing_keeps_aspect_and_maps_masks_boxes_and_crops_consistently() -> None:
+    box = images.Letterbox.for_shape((200, 100), size=64)
+    assert (box.scale, box.pad_top, box.pad_left) == (0.32, 0, 16)
+
+    pixels = np.ones((200, 100), dtype=np.float32)
+    canvas = box.apply(pixels)
+    assert canvas.shape == (64, 64)
+    assert canvas[:, :16].max() == 0 and canvas[:, 16:48].min() > 0.99
+
+    mask = np.zeros((200, 100), dtype=np.bool_)
+    mask[50:150, 25:75] = True
+    assert box.apply_mask(mask).sum() == pytest.approx(32 * 16, rel=0.1)
+    assert box.apply_boxes([TbBox(25, 50, 50, 100)]) == [TbBox(24.0, 16.0, 16.0, 32.0)]
+    assert box.to_source_box(Box(16, 24, 48, 40)) == Box(50, 25, 150, 75)
+    assert images.crop(pixels, Box(10, 5, 20, 15)).shape == (10, 10)
+
+
+def test_grayscale_loading_scales_8_and_16_bit_images(tmp_path: Path) -> None:
+    Image.fromarray(np.full((4, 4), 255, dtype=np.uint8)).save(tmp_path / "a.png")
+    Image.fromarray(np.full((4, 4), 1000, dtype=np.uint16)).save(tmp_path / "b.png")
+
+    assert images.load_grayscale(tmp_path / "a.png").max() == pytest.approx(1.0)
+    assert images.load_grayscale(tmp_path / "b.png").max() == pytest.approx(1.0)
+
+
+def _coco() -> str:
+    return json.dumps(
+        {
+            "categories": [
+                {"id": 1, "name": "ActiveTuberculosis"},
+                {"id": 2, "name": "ObsoletePulmonaryTuberculosis"},
+            ],
+            "images": [{"id": 7, "file_name": "tb0001.png"}, {"id": 8, "file_name": "tb0002.png"}],
+            "annotations": [
+                {"image_id": 7, "category_id": 2, "bbox": [1, 2, 3, 4]},
+                {"image_id": 7, "category_id": 1, "bbox": [5, 6, 7, 8]},
+                {"image_id": 8, "category_id": 2, "bbox": [1, 1, 2, 2]},
+            ],
+        }
+    )
+
+
+def test_tbx11k_lists_and_boxes_are_read_and_checked() -> None:
+    listed = sources.tbx11k_images("tb/tb0001.png\ntb/tb0002.png\nhealth/h0001.png\n", _coco(), "x")
+
+    assert [(i.path, i.image_class, len(i.boxes), i.has_active_box) for i in listed] == [
+        ("tb/tb0001.png", ImageClass.TB, 2, True),
+        ("tb/tb0002.png", ImageClass.TB, 1, False),
+        ("health/h0001.png", ImageClass.HEALTHY, 0, False),
+    ]
+    with pytest.raises(ValueError, match="expected 6600"):
+        sources.read_tbx11k_list("tb/tb0001.png\n", "train")
+    with pytest.raises(ValueError, match="non-TB"):
+        sources.tbx11k_images("sick/tb0001.png\n", _coco(), "x")
+
+
+def test_nlm_labels_and_listings_are_parsed() -> None:
+    row = "<td class='link'><a href='{n}'>{n}</a></td><td class='size'>{s}</td>"
+    html = row.format(n="MCUCXR_0001_0.png", s=5202442) + row.format(n="CHNCXR_0327_1.png", s=9)
+
+    assert sources.nlm_listing(html) == [("MCUCXR_0001_0.png", 5202442), ("CHNCXR_0327_1.png", 9)]
+    assert (sources.nlm_label("MCUCXR_0001_0.png"), sources.nlm_label("CHNCXR_0327_1.PNG")) == (
+        0,
+        1,
+    )
+    with pytest.raises(ValueError):
+        sources.nlm_label("readme.txt")
+
+
+def _imports(path: Path) -> set[str]:
+    found: set[str] = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            found.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            found.add(node.module.split(".")[0])
+    return found
+
+
+def test_the_analysis_code_never_imports_pytorch() -> None:
+    """ADR-004 item 2: every number in Paper 1 comes from code that runs without PyTorch."""
+    files = [p for pkg in PURE_PACKAGES for p in (XRAY / pkg).rglob("*.py")]
+    files += [XRAY / m for m in PURE_MODULES]
+    assert len(files) > 10
+    offenders = {p.name for p in files if _imports(p) & {"torch", "torchvision"}}
+    assert offenders == set()
