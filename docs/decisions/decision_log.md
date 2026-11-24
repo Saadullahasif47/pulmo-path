@@ -8,7 +8,7 @@ items the ethics and legal review the plan requires; a decision here does not re
 
 | ID | Topic | Decision | Recorded or enforced in |
 | --- | --- | --- | --- |
-| DEC-01 | Reference Android phone (Step 0.22) | Saad's own Android phone. Its model and Android version are still to be added here. | Tracker row 0.22 |
+| DEC-01 | Reference Android phone (Step 0.22) | Saad's own phone: **vivo V20, Android 11** (API level 30). Used for performance targets, Urdu layout checks (S41) and Maestro flows. | Tracker row 0.22 |
 | DEC-02 | Staging for CI item 10 (Section 15.4) | For now, CI builds the API Docker image and smoke-tests it; no hosted server and no account. A free hosted staging server is chosen before gate G5. Staging never holds real patient data. | Tracker row 0.22 |
 | DEC-03 | OpenAQ API key | Saad creates a free key and stores it only as the GitHub secret `OPENAQ_API_KEY` and in a local `.env`, never in the repository or in chat. Open-Meteo is used until then. | `infra/.env.example` (`OPENAQ_API_KEY`) |
 | DEC-04 | Replay data source (Step 0.15, part of D-6) | Open-Meteo historical air quality (CAMS model data), labelled as model data. OpenAQ or EPA Punjab station data is added when available, and the two are compared. The replay days are still to be chosen. | [Outcome definitions](../../ml/protocols/outcome_definitions_v0.md) D-6 |
