@@ -24,6 +24,7 @@ that proves it.
 | Revocation by someone other than the patient | Database (function) | Proven | `authz/test_revocation.py::test_only_the_patient_in_the_session_can_revoke` |
 | Deleting health, identity or consent rows | Database (privileges) | Proven | `authz/test_rls.py::test_runtime_role_cannot_delete_health_rows`; `test_migrations.py::test_runtime_role_cannot_delete_identity_or_consent_rows` |
 | Clinician access after a deletion request (DEC-05) | Database (RLS) | Proven | `authz/test_rls.py::test_a_deletion_request_ends_clinician_access_at_once` |
+| Caregiver access after a deletion request (DEC-09) | Database (RLS + trigger) | Proven | `authz/test_revocation.py::test_a_deletion_request_ends_caregiver_access_and_cancels_queued_alerts`; `authz/test_revocation.py::test_only_the_patient_in_the_session_can_request_their_deletion` |
 | **Deleted account** | Authentication | **Pending** | Stage 1 authentication (Step 1.x), after gate G1 |
 | **Expired session** | Authentication | **Pending** | Stage 1 authentication (Step 1.x), after gate G1 |
 
@@ -36,4 +37,5 @@ they pass.
 
 Decided on 2026-11-24 ([DEC-05](../decisions/decision_log.md)): once a patient requests deletion
 (`users.status = 'deletion_requested'`), clinicians lose access at once. Migration 0005 enforces
-this in the share check. Whether caregiver alerts also stop at once is still open.
+this in the share check. Caregivers lose access at once too ([DEC-09](../decisions/decision_log.md)):
+migration 0006 hides their alerts, blocks new ones and cancels queued ones.

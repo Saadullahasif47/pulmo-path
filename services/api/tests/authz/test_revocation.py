@@ -124,6 +124,63 @@ def test_after_revocation_the_caregiver_sees_no_alerts() -> None:
     run_rolled_back(body)
 
 
+REQUEST_DELETION = "UPDATE users SET status = 'deletion_requested' WHERE id = '{user}'"
+
+
+def test_a_deletion_request_ends_caregiver_access_and_cancels_queued_alerts() -> None:
+    """Decision DEC-09 (2026-11-24): caregivers lose access at once, like clinicians (DEC-05)."""
+
+    async def body(connection: AsyncConnection) -> None:
+        world = await _caregiver_world(connection)
+
+        await act_as(connection, world.patient)
+        await connection.execute(text(REQUEST_DELETION.format(user=world.patient)))
+
+        await act_as_owner(connection)
+        # Queued alerts are cancelled in the same transaction; the sent one stays as history.
+        assert await _status_counts(connection, world.link) == {"cancelled": 2, "sent": 1}
+        audited = await scalar(
+            connection,
+            "SELECT count(*) FROM audit_logs "
+            "WHERE action = 'deletion_requested_caregiver_alerts_cancelled' "
+            "AND target_id = :p AND actor_id = :p",
+            p=world.patient,
+        )
+        assert audited == 1
+
+        await act_as(connection, world.caregiver)
+        assert await scalar(connection, "SELECT count(*) FROM alerts") == 0
+
+        await act_as(connection, world.patient)
+        await expect_error(
+            connection,
+            "INSERT INTO alerts (user_id, recipient_id, caregiver_link_id, channel, expires_at) "
+            f"VALUES ('{world.patient}', '{world.caregiver}', '{world.link}', 'push', "
+            "NOW() + interval '1 h')",
+            "row-level security",
+        )
+
+    run_rolled_back(body)
+
+
+def test_only_the_patient_in_the_session_can_request_their_deletion() -> None:
+    async def body(connection: AsyncConnection) -> None:
+        world = await _caregiver_world(connection)
+
+        for actor in (world.stranger, world.caregiver):
+            await act_as(connection, actor)
+            await expect_error(
+                connection,
+                REQUEST_DELETION.format(user=world.patient),
+                "only the patient in the session can request deletion",
+            )
+
+        await act_as_owner(connection)
+        assert await _status_counts(connection, world.link) == {"queued": 2, "sent": 1}
+
+    run_rolled_back(body)
+
+
 def test_only_the_patient_in_the_session_can_revoke() -> None:
     async def body(connection: AsyncConnection) -> None:
         world = await _caregiver_world(connection)
