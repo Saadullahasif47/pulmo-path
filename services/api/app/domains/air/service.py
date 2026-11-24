@@ -5,20 +5,39 @@ and stale. ``ingest_and_store`` also stores the accepted values with their prove
 transaction (rejected values are never stored).
 """
 
+from collections.abc import Sequence
 from datetime import datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.core.db import transaction
 from app.domains.air import repo
-from app.domains.air.engine import is_stale, validate_observation
+from app.domains.air.engine import VALIDATOR_VERSION, is_stale, validate_observation
 from app.domains.air.provider import AirQualityProvider
 from app.domains.air.schemas import (
     IngestionReport,
+    RawObservation,
     Rejection,
     RejectionReason,
     ValidatedObservation,
 )
+
+__all__ = ["VALIDATOR_VERSION", "AirIngestionService", "validate_all"]
+
+
+def validate_all(
+    raws: Sequence[RawObservation], now: datetime
+) -> tuple[list[ValidatedObservation], list[Rejection]]:
+    """Validate values outside a live run (the Step 0.15 replay) with the same pure engine."""
+    accepted: list[ValidatedObservation] = []
+    rejected: list[Rejection] = []
+    for raw in raws:
+        result = validate_observation(raw, now)
+        if isinstance(result, Rejection):
+            rejected.append(result)
+        else:
+            accepted.append(result)
+    return accepted, rejected
 
 
 class AirIngestionService:

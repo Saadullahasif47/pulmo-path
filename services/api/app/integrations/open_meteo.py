@@ -11,7 +11,7 @@ reported, with the unit Open-Meteo states, for the ingestion validator to accept
 
 import math
 from collections.abc import Callable, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time
 from typing import Final, Self
 
 from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
@@ -98,6 +98,32 @@ class OpenMeteoProvider:
                 },
             )
             observations.extend(_parse(payload, point, since, now))
+        return observations
+
+    async def fetch_history(self, first_day: date, last_day: date) -> Sequence[RawObservation]:
+        """Hourly values for whole UTC days ``first_day`` to ``last_day`` (Step 0.15 replay).
+
+        The same parsing and units as live ingestion; hours later than now are never returned.
+        """
+        if last_day < first_day:
+            raise ValueError("last_day is before first_day")
+        since = datetime.combine(first_day, time(), UTC)
+        until = min(datetime.combine(last_day, time(23), UTC), self._clock())
+        observations: list[RawObservation] = []
+        for point in self._points:
+            payload = await self._client.get_json(
+                PATH,
+                params={
+                    "latitude": f"{point.latitude:.4f}",
+                    "longitude": f"{point.longitude:.4f}",
+                    "hourly": ",".join(_VARIABLES),
+                    "timeformat": "unixtime",
+                    "timezone": "GMT",
+                    "start_date": first_day.isoformat(),
+                    "end_date": last_day.isoformat(),
+                },
+            )
+            observations.extend(_parse(payload, point, since, until))
         return observations
 
 
