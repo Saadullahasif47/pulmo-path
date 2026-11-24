@@ -289,28 +289,3 @@ async def record_totp_success(
         text("UPDATE device_sessions SET mfa_verified_at = NOW() WHERE id = :sid"),
         {"sid": session_id},
     )
-
-
-async def audit(
-    connection: AsyncConnection,
-    actor: uuid.UUID | None,
-    action: str,
-    target_type: str,
-    target_id: uuid.UUID,
-    reason: str | None = None,
-    ip: str | None = None,
-) -> None:
-    await connection.execute(
-        text(
-            "INSERT INTO audit_logs (actor_id, action, target_type, target_id, reason, ip) "
-            "VALUES (:actor, :action, :target_type, :target_id, :reason, CAST(:ip AS INET))"
-        ),
-        {
-            "actor": actor,
-            "action": action,
-            "target_type": target_type,
-            "target_id": target_id,
-            "reason": reason,
-            "ip": ip,
-        },
-    )

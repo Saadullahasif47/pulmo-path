@@ -5,6 +5,78 @@ export type ClientOptions = {
 };
 
 /**
+ * CaregiverLink
+ */
+export type CaregiverLink = {
+  /**
+   * Caregiver Id
+   */
+  caregiver_id: string;
+  /**
+   * Created At
+   */
+  created_at: string;
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Permissions
+   */
+  permissions: ('view_alerts' | 'view_status')[];
+};
+
+/**
+ * ClinicPatient
+ *
+ * What a clinician sees in the clinic's list: the share, not health data.
+ */
+export type ClinicPatient = {
+  /**
+   * Patient Id
+   */
+  patient_id: string;
+  /**
+   * Permissions
+   */
+  permissions: ('view_reports' | 'set_action_plan' | 'set_personal_best')[];
+  /**
+   * Share Id
+   */
+  share_id: string;
+  /**
+   * Shared At
+   */
+  shared_at: string;
+};
+
+/**
+ * ClinicShare
+ */
+export type ClinicShare = {
+  /**
+   * Clinic Id
+   */
+  clinic_id: string;
+  /**
+   * Clinic Name
+   */
+  clinic_name: string;
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Permissions
+   */
+  permissions: ('view_reports' | 'set_action_plan' | 'set_personal_best')[];
+  /**
+   * Shared At
+   */
+  shared_at: string;
+};
+
+/**
  * DeviceInfo
  */
 export type DeviceInfo = {
@@ -458,6 +530,38 @@ export type RegisterResponses = {
 
 export type RegisterResponse = RegisterResponses[keyof RegisterResponses];
 
+export type ClinicPatientsData = {
+  body?: never;
+  path: {
+    /**
+     * Clinic Id
+     */
+    clinic_id: string;
+  };
+  query?: never;
+  url: '/api/v1/clinics/{clinic_id}/patients';
+};
+
+export type ClinicPatientsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ClinicPatientsError = ClinicPatientsErrors[keyof ClinicPatientsErrors];
+
+export type ClinicPatientsResponses = {
+  /**
+   * Response Clinic Patients
+   *
+   * Successful Response
+   */
+  200: ClinicPatient[];
+};
+
+export type ClinicPatientsResponse = ClinicPatientsResponses[keyof ClinicPatientsResponses];
+
 export type HealthData = {
   body?: never;
   path?: never;
@@ -489,6 +593,55 @@ export type MeResponses = {
 };
 
 export type MeResponse = MeResponses[keyof MeResponses];
+
+export type CaregiverLinksData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v1/me/caregiver-links';
+};
+
+export type CaregiverLinksResponses = {
+  /**
+   * Response Caregiver Links
+   *
+   * Successful Response
+   */
+  200: CaregiverLink[];
+};
+
+export type CaregiverLinksResponse = CaregiverLinksResponses[keyof CaregiverLinksResponses];
+
+export type RevokeCaregiverLinkData = {
+  body?: never;
+  path: {
+    /**
+     * Link Id
+     */
+    link_id: string;
+  };
+  query?: never;
+  url: '/api/v1/me/caregiver-links/{link_id}';
+};
+
+export type RevokeCaregiverLinkErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RevokeCaregiverLinkError = RevokeCaregiverLinkErrors[keyof RevokeCaregiverLinkErrors];
+
+export type RevokeCaregiverLinkResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type RevokeCaregiverLinkResponse =
+  RevokeCaregiverLinkResponses[keyof RevokeCaregiverLinkResponses];
 
 export type SessionsData = {
   body?: never;
@@ -537,6 +690,54 @@ export type RevokeSessionResponses = {
 };
 
 export type RevokeSessionResponse = RevokeSessionResponses[keyof RevokeSessionResponses];
+
+export type SharesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v1/me/shares';
+};
+
+export type SharesResponses = {
+  /**
+   * Response Shares
+   *
+   * Successful Response
+   */
+  200: ClinicShare[];
+};
+
+export type SharesResponse = SharesResponses[keyof SharesResponses];
+
+export type RevokeShareData = {
+  body?: never;
+  path: {
+    /**
+     * Share Id
+     */
+    share_id: string;
+  };
+  query?: never;
+  url: '/api/v1/me/shares/{share_id}';
+};
+
+export type RevokeShareErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RevokeShareError = RevokeShareErrors[keyof RevokeShareErrors];
+
+export type RevokeShareResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type RevokeShareResponse = RevokeShareResponses[keyof RevokeShareResponses];
 
 export type ReadyData = {
   body?: never;

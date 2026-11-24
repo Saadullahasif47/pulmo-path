@@ -1,9 +1,9 @@
-"""Sign-in, refresh, sign-out and MFA endpoints (transport only; logic in the identity domain)."""
+"""Sign-in, refresh, sign-out and MFA endpoints (transport only; logic in the auth domain)."""
 
 from fastapi import APIRouter, Request, Response, status
 
-from app.core.auth import AuthServiceDep, PrincipalDep, client_ip
-from app.domains.identity.schemas import (
+from app.domains.auth.dependencies import AuthServiceDep, PrincipalDep, client_ip
+from app.domains.auth.schemas import (
     OtpRequest,
     OtpRequestAccepted,
     OtpSignIn,

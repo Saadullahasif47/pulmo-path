@@ -4,8 +4,8 @@ import uuid
 
 from fastapi import APIRouter, Response, status
 
-from app.core.auth import AuthServiceDep, PrincipalDep
-from app.domains.identity.schemas import DeviceSession, Me
+from app.domains.auth.dependencies import AuthServiceDep, PrincipalDep
+from app.domains.auth.schemas import DeviceSession, Me
 
 router = APIRouter(prefix="/me", tags=["me"])
 
