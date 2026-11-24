@@ -4,7 +4,7 @@
 | --- | --- |
 | Step | Master Plan v2.1.1, Step 0.21 (Section 10.2, Day 13) |
 | Rule | Outcome definitions are written before modelling; primary and secondary outcomes are separate and combined only if clinically justified and pre-specified (Section 4.4 item 3) |
-| Status | **Draft.** Items marked **DECIDE** need the supervisor before the Paper 1 protocol (Step 0.25) is frozen and tagged in git |
+| Status | **Decided** on 2026-11-24 under Saad's delegation (decision log DEC-10 to DEC-17); supervisor ratification pending. Paper 1 is frozen in [protocol v1](paper1_protocol_v1.md) |
 | Reporting | Paper 1: CLAIM 2024, with TRIPOD+AI items where they apply. Engine C: TRIPOD+AI and PROBAST+AI |
 
 ## 1. Paper 1: Engine X (quality-gated TB screening and six-zone involvement)
@@ -30,8 +30,8 @@
 | LungGuard-Photo | Label of the source image that was photographed |
 | LungGuard-Zone (Study 4) | Radiologist's six-zone labels |
 
-**DECIDE (D-1):** which TBX11K classes form the positive class for the binary screening outcome:
-active TB only, or active and latent TB. "Sick but not TB" is negative in either option.
+**D-1, decided (DEC-10):** active and latent TB are positive; "sick but not TB" is negative.
+Active-only is a secondary analysis.
 
 ### 1.3 Outcomes by research question
 
@@ -42,8 +42,8 @@ active TB only, or active and latent TB. "Sick but not TB" is negative in either
 | RQ3 | Agreement of the six-zone estimate with the radiologist | Cohen's kappa per zone; mean absolute error of the involved-zone count (0–6) |
 | RQ4 | Whether selective prediction keeps error bounded across sites at a fixed coverage | Selective risk at the fixed coverage, per site; risk–coverage curve and AURC |
 
-**DECIDE (D-2):** which outcome is **primary** for Paper 1 (the others are secondary). Each RQ
-has its own measure, so they are not combined.
+**D-2, decided (DEC-11):** RQ1 is primary (lung crop minus full image AUROC, DenseNet-121, pooled
+external sets); the others are secondary. Each RQ has its own measure, so they are not combined.
 
 ### 1.4 Metrics (Section 5.4, evaluation protocol item 2)
 
@@ -67,9 +67,9 @@ has its own measure, so they are not combined.
 - **Quality gate and abstention thresholds** are set on validation or calibration data and frozen
   in the protocol, never tuned on an external set.
 
-**DECIDE (D-3):** the coverage at which RQ4 is reported, and the target error the abstention band
-is set to.
-**DECIDE (D-4):** the sensitivity-analysis grid for the zone-overlap share.
+**D-3, decided (DEC-12):** operating threshold at 90% sensitivity; abstention band with selective
+error at most 10% (coverage at least 50%); also reported at 80% coverage.
+**D-4, decided (DEC-13):** 5, 10, 20, 30 and 50%.
 
 ### 1.6 Shortcut audit (Section 5.4, item 4)
 
@@ -94,27 +94,25 @@ uncertainty; D = rules with uncertainty; E = profile-personalised rules with unc
 
 These outcomes never include "fewer asthma attacks" (Section 5.1 item 7).
 
-**DECIDE (D-5):** confirm these operational definitions and which outcome is primary for Paper 2.
+**D-5, decided (DEC-14):** these definitions are confirmed; the primary outcome is the relative
+exposure-proxy reduction of arm E against arm A.
 **D-6, partly decided** ([DEC-04](../../docs/decisions/decision_log.md), 2026-11-24): the source
 is Open-Meteo historical air quality (CAMS model data), labelled as model data, with station data
-added and compared when available. **DECIDE:** the replay days.
+added and compared when available. **Days, decided (DEC-15):** every day from 1 November to
+31 January of 2023-24, 2024-25 and 2025-26 for Lahore, Faisalabad and Multan.
 
 ## 3. Optional Engine C (outside the FYP core; Section 5.3)
 
 - **Primary:** clinician-confirmed exacerbation (oral steroid course, emergency visit or
-  admission) within a pre-set window. **DECIDE (D-7):** the window.
-- **Secondary:** symptom-worsening day. **DECIDE (D-8):** its definition, with the clinician.
+  admission) within a pre-set window. **D-7, provisional (DEC-16):** 7 days; the pulmonologist
+  confirms.
+- **Secondary:** symptom-worsening day. **D-8, provisional (DEC-17):** at least 2 consecutive days
+  in the yellow zone or worse on the clinician-signed plan; the pulmonologist confirms.
 - The two are never merged. "Insufficient events to train a deployable model" is an acceptable,
   reportable conclusion.
 
-## 4. Open decisions
+## 4. Decisions
 
-| ID | Decision | Owner |
-| --- | --- | --- |
-| D-1 | Positive class for TBX11K (active only, or active and latent) | Supervisor, with the radiologist |
-| D-2 | Primary outcome for Paper 1 | Supervisor |
-| D-3 | RQ4 coverage and the abstention target error | Supervisor |
-| D-4 | Zone-overlap sensitivity grid | Supervisor |
-| D-5 | Paper 2 operational definitions and primary outcome | Supervisor |
-| D-6 | Replay days (source decided: DEC-04) | Saad and supervisor |
-| D-7, D-8 | Engine C window and secondary outcome | Supervisor and pulmonologist |
+All decided on 2026-11-24 under Saad's delegation; see the
+[decision log](../../docs/decisions/decision_log.md) (DEC-10 to DEC-17). D-7 and D-8 stay provisional
+until the pulmonologist confirms them.

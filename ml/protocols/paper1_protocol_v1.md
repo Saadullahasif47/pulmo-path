@@ -1,0 +1,145 @@
+# Paper 1 protocol v1 — frozen before any data are downloaded or any model is trained
+
+| Field | Value |
+| --- | --- |
+| Step | Master Plan v2.1.1, Step 0.25 and Stage 2 ML-1 (Sections 5.4, 5.6, 10.4) |
+| Working title | Quality-gated, lung-focused TB screening and six-zone lung involvement from digital and smartphone-photographed chest X-rays, with calibrated abstention and external validation including Pakistani data |
+| Status | **Frozen.** Git tag `paper1-protocol-v1`. Any later change is a dated amendment (Section 11) |
+| Decisions | [Outcome definitions](outcome_definitions_v0.md); decision log DEC-10 to DEC-15 and DEC-22 ([log](../../docs/decisions/decision_log.md)) |
+| Reporting | CLAIM 2024, with TRIPOD+AI items where they apply |
+| Claims | Research only. Not a diagnostic device, not WHO-endorsed, not DRAP-authorized; meeting a benchmark is not clinical validation |
+
+## 1. Research questions and outcomes
+
+| RQ | Question | Outcome (primary in bold) |
+| --- | --- | --- |
+| RQ1 | Does cropping to the lungs reduce the drop on external data compared with full images? | **AUROC difference, lung crop minus full image, DenseNet-121, on the pooled external sets (Shenzhen, Montgomery, Pakistani); DeLong test, two-sided, alpha 0.05.** Secondary: the same per external set (Holm-corrected) and per backbone; the internal-to-external drop for each input. |
+| RQ2 | How much does performance drop on phone photographs, and how much do the quality gate and recalibration recover? | AUROC and ECE on LungGuard-Photo versus the digital sources of the same images, with the gate and recalibration off and on. |
+| RQ3 | Does the six-zone estimate agree with a radiologist? | Cohen's kappa per zone; mean absolute error of the involved-zone count (0-6) against Study 4. |
+| RQ4 | Does selective prediction keep error bounded across sites? | Selective error per site at the frozen abstention band and at 80% coverage; risk-coverage curves and AURC. |
+
+## 2. Data
+
+| Set | Role | Reference standard | Notes |
+| --- | --- | --- | --- |
+| TBX11K (S1) | Training, model-selection validation, calibration, internal test | Image class; positive = active or latent TB (DEC-10); TB boxes for zones | CC BY-NC-SA 4.0: non-commercial research only (DEC-07) |
+| Shenzhen, Montgomery (S2) | External test only, run once | TB or normal as published by NLM | Their lung masks are used only to measure segmentation Dice |
+| Pakistani TB set (S3) | External test only, run once | TB or normal as published | How labels were confirmed is unknown (D5); reported as a limitation (DEC-22) |
+| CheXmask masks (S4) on NIH ChestX-ray14 images | Lung-segmentation training | Expert-quality-filtered masks | NIH images registered in the source register before download |
+| LungGuard-Photo | External photo arm (RQ2), run once | Label of the photographed source image | Section 7 |
+| CheXphoto (S5) | Optional, only if the Stanford research-use agreement is obtained | As published | Never trained on |
+
+Datasets are downloaded only from the sources in the register, each with a SHA-256 manifest of
+every file. Images never enter the repository; only manifests and split files do.
+
+**Pre-registered change from the plan (Section 5.4 item 3).** The plan trains segmentation on
+Shenzhen, Montgomery and JSRT masks plus a CheXmask subset. JSRT is not in the source register,
+and training on Shenzhen or Montgomery images would let external-test images into training. The
+segmentation model is therefore trained on CheXmask masks over NIH images only, and Shenzhen and
+Montgomery masks are used only for the held-out Dice target (at least 0.95). This keeps every
+external image unseen.
+
+## 3. Splits (frozen before training; ML-1)
+
+1. **Duplicates.** A 64-bit perceptual hash (pHash) of every image; pairs within Hamming
+   distance 4 are duplicates. Within TBX11K, duplicates are kept in the same split; across sets,
+   any external image duplicating a TBX11K image is removed from the external set. Counts are
+   reported.
+2. **TBX11K.** The official training set gives training (90%) and model-selection validation
+   (10%), stratified by class. The official validation set gives calibration (40%) and the
+   internal test (60%), stratified by class. The official test set is not used (labels hidden).
+   TBX11K has no patient identifiers, so splits are by image; this is reported as a limitation.
+3. **Seed** for every split: 2027. Each split file lists image file names with their SHA-256;
+   its own SHA-256 goes into every model manifest (Section 5.6).
+
+## 4. Pipeline
+
+1. **Preprocessing.** Grayscale; resized to 512 x 512 (aspect kept, padded); intensity scaled to
+   0-1 and normalised with ImageNet statistics, replicated to three channels. No horizontal
+   flips anywhere, because left and right zones must stay correct.
+2. **Lung segmentation.** U-Net with a ResNet-34 encoder (ImageNet initialisation); Dice plus
+   binary cross-entropy loss; selection on CheXmask validation Dice. Lung crop = bounding box of
+   both lungs plus a 5% margin. A mask is rejected when the lungs cover under 15% or over 70% of
+   the image, or two lungs are not found; the image then fails the quality gate.
+3. **Classifiers.** DenseNet-121, EfficientNet-B0 and MobileNetV3-Large (ImageNet
+   initialisation), each on full images and on lung crops. TorchXRayVision weights only as a
+   reported research baseline.
+4. **Training.** AdamW (learning rate 1e-4, weight decay 1e-4), cosine schedule, at most 30
+   epochs, batch 32, early stopping on validation AUROC (patience 5). Augmentation: rotation up
+   to 10 degrees, scale up to 10%, translation up to 5%, brightness and contrast up to 10%. The
+   photo-augmentation ablation adds perspective, blur, glare and JPEG compression. **Seeds 13,
+   42 and 2027**; results are the mean of the three seeds' probabilities per image, with the
+   spread across seeds reported.
+5. **Zone head.** Each lung mask split into upper, middle and lower thirds of its height (RU,
+   RM, RL, LU, LM, LL); a zone is positive when TBX11K boxes cover at least 10% of it (grid 5,
+   10, 20, 30, 50% as sensitivity analysis, DEC-13); a multi-label head on the shared backbone.
+6. **Calibration.** Temperature scaling on the calibration split only.
+7. **Operating point and abstention (DEC-12).** Threshold: the highest threshold with at least
+   90% sensitivity on the calibration split. Abstention band: the narrowest band around it with
+   selective error at most 10% on the calibration split and coverage at least 50% (else the
+   50%-coverage band, reported). All frozen before any external run.
+8. **Quality and out-of-distribution gate** (thresholds from the validation split, frozen):
+   blur when the variance of the Laplacian is below the 1st percentile; glare when the saturated
+   fraction is above the 99th percentile; out-of-distribution when the Mahalanobis distance of
+   the embedding is above the 99th percentile; the mask check of item 2; a view classifier
+   (frontal versus lateral versus not a chest X-ray) trained only on registered sources.
+9. **Decision states.** screen-positive (research), screen-negative (research), abstain,
+   rejected for quality.
+
+## 5. Analysis plan
+
+- **Metrics:** AUROC with 95% bootstrap confidence intervals (2,000 resamples, percentile
+  method, seed 2027, by image); sensitivity at 70% specificity and specificity at 90%
+  sensitivity, reported against the WHO screening target (sensitivity above 90%, specificity
+  above 70%); ECE (15 equal-width bins) and Brier score; risk-coverage curve and AURC; zones:
+  per-zone AUROC, Cohen's kappa against the radiologist, mean absolute error of the count.
+- **Tests:** DeLong for paired AUROC differences; Holm correction across the three external
+  sets for secondary per-set tests; everything else is estimation with confidence intervals.
+- **Ablations:** lung crop versus full image; quality gate on and off; calibration on and off;
+  three backbones; photo augmentation on and off.
+- **Shortcut audit:** a logistic-regression probe that predicts the source dataset from frozen
+  embeddings (full image versus crop; balanced accuracy reported), and a lungs-masked-out test
+  (AUROC with the lung region set to the image mean; near 0.5 expected).
+- **Sample size:** fixed by the public sets. Precision is reported through confidence
+  intervals; no power claim is made.
+- **Poor results are reported** as they are (Section 10.4 VERIFY).
+
+## 6. External evaluation rules
+
+Each external set is evaluated once, after this protocol is tagged and all thresholds are frozen,
+with a logged run that records the protocol tag, the git commit and the split and model manifest
+hashes. No retraining, threshold change or recalibration on an external set. A rerun is allowed
+only for a documented technical failure, and both runs are reported.
+
+## 7. LungGuard-Photo (RQ2)
+
+300 images sampled at seed 2027, stratified by label, from the TBX11K internal test, Shenzhen and
+Montgomery, shown on a calibrated monitor and photographed with 3 phones (the reference vivo V20
+on Android 11 and two others named before capture) under 2 lighting conditions (overhead office
+light; daylight near a window). Each photo is linked to its source image. Capture uses public
+images only; no patient images (G3 and G8).
+
+## 8. Reproducibility and reporting
+
+Fixed seeds; MLflow runs; model cards and deployment manifests in `ml/model_cards/`
+(Section 5.6); the results table regenerates from frozen configs on a clean machine. Free Kaggle
+or Colab GPUs are used for these public datasets only; nothing with patient data ever goes to a
+free notebook (Section 10.4).
+
+## 9. Limitations stated in advance
+
+- TBX11K and the Pakistani set have no patient identifiers, so splits and bootstraps are by
+  image.
+- Label confirmation of the Pakistani set is unknown.
+- The weak zone labels come from detection boxes, not a radiologist.
+- Phone photographs are of displayed digital images, not of real films.
+
+## 10. Context benchmarks
+
+Published results (for example Killing 2026 and the 2026 conformal-triage preprint) are cited for
+context and not claimed as head-to-head comparisons unless the protocol matches.
+
+## 11. Amendments
+
+None. An amendment is dated, gives its reason, and is made before the external runs it affects;
+anything changed after an external run is reported as post hoc.
