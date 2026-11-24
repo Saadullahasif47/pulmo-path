@@ -15,7 +15,7 @@ from xray.zones.geometry import Box
 from xray.zones.weak_labels import TbBox
 
 XRAY = Path(__file__).resolve().parents[1] / "xray"
-PURE_PACKAGES = ("data", "zones", "metrics", "uncertainty", "quality")
+PURE_PACKAGES = ("data", "zones", "metrics", "uncertainty", "quality", "analysis")
 PURE_MODULES = ("contract.py", "train/protocol.py", "train/records.py")
 
 
@@ -113,7 +113,7 @@ def test_the_kaggle_notebook_runs_the_reviewed_code_and_holds_no_secret() -> Non
     )
     source = "".join("".join(cell["source"]) for cell in notebook["cells"])
 
-    assert 'CODE_TAG = "engine-x-code-v0.1"' in source
+    assert 'CODE_TAG = "engine-x-code-v0.2"' in source
     assert 'get_secret("GITHUB_TOKEN")' in source
     assert "ghp_" not in source and "github_pat_" not in source
     assert "internal_test" not in source  # scored only after thresholds are frozen

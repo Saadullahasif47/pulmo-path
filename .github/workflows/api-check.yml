@@ -86,7 +86,8 @@ jobs:
         run: >-
           uv run --locked pytest ml/ml_tests
           --cov=xray.data --cov=xray.zones --cov=xray.metrics --cov=xray.uncertainty
-          --cov=xray.quality --cov=xray.contract --cov-report=term-missing --cov-fail-under=90
+          --cov=xray.quality --cov=xray.contract --cov=xray.analysis --cov-report=term-missing
+          --cov-fail-under=90
 
       - name: Dependency audit (pip-audit)
         run: uv run --locked pip-audit --skip-editable

@@ -88,3 +88,6 @@ desktop.ini
 .idea/
 *.swp
 *.log
+
+# Score files from Kaggle runs (ml/results/README.md); only frozen points and reports are committed.
+/ml/results_incoming/

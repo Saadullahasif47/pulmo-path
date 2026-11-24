@@ -53,7 +53,7 @@ class Band:
     target_met: bool
 
 
-def _evaluate(
+def band_performance(
     y: NDArray[np.int8], p: NDArray[np.float64], lower: float, upper: float
 ) -> tuple[float, float]:
     """(coverage, selective error) of a band; selective error is 0 when nothing is answered."""
@@ -81,7 +81,7 @@ def abstention_band(
     fallback: tuple[float, float, float, float] | None = None
     for lower in lowers:
         for upper in uppers:
-            coverage, error = _evaluate(y, p, float(lower), float(upper))
+            coverage, error = band_performance(y, p, float(lower), float(upper))
             if coverage < min_coverage:
                 continue
             width = float(upper - lower)
@@ -93,7 +93,7 @@ def abstention_band(
     chosen = best if best is not None else fallback
     if chosen is None:
         raise ValueError("no band reaches the minimum coverage")
-    coverage, error = _evaluate(y, p, chosen[1], chosen[2])
+    coverage, error = band_performance(y, p, chosen[1], chosen[2])
     return Band(chosen[1], chosen[2], coverage, error, best is not None)
 
 
