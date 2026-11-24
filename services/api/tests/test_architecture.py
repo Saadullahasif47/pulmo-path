@@ -3,7 +3,7 @@
 - No domain imports another domain's ``repo`` or ``engine``; other domains use ``service`` and
   ``schemas`` only.
 - ``engine.py`` modules stay pure: no database, HTTP, framework or cache imports.
-- Routers are transport only: they never import a ``repo`` or an ``engine``.
+- Routers and workers are entry points: they never import a ``repo`` or an ``engine``.
 - ``core`` is the base layer and imports no domain, router or integration.
 - External HTTP is reached only through ``app.integrations``.
 """
@@ -72,11 +72,11 @@ def test_engines_are_pure() -> None:
     assert violations == []
 
 
-def test_routers_are_transport_only() -> None:
+def test_routers_and_workers_are_entry_points_only() -> None:
     violations = [
         (importer, imported)
         for importer, imported in _imports()
-        if importer.startswith("app.routers")
+        if importer.startswith(("app.routers", "app.workers"))
         and _domain_of(imported) is not None
         and (_is_layer(imported, "repo") or _is_layer(imported, "engine"))
     ]
