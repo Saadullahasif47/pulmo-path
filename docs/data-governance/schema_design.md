@@ -101,6 +101,11 @@ Enabled **and forced** on every health and location table: `respiratory_profiles
   clinician (`set_by_clinician`, `clinician_confirmed_by`), and a clinician's write must name that
   clinician. A patient who changes a confirmed personal best must clear the confirmation in the
   same update.
+- Migration 0006 (DEC-09): a deletion request also ends caregiver access. The `alerts` recipient
+  and insert policies require the patient's account to be `active` for caregiver alerts, and an
+  `AFTER UPDATE OF status` trigger on `users` cancels queued caregiver alerts, audits it and
+  notifies `authz_revoked`. Through the runtime role only the patient in the session can request
+  their own deletion (as F3 for revocation).
 - Caregivers get **no** policy on raw logs (Section 8). The source for a caregiver's
   `view_status` is defined in Stage 1, as a summary that is not a raw log.
 - If `app.user_id` is not set, `current_setting()` raises and the query returns nothing.

@@ -16,11 +16,10 @@ items the ethics and legal review the plan requires; a decision here does not re
 | DEC-06 | Proposed privacy controls P1–P5 | All five confirmed, with two clarifications. (1) Rounding the location to about 100 m does not change air-quality values, which come from stations and model grids kilometres apart. (3) Notifications are delivered while the app is closed, like any messaging app. Air-quality alerts may state the smog level and general advice, but never the user's condition or health values; those appear only inside the app. | [Privacy data map](../data-governance/privacy_data_map.md) |
 | DEC-07 | TBX11K licence | Used for the FYP research and Paper 1. The CC BY-NC-SA 4.0 licence allows non-commercial research, so no permission is needed for that. Commercial use of models trained on TBX11K still needs written permission. The D10 email is optional. | [Source register](../data-governance/source_licence_register.md); [dependency register](../regulatory/dependency_register.md) D10 |
 | DEC-08 | Who enters the action plan and personal best | Patients may enter their own (for example from their doctor's written plan). Such values are marked patient-entered until a clinician confirms them. How the app words its advice for unconfirmed values is a clinical rule for the pulmonologist (G2). | Migration 0005 provenance trigger; `authz/test_rls.py` provenance tests; [schema design](../data-governance/schema_design.md) |
+| DEC-09 | Caregivers after a deletion request | Caregiver access also ends at once: caregivers can no longer read the patient's alerts, no new caregiver alert can be created, and queued caregiver alerts are cancelled and audited in the same transaction. Alerts already sent stay as history. Only the patient can request their own deletion through the app. | Migration 0006; `authz/test_revocation.py` deletion tests; [isolation matrix](../security/isolation_matrix.md) |
 
 ## Open
 
-- Caregivers after a deletion request: DEC-05 covers clinicians. Whether caregiver alerts also stop
-  at once is not decided yet.
 - For the supervisor: outcome decisions D-1 to D-5, D-7 and D-8
   ([outcome definitions](../../ml/protocols/outcome_definitions_v0.md)), the replay days (D-6), and
   the Urdu comprehension test sample size and pass criteria
