@@ -16,7 +16,7 @@ from xray.zones.weak_labels import TbBox
 
 XRAY = Path(__file__).resolve().parents[1] / "xray"
 PURE_PACKAGES = ("data", "zones", "metrics", "uncertainty", "quality")
-PURE_MODULES = ("contract.py", "train/protocol.py")
+PURE_MODULES = ("contract.py", "train/protocol.py", "train/records.py")
 
 
 def test_letterboxing_keeps_aspect_and_maps_masks_boxes_and_crops_consistently() -> None:
@@ -105,3 +105,16 @@ def test_the_analysis_code_never_imports_pytorch() -> None:
     assert len(files) > 10
     offenders = {p.name for p in files if _imports(p) & {"torch", "torchvision"}}
     assert offenders == set()
+
+
+def test_the_kaggle_notebook_runs_the_reviewed_code_and_holds_no_secret() -> None:
+    notebook = json.loads(
+        (XRAY.parent / "notebooks" / "engine_x_kaggle.ipynb").read_text(encoding="utf-8")
+    )
+    source = "".join("".join(cell["source"]) for cell in notebook["cells"])
+
+    assert 'CODE_TAG = "engine-x-code-v0.1"' in source
+    assert 'get_secret("GITHUB_TOKEN")' in source
+    assert "ghp_" not in source and "github_pat_" not in source
+    assert "internal_test" not in source  # scored only after thresholds are frozen
+    assert all(cell["cell_type"] != "code" or cell["outputs"] == [] for cell in notebook["cells"])

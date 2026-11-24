@@ -8,7 +8,7 @@ from typing import Final, Literal
 Backbone = Literal["densenet121", "efficientnet_b0", "mobilenet_v3_large"]
 InputMode = Literal["full", "crop"]
 
-PROTOCOL_TAG: Final = "paper1-protocol-v1.1"
+PROTOCOL_TAG: Final = "paper1-protocol-v1.2"
 BACKBONES: Final[tuple[Backbone, ...]] = ("densenet121", "efficientnet_b0", "mobilenet_v3_large")
 INPUT_MODES: Final[tuple[InputMode, ...]] = ("full", "crop")
 SEEDS: Final = (13, 42, 2027)

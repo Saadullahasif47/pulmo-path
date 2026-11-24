@@ -4,7 +4,7 @@
 | --- | --- |
 | Step | Master Plan v2.1.1, Step 0.25 and Stage 2 ML-1 (Sections 5.4, 5.6, 10.4) |
 | Working title | Quality-gated, lung-focused TB screening and six-zone lung involvement from digital and smartphone-photographed chest X-rays, with calibrated abstention and external validation including Pakistani data |
-| Status | **Frozen.** Git tag `paper1-protocol-v1`; Amendment 1 (2026-11-24, before any data) tagged `paper1-protocol-v1.1`. Any later change is a dated amendment (Section 11) |
+| Status | **Frozen.** Git tag `paper1-protocol-v1`; Amendments 1 and 2 (2026-11-24, before any data), tagged `paper1-protocol-v1.1` and `paper1-protocol-v1.2`. Any later change is a dated amendment (Section 11) |
 | Decisions | [Outcome definitions](outcome_definitions_v0.md); decision log DEC-10 to DEC-15 and DEC-22 ([log](../../docs/decisions/decision_log.md)) |
 | Reporting | CLAIM 2024, with TRIPOD+AI items where they apply |
 | Claims | Research only. Not a diagnostic device, not WHO-endorsed, not DRAP-authorized; meeting a benchmark is not clinical validation |
@@ -165,3 +165,23 @@ are fixed here so that no choice is made after seeing data.
 7. **Active-only analysis.** TB images without an active-TB box are left out of it.
 8. **Seed averaging.** Three seeds' probabilities are averaged per image before calibration;
    the seed spread is reported.
+
+### Amendment 2 — 2026-11-24, before any data were downloaded
+
+Reason: building the pipeline command (`python -m xray.train.cli`) needed the segmentation data
+rules that v1 and Amendment 1 left open.
+
+1. **Segmentation training set.** NIH ChestX-ray14 images whose CheXmask masks have Dice RCA
+   (Mean) of at least 0.7 (source register S4): 5,000 training and 500 validation masks, sampled
+   at seed 2027 from the rows sorted by image ID.
+2. **Mask layout check.** Every decoded mask must show two lungs side by side, with the
+   patient's left lung on the image's right, covering 15-70% of the image. If more than 5% of
+   the sampled masks fail, the run stops (a wrong decoding, not bad masks).
+3. **Held-out Dice** uses Montgomery's manual masks (left and right joined). Shenzhen masks are
+   used only if a lung-mask source for Shenzhen is verified and added to the source register;
+   otherwise Dice is reported on Montgomery alone.
+4. **Quality rejections.** An image whose predicted lung mask fails the mask check is rejected
+   for quality: it is left out of classifier training and counted in every evaluation's
+   quality-rejection rate.
+5. **Software.** CI checks the code on CPU with PyTorch 2.14.1; training uses the notebook's GPU
+   build, whose versions are recorded in every run file.

@@ -8,7 +8,6 @@ photo-augmentation ablation adds perspective, blur, JPEG compression and a glare
 """
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
 
@@ -21,16 +20,7 @@ from torchvision.transforms import v2
 from xray.data.images import IMAGE_SIZE, Letterbox, crop, load_grayscale
 from xray.train import protocol
 from xray.train.protocol import InputMode
-from xray.zones.geometry import Box
-
-
-@dataclass(frozen=True, slots=True)
-class Record:
-    image_id: str
-    path: Path
-    label: int
-    zones: tuple[int, int, int, int, int, int]
-    crop_box: Box | None = None  # source-image pixels; required for lung-crop inputs
+from xray.train.records import Record
 
 
 class Sample(NamedTuple):

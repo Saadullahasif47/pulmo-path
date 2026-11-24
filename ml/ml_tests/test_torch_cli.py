@@ -1,0 +1,200 @@
+"""The pipeline command's PyTorch steps end to end on tiny generated images (ADR-004 item 3).
+Skipped where PyTorch is not installed; the ml-torch CI job runs it."""
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+from PIL import Image
+
+pytest.importorskip("torch")
+
+from xray.train import cli
+
+SPLIT_HEADER = "split\tlabel\tsha256\tpath"
+
+
+def _images(root: Path, count: int) -> list[str]:
+    rng = np.random.default_rng(3)
+    paths = []
+    for i in range(count):
+        path = f"tb/img{i:02d}.png"
+        (root / "tb").mkdir(parents=True, exist_ok=True)
+        Image.fromarray((rng.random((96, 80)) * 255).astype(np.uint8)).save(root / path)
+        paths.append(path)
+    return paths
+
+
+def test_classifier_training_and_prediction_steps(tmp_path: Path) -> None:
+    root = tmp_path / "imgs"
+    paths = _images(root, 8)
+    lines = [SPLIT_HEADER]
+    records = []
+    for i, path in enumerate(paths):
+        split = "train" if i < 4 else "selection"
+        lines.append(f"{split}\t{i % 2}\t{'0' * 64}\t{path}")
+        zones = {"RU": i % 2, "RM": 0, "RL": 0, "LU": 0, "LM": 0, "LL": 0}
+        records.append({"path": path, "mask_ok": True, "crop": [5, 5, 90, 75], "zones": zones})
+    records.append({"path": "tb/rejected.png", "mask_ok": False, "mask_reason": "lungs_too_small"})
+    (tmp_path / "splits.tsv").write_text("\n".join(lines) + "\n")
+    (tmp_path / "records.json").write_text(json.dumps({"records": records}))
+    common = [
+        "--split-file",
+        str(tmp_path / "splits.tsv"),
+        "--records",
+        str(tmp_path / "records.json"),
+    ]
+    common += [
+        "--root",
+        str(root),
+        "--backbone",
+        "mobilenet_v3_large",
+        "--mode",
+        "crop",
+        "--size",
+        "64",
+    ]
+
+    trained = cli.main(
+        [
+            "cls-train",
+            *common,
+            "--seed",
+            "13",
+            "--out",
+            str(tmp_path / "run"),
+            "--epochs",
+            "1",
+            "--workers",
+            "0",
+            "--no-pretrained",
+        ]
+    )
+    assert trained == 0
+    run = json.loads((tmp_path / "run" / "run.json").read_text())
+    assert (run["protocol"], run["backbone"], run["mode"], run["seed"]) == (
+        "paper1-protocol-v1.2",
+        "mobilenet_v3_large",
+        "crop",
+        13,
+    )
+    assert {"torch", "cuda"} <= set(run["environment"])
+
+    out = tmp_path / "selection.npz"
+    predicted = cli.main(
+        [
+            "cls-predict",
+            *common,
+            "--model",
+            str(tmp_path / "run" / "model.pt"),
+            "--split",
+            "selection",
+            "--out",
+            str(out),
+        ]
+    )
+    assert predicted == 0
+    scores = np.load(out)
+    assert sorted(scores["image_ids"].tolist()) == paths[4:]
+    assert scores["tb_logits"].shape == (4,) and scores["zone_logits"].shape == (4, 6)
+
+
+def test_segmentation_training_and_mask_prediction_steps(tmp_path: Path) -> None:
+    lines = ["split\timage\tmask"]
+    for i in range(3):
+        image = (np.random.default_rng(i).random((64, 64)) * 255).astype(np.uint8)
+        mask = np.zeros((64, 64), dtype=np.uint8)
+        mask[10:50, 8:28] = mask[12:52, 36:56] = 255
+        Image.fromarray(image).save(tmp_path / f"i{i}.png")
+        Image.fromarray(mask).save(tmp_path / f"m{i}.png")
+        split = "validation" if i == 2 else "train"
+        lines.append(f"{split}\t{tmp_path / f'i{i}.png'}\t{tmp_path / f'm{i}.png'}")
+    (tmp_path / "pairs.tsv").write_text("\n".join(lines) + "\n")
+
+    assert (
+        cli.main(
+            [
+                "seg-train",
+                "--pairs",
+                str(tmp_path / "pairs.tsv"),
+                "--out",
+                str(tmp_path / "seg"),
+                "--epochs",
+                "1",
+                "--size",
+                "64",
+                "--workers",
+                "0",
+                "--no-pretrained",
+            ]
+        )
+        == 0
+    )
+    assert json.loads((tmp_path / "seg" / "run.json").read_text())["step"] == "seg-train"
+
+    root = tmp_path / "imgs"
+    paths = _images(root, 2)
+    split_lines = [SPLIT_HEADER, *(f"train\t0\t{'0' * 64}\t{p}" for p in paths)]
+    (tmp_path / "splits.tsv").write_text("\n".join(split_lines) + "\n")
+    assert (
+        cli.main(
+            [
+                "seg-predict",
+                "--model",
+                str(tmp_path / "seg" / "unet.pt"),
+                "--split-file",
+                str(tmp_path / "splits.tsv"),
+                "--root",
+                str(root),
+                "--out",
+                str(tmp_path / "masks"),
+            ]
+        )
+        == 0
+    )
+    written = json.loads((tmp_path / "masks" / "records.json").read_text())["records"]
+    assert [r["path"] for r in written] == paths
+    assert all("mask_ok" in r for r in written)
+
+
+def test_held_out_dice_is_measured_against_joined_manual_masks(tmp_path: Path) -> None:
+    for folder in ("cxr", "left", "right"):
+        (tmp_path / folder).mkdir()
+    image = (np.random.default_rng(5).random((64, 64)) * 255).astype(np.uint8)
+    left = np.zeros((64, 64), dtype=np.uint8)
+    right = np.zeros((64, 64), dtype=np.uint8)
+    right[10:50, 8:28] = 255
+    left[12:52, 36:56] = 255
+    Image.fromarray(image).save(tmp_path / "cxr" / "MCUCXR_0001_0.png")
+    Image.fromarray(left).save(tmp_path / "left" / "MCUCXR_0001_0.png")
+    Image.fromarray(right).save(tmp_path / "right" / "MCUCXR_0001_0.png")
+    import torch
+
+    from xray.seg.unet import LungUNet
+
+    torch.save(LungUNet(pretrained=False).state_dict(), tmp_path / "unet.pt")
+
+    assert (
+        cli.main(
+            [
+                "seg-eval",
+                "--model",
+                str(tmp_path / "unet.pt"),
+                "--images",
+                str(tmp_path / "cxr"),
+                "--left",
+                str(tmp_path / "left"),
+                "--right",
+                str(tmp_path / "right"),
+                "--out",
+                str(tmp_path / "eval"),
+            ]
+        )
+        == 0
+    )
+    summary = json.loads((tmp_path / "eval" / "seg_eval.json").read_text())
+    assert (summary["images"], summary["target"]) == (1, 0.95)
+    assert 0.0 <= summary["mean_dice"] <= 1.0
+    joined = np.asarray(Image.open(tmp_path / "eval" / "joined_masks" / "MCUCXR_0001_0.png")) > 0
+    assert joined.sum() == 2 * 40 * 20
