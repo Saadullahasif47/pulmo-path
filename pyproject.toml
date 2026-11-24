@@ -18,6 +18,10 @@ src = ["services/api", "ml"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 
+[tool.ruff.lint.per-file-ignores]
+# IPython shell lines (`!python -m ...`) in notebooks cannot be wrapped.
+"*.ipynb" = ["E501"]
+
 [tool.ruff.lint.isort]
 # services/api/alembic/ holds our migrations (Section 9 layout); the `alembic` import is the library.
 known-third-party = ["alembic"]

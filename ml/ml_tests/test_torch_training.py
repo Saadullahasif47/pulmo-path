@@ -15,10 +15,10 @@ from xray.tb.models import TbClassifier  # noqa: E402 - after importorskip
 from xray.train import loops  # noqa: E402 - after importorskip
 from xray.train.datasets import (  # noqa: E402 - after importorskip
     ClassificationDataset,
-    Record,
     SegmentationDataset,
 )
 from xray.train.protocol import BACKBONES, Backbone  # noqa: E402 - after importorskip
+from xray.train.records import Record  # noqa: E402 - after importorskip
 from xray.zones.geometry import Box  # noqa: E402 - after importorskip
 
 SIZE = 64
