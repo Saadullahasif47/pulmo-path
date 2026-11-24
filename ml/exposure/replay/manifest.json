@@ -1,0 +1,59 @@
+{
+  "accepted_values": 40176,
+  "built_at_utc": "2026-11-24T18:57:16Z",
+  "cities": [
+    {
+      "latitude": 31.5204,
+      "longitude": 74.3587,
+      "name": "Lahore"
+    },
+    {
+      "latitude": 31.4504,
+      "longitude": 73.135,
+      "name": "Faisalabad"
+    },
+    {
+      "latitude": 30.1575,
+      "longitude": 71.5249,
+      "name": "Multan"
+    }
+  ],
+  "complete_days": 828,
+  "days": 828,
+  "days_above_peqs_pm25": 826,
+  "decision": "DEC-15",
+  "files": {
+    "daily.csv": "f9e1bc206bc3260d1eafbbddde91e3b11565dd92d90ef043be54ecdaf692dc74",
+    "hourly.csv": "03d6645facb1000f4bd8603215d0bcd57546b729157f00dfe7d0404376be8ee7"
+  },
+  "rejected_values": {},
+  "rules": {
+    "daily_mean_min_hours": 18,
+    "day_boundary": "Pakistan Standard Time (UTC+5)",
+    "peqs_pm25_24h_ug_m3": 35.0
+  },
+  "seasons": [
+    [
+      "2023-11-01",
+      "2024-01-31"
+    ],
+    [
+      "2024-11-01",
+      "2025-01-31"
+    ],
+    [
+      "2025-11-01",
+      "2026-01-31"
+    ]
+  ],
+  "source": {
+    "attribution": "Air quality data: CAMS ENSEMBLE via Open-Meteo.com",
+    "commercial_use_allowed": false,
+    "data_kind": "model (CAMS global atmospheric composition, about 45 km grid)",
+    "licence": "CC-BY-4.0",
+    "name": "Open-Meteo Air Quality API (CAMS model data)",
+    "url": "https://open-meteo.com/en/docs/air-quality-api"
+  },
+  "step": "0.15",
+  "validator_version": "aq-validator-0.1.0"
+}
