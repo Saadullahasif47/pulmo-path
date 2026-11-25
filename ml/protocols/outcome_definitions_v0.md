@@ -127,11 +127,21 @@ series.
 ## 3. Engine C: removed from the FYP
 
 The supervisor removed the optional Engine C on 2026-11-25 (DEC-17). Paper 2 instead reports an
-AAMOS-00 feasibility check ([audit](../risk/aamos00_audit.md)): event counts by definition
-(severe per ATS/ERS 2009; moderate on at least 2 consecutive days; a peak-flow proxy), the
-per-participant event distribution, missingness, and the sample size `pmsampsize` requires against
-what is available, concluding that model development is not supported. Labels are derived
-retrospectively only.
+AAMOS-00 feasibility check ([report](../risk/aamos00_audit.md)), labels derived retrospectively
+only:
+
+- **Severe** (ATS/ERS 2009, self-reported proxy): 39 independent episodes in 8 of 22
+  participants (19 if reports in consecutive weeks are merged).
+- **Moderate** (at least 2 days of worse symptoms, lung function and reliever use): not counted.
+  AAMOS-00 records usual symptoms and reliever puffs, not change from baseline; the pulmonologist
+  defines what deterioration counts.
+- **Peak-flow proxy:** peak flow below 80% of the participant's stated best on at least 2
+  consecutive days (the NAEPP EPR-3 yellow zone): 37 episodes in 7 participants. The 80% cut-off
+  is the published action-plan zone, pending the pulmonologist's confirmation.
+- **Sample size** (Riley et al. BMJ 2020, the `pmsampsize` method; 8 predictors; anticipated
+  Cox-Snell R-squared 15% of its maximum): 861 participant-days with 110 events are needed.
+  AAMOS-00 has 1,583 participant-days, but only 39 independent episodes from 22 people. Model
+  development is not supported.
 
 ## 4. Decisions
 

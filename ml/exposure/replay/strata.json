@@ -1,0 +1,24 @@
+{
+  "complete_days": 828,
+  "decision": "DEC-15 (revised 2026-11-25)",
+  "incomplete_days_left_out": 0,
+  "note": "Grouping cut-offs for analysis only; not clinical thresholds; CAMS model data.",
+  "share_above_punjab_35": {
+    "Faisalabad": 1.0,
+    "Lahore": 0.996,
+    "Multan": 0.996
+  },
+  "us_aqi_pm25": {
+    "hazardous": 43,
+    "moderate": 2,
+    "unhealthy": 406,
+    "unhealthy_for_sensitive_groups": 25,
+    "very_unhealthy": 352
+  },
+  "who_2021": {
+    "above_it1": 717,
+    "it2_to_it1": 95,
+    "it3_to_it2": 13,
+    "it4_to_it3": 3
+  }
+}

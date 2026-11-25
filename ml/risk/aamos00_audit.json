@@ -38,18 +38,40 @@
   },
   "dataset": "AAMOS-00, doi:10.7488/ds/3775 (CC BY 4.0, source register S9)",
   "feasibility": {
-    "candidate_features": 8,
-    "events_per_feature": 4.88,
-    "independent_episodes": 39,
-    "meets_rule_of_thumb": false,
-    "participants_with_episode": 8
+    "candidate_predictors": 8,
+    "events_compared": "independent episodes (outcome days overlap within an episode)",
+    "independent_events": 39,
+    "method": "Riley et al. BMJ 2020 (pmsampsize), binary outcome",
+    "model_development_supported": false,
+    "outcome": "severe-proxy episode starting within 7 days",
+    "outcome_days": 201,
+    "participant_days": 1583,
+    "participants": 22,
+    "required": {
+      "anticipated_r2_cs": 0.0799,
+      "max_r2_cs": 0.5329,
+      "n_intercept": 171,
+      "n_optimism": 284,
+      "n_shrinkage": 861,
+      "parameters": 8,
+      "prevalence": 0.127,
+      "required_events": 110,
+      "required_n": 861
+    },
+    "unit": "participant-day with a daily questionnaire"
   },
   "follow_up_days": {
     "max": 185,
     "median": 152.0,
     "min": 2
   },
+  "moderate_events": "not counted: AAMOS-00 records usual symptoms and reliever puffs, not change from baseline; the pulmonologist defines what deterioration counts",
   "participants": 22,
+  "peak_flow_proxy": {
+    "definition": "proxy: peak flow below 80% of the participant's stated best on at least 2 consecutive days (NAEPP EPR-3 2007 yellow zone); not clinician-confirmed",
+    "independent_episodes": 37,
+    "participants_with_episode": 7
+  },
   "peak_flow_vs_stated_best": {
     "deciles_share_of_best": [
       0.72,
@@ -69,6 +91,30 @@
   },
   "primary_outcome_proxy": {
     "definition": "self-reported: systemic steroids more than usual, emergency visit or admission (weekly questionnaire); not clinician-confirmed, course length not recorded",
+    "episodes_per_participant": [
+      10,
+      8,
+      7,
+      4,
+      3,
+      3,
+      2,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
     "event_reports": {
       "emergency_visit": 7,
       "hospital_admission": 6,
@@ -80,7 +126,6 @@
     "participants_with_episode": 8,
     "weekly_reports": 324
   },
-  "secondary_outcome": "not definable: AAMOS-00 has no clinician-signed action-plan zones (DEC-17)",
   "self_reported_severity": {
     "Mild": 2,
     "Moderate": 12,

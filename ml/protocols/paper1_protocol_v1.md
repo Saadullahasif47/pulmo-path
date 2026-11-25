@@ -368,3 +368,17 @@ and are fixed before any choice could be made after seeing data. Tag `paper1-pro
 7. **Zone agreement.** PABAK is twice the observed agreement minus one; the kappa CI is a
    bootstrap by image (2,000 resamples, seed 2027). When both readings are constant and equal,
    kappa is reported as 1.
+
+**Power check result (2026-11-25, before any classifier was trained).** Share of simulated
+studies whose combined 95% CI excluded zero ([`rq1_power.json`](../results/rq1_power.json)):
+
+| Full-image AUROC | Crop-full correlation | Difference 0.02 | 0.03 | 0.05 |
+| --- | --- | --- | --- | --- |
+| 0.85 | 0.5 | 32% | 64% | 97.5% |
+| 0.85 | 0.8 | 54% | 91.5% | 100% |
+| 0.90 | 0.5 | 47% | 80% | 100% |
+| 0.90 | 0.8 | 75% | 98.5% | 100% |
+
+The external sets can reliably detect a true gain of 0.05 from cropping, often 0.03, and not
+reliably 0.02. A non-significant RQ1 result is therefore read only through its CI (which
+differences it rules out), never as evidence of no difference.

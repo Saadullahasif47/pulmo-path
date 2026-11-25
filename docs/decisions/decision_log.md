@@ -95,3 +95,8 @@ classifier was trained, for the supervisor to see and change if needed:
   bilingual reviewer (DEC-20).
 - IUB ethics committee: determination for Paper 1 and approval or written reliance for the
   comprehension test (DEC-21).
+- Pulmonologist: what change in AAMOS-00's daily symptom and reliever items counts as a moderate
+  event (DEC-17; not counted until then), and whether the peak-flow proxy's 80%-of-best cut-off
+  (NAEPP EPR-3 yellow zone) stands.
+- Paper 2: the non-inferiority margin for the advice-burden co-primary outcome, before the
+  replay is run (DEC-14).

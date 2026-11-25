@@ -12,6 +12,7 @@ passed the same validator as live ingestion (`aq-validator-0.1.0`).
 | Licence | Free tier, non-commercial use only, with attribution (source register S11; a paid plan is needed before any commercial use, D9) |
 | Files | `hourly.csv` (PM2.5 and PM10 per hour as served by Open-Meteo, UTC; the model's own step is 3 hours), `daily.csv` (daily means, hour counts, comparison with the Punjab 24-hour PM2.5 standard of 35 micrograms per cubic metre), `manifest.json` (provenance, counts, rules and SHA-256 of both CSV files) |
 | Built | 2026-11-24: 40,176 values accepted, none rejected; 828 complete city-days |
+| Strata | `strata.csv` and `strata.json` (2026-11-25), from `daily.csv` by `python -m studies.replay_strata`: each complete city-day's US AQI PM2.5 category, WHO 2021 interim-target band and season-city tercile, with counts and the share of days above the Punjab standard (DEC-15) |
 
 ## Rules
 
@@ -37,7 +38,7 @@ passed the same validator as live ingestion (`aq-validator-0.1.0`).
   not documented, so sub-3-hour variation is not interpreted.
 - Every replay shown at the expo is labelled as a replay of model data (gate G4).
 
-Attribution (required by the source): the files record "Air quality data: CAMS ENSEMBLE via
-Open-Meteo.com". CAMS ENSEMBLE is the European product; for Pakistan the provider is the CAMS
-global forecast, so the attribution string is corrected in the code that builds these files
-(next change), and the dataset is rebuilt with it.
+Attribution (required by the source): "Air quality data: CAMS global atmospheric composition
+forecasts (Copernicus Atmosphere Monitoring Service) via Open-Meteo.com". The 2026-11-24
+`manifest.json` still records the earlier string ("CAMS ENSEMBLE", the European product); the
+code now uses the line above, and the next rebuild records it.

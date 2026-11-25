@@ -1,0 +1,91 @@
+{
+  "bootstrap_resamples": 300,
+  "rows": [
+    {
+      "crop_full_correlation": 0.5,
+      "difference": 0.02,
+      "full_auroc": 0.85,
+      "power": 0.32
+    },
+    {
+      "crop_full_correlation": 0.8,
+      "difference": 0.02,
+      "full_auroc": 0.85,
+      "power": 0.54
+    },
+    {
+      "crop_full_correlation": 0.5,
+      "difference": 0.03,
+      "full_auroc": 0.85,
+      "power": 0.64
+    },
+    {
+      "crop_full_correlation": 0.8,
+      "difference": 0.03,
+      "full_auroc": 0.85,
+      "power": 0.915
+    },
+    {
+      "crop_full_correlation": 0.5,
+      "difference": 0.05,
+      "full_auroc": 0.85,
+      "power": 0.975
+    },
+    {
+      "crop_full_correlation": 0.8,
+      "difference": 0.05,
+      "full_auroc": 0.85,
+      "power": 1.0
+    },
+    {
+      "crop_full_correlation": 0.5,
+      "difference": 0.02,
+      "full_auroc": 0.9,
+      "power": 0.47
+    },
+    {
+      "crop_full_correlation": 0.8,
+      "difference": 0.02,
+      "full_auroc": 0.9,
+      "power": 0.75
+    },
+    {
+      "crop_full_correlation": 0.5,
+      "difference": 0.03,
+      "full_auroc": 0.9,
+      "power": 0.8
+    },
+    {
+      "crop_full_correlation": 0.8,
+      "difference": 0.03,
+      "full_auroc": 0.9,
+      "power": 0.985
+    },
+    {
+      "crop_full_correlation": 0.5,
+      "difference": 0.05,
+      "full_auroc": 0.9,
+      "power": 1.0
+    },
+    {
+      "crop_full_correlation": 0.8,
+      "difference": 0.05,
+      "full_auroc": 0.9,
+      "power": 1.0
+    }
+  ],
+  "seed_shared_variance": 0.9,
+  "seeds": 5,
+  "simulation_seed": 2027,
+  "site_sizes": {
+    "montgomery": {
+      "normal": 80,
+      "tb": 58
+    },
+    "shenzhen": {
+      "normal": 326,
+      "tb": 336
+    }
+  },
+  "studies_per_scenario": 200
+}
