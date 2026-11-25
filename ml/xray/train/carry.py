@@ -94,12 +94,26 @@ def restore(saved: Path, data: Path, work: Path) -> Carry:
     data.mkdir(parents=True, exist_ok=True)
     for name in carry.archives:
         with tarfile.open(saved / "carry" / name) as archive:
+            _check_members(archive, data)
+            # Members are checked above, the "data" filter (PEP 706) refuses absolute paths, ".."
+            # and links leaving the target, and the archive is our own, verified by SHA-256.
+            # nosemgrep: tarfile-extractall-traversal
             archive.extractall(data, filter="data")
     for folder in RESULTS:
         if (saved / folder).is_dir():
             shutil.copytree(saved / folder, work / folder, dirs_exist_ok=True)
     shutil.copytree(saved / "carry", work / "carry", dirs_exist_ok=True)
     return carry
+
+
+def _check_members(archive: tarfile.TarFile, target: Path) -> None:
+    """Refuse any member that would land outside ``target`` or is not a file or folder."""
+    root = target.resolve()
+    for member in archive.getmembers():
+        if not (member.isfile() or member.isdir()):
+            raise ValueError(f"{member.name}: only files and folders are expected")
+        if not (root / member.name).resolve().is_relative_to(root):
+            raise ValueError(f"{member.name}: would be written outside {target}")
 
 
 def tidy_old_layout(work: Path, data: Path) -> list[str]:

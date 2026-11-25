@@ -1,6 +1,8 @@
 """Carrying a Kaggle session's work into the next one (xray.train.carry), on tiny folders."""
 
+import io
 import os
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -85,3 +87,15 @@ def test_an_old_session_is_tidied_and_keeps_its_lung_model(tmp_path: Path) -> No
     assert (data / "tbx11k_raw" / "f").read_text() == "tbx11k_raw"
     assert not (work / "nih").exists() and (work / "seg" / "f").exists()
     assert target.read_text() == "NIH image"  # a link's target is never deleted
+
+
+def test_archives_with_escaping_or_special_members_are_refused(tmp_path: Path) -> None:
+    for member in (tarfile.TarInfo("../outside.txt"), tarfile.TarInfo("link")):
+        if member.name == "link":
+            member.type, member.linkname = tarfile.SYMTYPE, "/etc/passwd"
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w") as archive:
+            archive.addfile(member, io.BytesIO(b""))
+        buffer.seek(0)
+        with tarfile.open(fileobj=buffer) as archive, pytest.raises(ValueError):
+            carry._check_members(archive, tmp_path)
