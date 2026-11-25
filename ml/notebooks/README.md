@@ -36,7 +36,8 @@ quota is exceeded, follow the comment in that cell.
    and the records now carry the TB type and the active-TB zones. The trained lung model
    (`seg/unet.pt`) and the downloads can be kept.
 2. Section 5 trains one configuration. Set `BACKBONE`, `MODE` and `SEED`, run it, then
-   *Save Version*, *Quick Save*. There are 22 configurations: first the 10 primary ones
+   *Save Version*, *Quick Save*. Every step prints one line per epoch as it goes
+   (`python -u`), so a long cell with new lines appearing is working, not stuck. There are 22 configurations: first the 10 primary ones
    (DenseNet-121, full and crop, seeds 13, 42, 2027, 7 and 99), then the 12 exploratory ones
    (EfficientNet-B0 and MobileNetV3-Large, full and crop, seeds 13, 42 and 2027). Spread them
    over several sessions; Kaggle gives about 30 GPU hours a week.

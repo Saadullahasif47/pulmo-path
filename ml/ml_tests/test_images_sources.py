@@ -150,4 +150,5 @@ def test_the_kaggle_notebook_runs_the_reviewed_code_and_holds_no_secret() -> Non
     assert 'get_secret("GITHUB_TOKEN")' in source
     assert "ghp_" not in source and "github_pat_" not in source
     assert "internal_test" not in source  # scored only after thresholds are frozen
+    assert "!python -m " not in source  # every step runs unbuffered (-u), so progress shows live
     assert all(cell["cell_type"] != "code" or cell["outputs"] == [] for cell in notebook["cells"])
