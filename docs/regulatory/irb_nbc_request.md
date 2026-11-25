@@ -9,6 +9,22 @@ NBC-registered and sends the current NBC-R workflow.
 No human-data study, recommendation-validation study, clinician case study or pilot starts
 before gate G3 passes. Public-dataset research may continue meanwhile.
 
+## Ethics route decided by the supervisor (DEC-21, 2026-11-25)
+
+1. **Two committees.** Each study with people needs approval from the partner hospital IRB (the
+   site) and from IUB's ethics committee, or IUB's written reliance on the hospital IRB.
+2. **Registration checked, not assumed.** The NBC registration status of both committees is
+   recorded, checked against the National Bioethics Committee (nbcpakistan.org.pk) and the
+   NIRB portal for IRB registration.
+3. **Review type.** Expedited or minimal-risk review, not exemption, for the comprehension test.
+4. **Consent.** Urdu informed consent, with witnessed verbal consent for low-literacy
+   participants.
+5. **Paper 1.** A written IUB determination that Paper 1 (public de-identified datasets and a
+   radiologist's reading) is not human-subjects research, or is exempt.
+
+The email below goes to the hospital; a shorter request covering items 1, 3 and 5 goes to IUB's
+ethics committee.
+
 ---
 
 **To:** Research Office / Institutional Review Board, [Hospital name], [City]
@@ -51,10 +67,9 @@ guidance on the points below.
 | --- | --- | --- |
 | A. TB X-ray validation | Retrospective | De-identified chest X-rays with GeneXpert or culture results; pseudonymous subject IDs |
 | B. Phone photos of films | Retrospective | Phone photographs of the same patients' X-ray films, with the same reference results |
-| C. Asthma and air-pollution cohort | Prospective, feasibility first (about 150 adults) | Symptom and peak-flow logs, flare-ups (steroid course, emergency visit, admission) and outdoor sessions during the smog season |
-| D. Recommendation rating | Clinician study | 3 respiratory clinicians blindly rate anonymised recommendation cases |
-| E. TB household contacts | Prospective cohort | Household contacts of TB patients followed for incident bacteriologically confirmed TB |
-| F. Usability testing | Alpha testing (about 10 testers) | App use; health data only if your committee approves it |
+| C. Recommendation rating | Clinician study | 3 respiratory clinicians blindly rate anonymised recommendation cases |
+| D. TB household contacts | Prospective cohort | Household contacts of TB patients followed for incident bacteriologically confirmed TB |
+| E. Usability testing | Alpha testing (about 10 testers) | App use; health data only if your committee approves it |
 
 We would also like to know whether a radiologist labelling public, already de-identified
 research X-rays (no patient data from your hospital) needs any review or an exemption
