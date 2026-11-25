@@ -4,10 +4,14 @@
 | --- | --- |
 | Step | Master Plan v2.1.1, Step 0.25 and Stage 2 ML-1 (Sections 5.4, 5.6, 10.4) |
 | Working title | Quality-gated, lung-focused TB screening and six-zone lung involvement from digital and smartphone-photographed chest X-rays, with calibrated abstention and external validation including Pakistani data |
-| Status | **Frozen.** Git tag `paper1-protocol-v1`; Amendments 1 and 2 (2026-11-24, before any data), tagged `paper1-protocol-v1.1` and `paper1-protocol-v1.2`. Any later change is a dated amendment (Section 11) |
-| Decisions | [Outcome definitions](outcome_definitions_v0.md); decision log DEC-10 to DEC-15 and DEC-22 ([log](../../docs/decisions/decision_log.md)) |
+| Status | **Frozen.** Git tag `paper1-protocol-v1`; Amendments 1 and 2 (2026-11-24, before any data), tagged `paper1-protocol-v1.1` and `paper1-protocol-v1.2` (the submitted draft); Amendment 3 (2026-11-25, the supervisor's review, before any classifier training), tagged `paper1-protocol-v1.3`. Independent timestamp (OSF or Zenodo DOI): pending. Any later change is a dated amendment (Section 11) |
+| Decisions | [Outcome definitions](outcome_definitions_v0.md); decision log DEC-10 to DEC-15 and DEC-22, as revised by the supervisor on 2026-11-25 ([log](../../docs/decisions/decision_log.md)) |
 | Reporting | CLAIM 2024, with TRIPOD+AI items where they apply |
 | Claims | Research only. Not a diagnostic device, not WHO-endorsed, not DRAP-authorized; meeting a benchmark is not clinical validation |
+
+> **Read with Section 11.** Sections 1-10 are the text frozen at `paper1-protocol-v1`. Where an
+> amendment changes them, the amendment governs; Amendment 3 changes the RQ1 estimand, seeds,
+> reference standard, operating point, zones, multiplicity and the Pakistani set.
 
 ## 1. Research questions and outcomes
 
@@ -185,3 +189,136 @@ rules that v1 and Amendment 1 left open.
    quality-rejection rate.
 5. **Software.** CI checks the code on CPU with PyTorch 2.14.1; training uses the notebook's GPU
    build, whose versions are recorded in every run file.
+
+### Amendment 3 — 2026-11-25, before any classifier was trained or any external image scored
+
+Reason: the supervisor reviewed DEC-10 to DEC-22 (decision log, 2026-11-25) and changed the
+analysis. Tag `paper1-protocol-v1.2` is the **submitted draft** that went to that review; this
+amendment is the reviewed protocol (tag `paper1-protocol-v1.3`). At this date the NIH and NLM
+images and CheXmask masks had been downloaded and lung segmentation could be trained; TBX11K
+had not been downloaded, no classifier had been trained and no external image had been scored.
+Segmentation (Amendment 2) is unaffected. Where an item below changes Sections 1-10 or
+Amendments 1-2, this amendment governs. Before any external image is scored, v1.3 is deposited
+on OSF or Zenodo for an independent timestamp, and its DOI is added to the Status row.
+
+Each item gives the old text, the new rule and the reason.
+
+1. **RQ1 primary estimand (Sections 1 and 5; DEC-11).**
+   - Old: AUROC difference, lung crop minus full image, DenseNet-121, on the pooled external
+     sets (Shenzhen, Montgomery, Pakistani); DeLong test, two-sided, alpha 0.05.
+   - New: the paired AUROC difference (lung crop minus full image), DenseNet-121, estimated
+     separately on Shenzhen and on Montgomery, then combined by a fixed-effect inverse-variance
+     weighted mean of the two site-level differences (no random effects with two sites). Each
+     site-level difference is the mean over the 5 seeds of the per-seed paired difference. The
+     95% CI comes from a two-level bootstrap: resample seeds, then images within each site
+     (stratified by class, 2,000 resamples, seed 2027); the variance of each site's
+     difference for the weights comes from the same bootstrap. Supporting: per-seed paired
+     DeLong tests. Secondary: the difference-in-differences, (internal AUROC minus external
+     AUROC) for full images minus the same for lung crops, per site and combined. The Pakistani
+     set is not pooled (item 8).
+   - Reason: pooling sites with different scanners, prevalence and reference standards mixes
+     site effects with the crop effect; a test on one trained model ignores seed variance.
+2. **Seeds and backbones (Section 4 item 4; Amendment 1 item 8).**
+   - Old: seeds 13, 42 and 2027 for every configuration; results from the per-image mean of the
+     three seeds' probabilities.
+   - New: DenseNet-121 (both inputs) is trained with **5 seeds: 13, 42, 2027, 7 and 99**.
+     EfficientNet-B0 and MobileNetV3-Large are exploratory and keep seeds 13, 42 and 2027. RQ1
+     uses per-seed AUROCs (item 1). Calibration, the operating point, abstention and the
+     quality gate use the per-image mean of the 5 DenseNet-121 lung-crop seeds, the model that
+     would be deployed.
+   - Reason: the primary statistic averages over seeds, so seed variance must be estimated with
+     more than three seeds; the other backbones answer no confirmatory question.
+3. **Reference standard and TBX11K images (Section 2; Section 3 items 1-2; Amendment 1
+   item 7; DEC-10).**
+   - Old: positive = active or latent TB; TBX11K official training and validation sets; external
+     images that duplicate TBX11K images removed from the external set.
+   - New: TBX11K's "latent" category is called **inactive (healed) TB** everywhere; it means
+     healed lesions, not latent TB infection. RQ1 positive: any image with an active or inactive
+     TB label; negative: healthy plus sick-but-not-TB. Key secondary: active TB (active-only plus
+     active-and-inactive) against all negatives, with inactive-only images left out. Internal
+     metrics are also reported with healthy-only negatives, to mirror the external sets. Only the
+     8,400 labelled trainval images are used (6,600 official training, 1,800 official
+     validation); images under `imgs/extra/` are never used. Any TBX11K image within Hamming
+     distance 4 of a Shenzhen or Montgomery image is removed from every TBX11K split, so the
+     two NLM sets stay complete; the counts are reported. Pakistani images that duplicate a
+     TBX11K image are still removed from the Pakistani set and counted.
+   - Reason: the word "latent" misleads clinical readers; the external sets have healthy
+     negatives only; removing overlap on the training side keeps the external sets as
+     published.
+4. **Operating point and abstention (Section 4 item 7; Section 6; Amendment 1 item 6;
+   DEC-12).**
+   - Old: threshold = the highest threshold with at least 90% sensitivity on the calibration
+     split; abstention band = the narrowest band with selective error at most 10% and coverage
+     at least 50%; no recalibration on external sets.
+   - New:
+     - Everything is fitted on the calibration split (disjoint from model selection) with the
+       **active-TB** definition, and frozen, with the SHA-256 of the frozen file recorded,
+       before any external image is scored. Abstaining means **refer for confirmatory testing**.
+     - Threshold: the highest threshold with at least 90% sensitivity for active TB.
+     - Band: candidate bands are symmetric around the threshold in calibrated probability,
+       half-widths 0 to 0.5 in steps of 0.005. Primary selective risk: the false-negative rate
+       among answered TB cases. A band is accepted when the one-sided 95% Clopper-Pearson upper
+       bound of that rate is at most 10% (Learn-then-Test with fixed-sequence testing, delta
+       0.05, from the widest band towards narrower ones, stopping at the first band not
+       accepted). The narrowest accepted band with coverage of at least 50% is used. If none is
+       accepted, the band with coverage of at least 50% and the lowest upper bound is used and
+       the target is reported as not met.
+     - Also reported: overall error among answered cases, sensitivity counting referrals as
+       positive, specificity and the referral rate.
+     - The guarantee assumes exchangeability and is not expected to hold under external shift.
+       How far it breaks per site is a reported RQ4 finding.
+     - External results at the frozen threshold and band are primary. Secondary: site
+       recalibration, in which temperature, threshold and band are refitted with the same rules
+       on a random half of each external site (stratified by class, seed 2027) and evaluated on
+       the other half. The model is never retrained.
+   - Reason: missing TB is the harm that matters, so the risk is the false-negative rate; a
+     point estimate on a finite calibration split is not a bound.
+5. **WHO comparison (Section 5).**
+   - Old: reported against the WHO screening target (sensitivity above 90%, specificity above
+     70%).
+   - New: compared descriptively with the WHO 2014 target product profile for a community-based
+     triage test (sensitivity above 90%, specificity above 70%). Not WHO approval, and not
+     measured against the profile's bacteriological reference standard.
+   - Reason: the profile assumes a bacteriological reference; these labels are radiological or
+     undocumented.
+6. **Zones (Section 4 item 5; Section 1 RQ3; Amendment 1 item 1; DEC-13).**
+   - Old: a zone is positive when TBX11K boxes cover at least 10% of it; RQ3 is per-zone kappa
+     and the mean absolute error of the count.
+   - New: each lung mask is split into upper, middle and lower thirds of its height (the Timika
+     convention, Ralph et al., Thorax 2010). A zone is involved when the **active-TB boxes
+     intersected with the lung mask** cover at least 10% of the zone's mask area; sensitivity
+     analyses at 5, 20, 30 and 50%. Inactive-TB boxes form a separate channel. A 40-image
+     radiologist pilot, disjoint from the RQ3 test set, only checks the rule; any change is a
+     dated amendment made before RQ3 reading. RQ3 reports per-zone Cohen's kappa with bootstrap
+     CIs, PABAK and the prevalence per zone, on at least 150 images read blind to the model's
+     output. The mean absolute error of the 0-6 count stays as a secondary measure.
+   - Reason: boxes spill outside the lungs; healed lesions are not active disease; kappa alone
+     misleads when a zone is rarely involved.
+7. **Multiplicity, sample size and power (Section 5).**
+   - Old: Holm across the three external sets for per-set tests; "no power claim is made".
+   - New: RQ1 is the only confirmatory question. RQ2-RQ4 are secondary, Holm-adjusted within
+     each RQ family, or labelled exploratory. A simulation-based power check is added to this
+     section, as a dated note, before any classifier is trained. It uses the published sizes of
+     Shenzhen (336 TB, 326 normal) and Montgomery (58 TB, 80 normal), binormal score models
+     over a stated range of AUROCs and crop-to-full correlations, 5 seeds, and the estimator and
+     bootstrap of item 1. It reports power for true differences of 0.02, 0.03 and 0.05.
+   - Reason: one primary test needs no correction across RQs; the reader needs to know what
+     difference the external sets can detect.
+8. **The Pakistani set (Sections 2, 6 and 9; DEC-22).**
+   - Old: an external test pooled into RQ1; unknown label confirmation reported as a
+     limitation.
+   - New: a secondary external test, reported separately and never used for training or
+     threshold setting. Unless the depositors answer (reminders at 2 and 4 weeks), the paper
+     states: "The label source and reference standard of this dataset are undocumented."
+     Pre-specified checks: a pHash duplicate search against TBX11K, Shenzhen and Montgomery;
+     image size, border and intensity distributions by class; a shortcut probe (a classifier on
+     border and intensity features only) whose AUROC is reported; every result with and without
+     border cropping. Prevalence is 82.9%, so AUPRC is inflated and specificity rests on 514
+     normal images. The 2026 preprint (medRxiv, not peer reviewed) is cited for its probes:
+     frozen features 0.569, purpose-built classifier 0.761, label-only 1.000, intensity-only
+     0.988.
+   - Reason: the preprint's probes suggest the labels can be predicted from non-clinical image
+     properties, so a high AUROC there may measure a shortcut.
+9. **Ethics for Paper 1 (Section 8; DEC-21).** A written IUB determination that Paper 1 (public
+   de-identified datasets and a radiologist's reading) is not human-subjects research, or is
+   exempt, is obtained before the RQ3 reading.
