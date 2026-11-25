@@ -33,10 +33,13 @@ def _lungs(size: int = 100) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _row(left: np.ndarray, right: np.ndarray, image_id: str = "00000001_000.png") -> str:
-    return f'"{image_id}",0.9,0.8,"[]","{_rle(left)}","{_rle(right)}","",100,100'
+    return f'"{image_id}",0.8,0.9,"[]","{_rle(left)}","{_rle(right)}","",100,100'
 
 
-HEADER = "ImageID,Dice RCA (Max),Dice RCA (Mean),Landmarks,Left Lung,Right Lung,Heart,Height,Width"
+# The real first line of ChestX-Ray8.csv on PhysioNet (checked on 2026-11-26).
+HEADER = (
+    "Image Index,Dice RCA (Mean),Dice RCA (Max),Landmarks,Left Lung,Right Lung,Heart,Height,Width"
+)
 
 
 def test_rle_masks_decode_and_pass_the_layout_check() -> None:

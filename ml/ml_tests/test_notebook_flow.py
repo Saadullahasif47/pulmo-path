@@ -25,6 +25,10 @@ NOTEBOOK = Path(__file__).resolve().parents[1] / "notebooks" / "engine_x_kaggle.
 CLONE_MARKER = "UserSecretsClient().get_secret"
 INPUT_FLAGS = ("--pairs", "--split-file", "--records", "--model", "--boxes", "--csv")
 INPUT_DIRS = ("--root", "--images", "--left", "--right")
+# First line of the real ChestX-Ray8.csv on PhysioNet (checked on 2026-11-26).
+CHEXMASK_HEADER = (
+    "Image Index,Dice RCA (Mean),Dice RCA (Max),Landmarks,Left Lung,Right Lung,Heart,Height,Width\n"
+)
 
 
 def _code_cells() -> list[str]:
@@ -102,7 +106,7 @@ class FakeKaggle:
             source.unlink()
             return
         if words[0] == "wget":
-            _write(Path(words[words.index("-O") + 1]), "ImageID,Dice RCA (Max)\n")
+            _write(Path(words[words.index("-O") + 1]), CHEXMASK_HEADER)
             return
         raise AssertionError(f"unexpected shell command: {command}")
 
