@@ -10,6 +10,7 @@ from PIL import Image
 
 pytest.importorskip("torch")
 
+from xray.analysis.scores import load_scores
 from xray.train import cli
 
 SPLIT_HEADER = "split\tlabel\tsha256\tpath"
@@ -35,7 +36,16 @@ def test_classifier_training_and_prediction_steps(tmp_path: Path) -> None:
         split = "train" if i < 4 else "selection"
         lines.append(f"{split}\t{i % 2}\t{'0' * 64}\t{path}")
         zones = {"RU": i % 2, "RM": 0, "RL": 0, "LU": 0, "LM": 0, "LL": 0}
-        records.append({"path": path, "mask_ok": True, "crop": [5, 5, 90, 75], "zones": zones})
+        category = "tb_active" if i % 2 else "healthy"
+        records.append(
+            {
+                "path": path,
+                "category": category,
+                "mask_ok": True,
+                "crop": [5, 5, 90, 75],
+                "zones": zones,
+            }
+        )
     records.append({"path": "tb/rejected.png", "mask_ok": False, "mask_reason": "lungs_too_small"})
     (tmp_path / "splits.tsv").write_text("\n".join(lines) + "\n")
     (tmp_path / "records.json").write_text(json.dumps({"records": records}))
@@ -56,6 +66,8 @@ def test_classifier_training_and_prediction_steps(tmp_path: Path) -> None:
         "64",
     ]
 
+    with pytest.raises(SystemExit, match="not a protocol seed"):
+        cli.main(["cls-train", *common, "--seed", "7", "--out", str(tmp_path / "x")])
     trained = cli.main(
         [
             "cls-train",
@@ -74,7 +86,7 @@ def test_classifier_training_and_prediction_steps(tmp_path: Path) -> None:
     assert trained == 0
     run = json.loads((tmp_path / "run" / "run.json").read_text())
     assert (run["protocol"], run["backbone"], run["mode"], run["seed"]) == (
-        "paper1-protocol-v1.2",
+        "paper1-protocol-v1.4",
         "mobilenet_v3_large",
         "crop",
         13,
@@ -90,15 +102,37 @@ def test_classifier_training_and_prediction_steps(tmp_path: Path) -> None:
             str(tmp_path / "run" / "model.pt"),
             "--split",
             "selection",
+            "--border",
+            "0.05",
             "--out",
             str(out),
         ]
     )
     assert predicted == 0
-    scores = np.load(out)
-    assert sorted(scores["image_ids"].tolist()) == paths[4:]
-    assert scores["tb_logits"].shape == (4,) and scores["zone_logits"].shape == (4, 6)
-    assert scores["zone_labels"].shape == (4, 6)
+    scores = load_scores(out)  # the analysis code reads what the pipeline writes
+    assert scores.image_ids.tolist() == paths[4:]
+    assert scores.categories.tolist() == ["healthy", "tb_active", "healthy", "tb_active"]
+    assert (scores.seeds, scores.backbone, scores.mode, scores.border) == (
+        (13,),
+        "mobilenet_v3_large",
+        "crop",
+        0.05,
+    )
+    assert scores.zone_logits.shape == (4, 6) and scores.zone_labels.shape == (4, 6)
+    wrong = [*common[:-3], "full", *common[-2:]]  # the same model named as a full-image run
+    with pytest.raises(SystemExit, match="another backbone or input"):
+        cli.main(
+            [
+                "cls-predict",
+                *wrong,
+                "--model",
+                str(tmp_path / "run" / "model.pt"),
+                "--split",
+                "selection",
+                "--out",
+                str(out),
+            ]
+        )
 
 
 def test_segmentation_training_and_mask_prediction_steps(tmp_path: Path) -> None:
@@ -136,7 +170,7 @@ def test_segmentation_training_and_mask_prediction_steps(tmp_path: Path) -> None
 
     root = tmp_path / "imgs"
     paths = _images(root, 2)
-    split_lines = [SPLIT_HEADER, *(f"train\t0\t{'0' * 64}\t{p}" for p in paths)]
+    split_lines = [SPLIT_HEADER, *(f"shenzhen\t{i}\t{'0' * 64}\t{p}" for i, p in enumerate(paths))]
     (tmp_path / "splits.tsv").write_text("\n".join(split_lines) + "\n")
     assert (
         cli.main(
@@ -157,6 +191,8 @@ def test_segmentation_training_and_mask_prediction_steps(tmp_path: Path) -> None
     written = json.loads((tmp_path / "masks" / "records.json").read_text())["records"]
     assert [r["path"] for r in written] == paths
     assert all("mask_ok" in r for r in written)
+    # Without TBX11K boxes the category is the external label: TB of unstated type or healthy.
+    assert [r["category"] for r in written] == ["healthy", "tb_unspecified"]
 
 
 def test_held_out_dice_is_measured_against_joined_manual_masks(tmp_path: Path) -> None:

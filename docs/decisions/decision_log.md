@@ -74,6 +74,20 @@ checked against the data and sources when they are used.
 | DEC-21 | Approved with changes | Before recruitment: approval from the partner hospital IRB (site) and IUB's ethics committee (or IUB's written reliance on the hospital IRB); both committees' NBC registration status recorded (NBC: nbcpakistan.org.pk; IRB registration through the NIRB portal). Expedited or minimal-risk review, not exemption. Urdu informed consent, with witnessed verbal consent for low-literacy participants. A written IUB determination that Paper 1 (public de-identified datasets, radiologist reading) is not human-subjects research or is exempt. |
 | DEC-22 | Approved with changes | Reminders at 2 and 4 weeks; with no reply, Paper 1 states: "The label source and reference standard of this dataset are undocumented." The set is a secondary external test only, never used for training or threshold setting. Pre-specified checks: perceptual-hash duplicate search against TBX11K, Shenzhen and Montgomery; image size, border and intensity distributions by class; a shortcut probe (a classifier on border and intensity features only) whose AUROC is reported; results with and without border cropping. The 2026 preprint is cited correctly: frozen-feature probe AUROC 0.569, purpose-built classifier 0.761, label-only probe 1.000, intensity-only probe 0.988 (medRxiv, not peer reviewed). Prevalence is 82.9%, so AUPRC is inflated and specificity rests on 514 normals. |
 
+## 2026-11-25 — implementing the review (Claude, under Saad's delegation)
+
+Writing the code for the supervisor's decisions (`engine-x-code-v0.3`) needed details the review
+left open. Each is in protocol Amendment 4 (tag `paper1-protocol-v1.4`), fixed before any
+classifier was trained, for the supervisor to see and change if needed:
+
+- the two extra DenseNet-121 seeds are 7 and 99; the exploratory backbones keep 13, 42 and 2027;
+- TBX11K TB images with boxes of unstated type count as TB for RQ1 and are left out of the
+  active-TB analyses;
+- the TB temperature uses every calibration image; the threshold and band use active TB only;
+- the Pakistani border check blanks the outer 5% of each side; the shortcut-probe features,
+  model and cross-validation are fixed;
+- the power-check scenarios and simulation settings.
+
 ## Open
 
 - Deposit protocol v1.3 on OSF or Zenodo before any external image is scored (Saad).

@@ -4,7 +4,10 @@ Steps run in this order (ml/notebooks/README.md); each writes files the next one
 every result records the protocol tag, its inputs' digests and the software versions.
 
 1. ``download-nlm``   Shenzhen or Montgomery from NLM, with a SHA-256 manifest.
-2. ``tbx11k-splits``  hash and split TBX11K (protocol v1 Section 3); TB boxes saved alongside.
+2. ``tbx11k-splits``  hash and split TBX11K (protocol v1 Section 3); TBX11K images matching a
+   Shenzhen or Montgomery image are removed first (Amendment 3 item 3); TB boxes by kind saved
+   alongside. ``external-split`` writes the split file of one external set; Pakistani images
+   duplicating a TBX11K, Shenzhen or Montgomery image are removed and counted (DEC-22).
 3. ``chexmask-pairs`` decode and check CheXmask lung masks for NIH images (Amendment 2).
 4. ``seg-train``      train the lung U-Net; ``seg-eval`` measures held-out Montgomery Dice;
    ``seg-predict`` writes mask checks, crop boxes and zone labels.
@@ -25,8 +28,8 @@ from PIL import Image
 from xray.data import chexmask, manifest, phash, sources, splits
 from xray.data.download import download_nlm
 from xray.data.images import IMAGE_SIZE, Letterbox, load_grayscale
-from xray.data.labels import binary_label
-from xray.train.protocol import BACKBONES, INPUT_MODES, PROTOCOL_TAG
+from xray.data.labels import Category, binary_label, external_category
+from xray.train.protocol import BACKBONES, INPUT_MODES, PROTOCOL_TAG, seeds_for
 from xray.train.records import Record
 from xray.zones.geometry import Box, check_mask, lung_crop_box, zone_masks
 from xray.zones.weak_labels import TbBox, zone_labels
@@ -34,6 +37,9 @@ from xray.zones.weak_labels import TbBox, zone_labels
 SEG_TRAIN_SIZE = 5000  # Amendment 2
 SEG_VAL_SIZE = 500
 MAX_LAYOUT_FAILURE_SHARE = 0.05
+EXTERNAL_SETS = ("shenzhen", "montgomery", "pakistan")
+NLM_PREFIX = {"shenzhen": "CHNCXR_", "montgomery": "MCUCXR_"}
+HASH_HEADER = "path\tphash"
 
 
 def _write_json(path: Path, value: object) -> None:
@@ -75,26 +81,104 @@ def _tbx11k_items(root: Path, split: str) -> tuple[list[splits.Item], dict[str, 
             )
         )
         boxes[image.path] = {
-            "boxes": [[b.x, b.y, b.width, b.height] for b in image.boxes],
-            "active": image.has_active_box,
+            "category": image.category.value,
+            "active": [[b.x, b.y, b.width, b.height] for b in image.boxes.active],
+            "inactive": [[b.x, b.y, b.width, b.height] for b in image.boxes.inactive],
+            "other": [[b.x, b.y, b.width, b.height] for b in image.boxes.other],
         }
     return items, boxes
+
+
+def _render_hashes(items: Sequence[splits.Item]) -> str:
+    rows = sorted(f"{item.path}\t{item.phash:016x}" for item in items)
+    return "\n".join([HASH_HEADER, *rows]) + "\n"
+
+
+def _read_hashes(path: Path) -> list[int]:
+    return [int(line.split("\t")[1], 16) for line in path.read_text("utf-8").splitlines()[1:]]
+
+
+def _nlm_images(root: Path) -> list[Path]:
+    return sorted(p for p in root.rglob("CXR_png/*.png") if p.is_file())
 
 
 def cmd_tbx11k_splits(args: argparse.Namespace) -> int:
     root, out = Path(args.root), Path(args.out)
     train, train_boxes = _tbx11k_items(root, "train")
     val, val_boxes = _tbx11k_items(root, "val")
+    external = [phash.phash_file(p) for folder in args.external for p in _nlm_images(Path(folder))]
+    if not external:
+        raise SystemExit("no Shenzhen or Montgomery images found under --external")
+    train, train_matches = splits.remove_external_duplicates(train, external)
+    val, val_matches = splits.remove_external_duplicates(val, external)
     result = splits.tbx11k_splits(train, val)
     out.mkdir(parents=True, exist_ok=True)
     (out / "splits.tsv").write_text(splits.render_split_file(result.assignments), encoding="utf-8")
-    removed = {"removed": [i.path for i in result.removed], "conflicts": result.conflicting_groups}
+    (out / "hashes.tsv").write_text(_render_hashes([*train, *val]), encoding="utf-8")
+    removed = {
+        "removed": [i.path for i in result.removed],
+        "conflicts": result.conflicting_groups,
+        "matching_shenzhen_or_montgomery": sorted(i.path for i in train_matches + val_matches),
+    }
     _write_json(out / "removed.json", removed)
     _write_json(out / "boxes.json", {**train_boxes, **val_boxes})
     digest = splits.split_digest(result.assignments)
     counts = {k: len(v) for k, v in result.assignments.items()}
     _write_json(out / "splits.json", {"protocol": PROTOCOL_TAG, "digest": digest, "counts": counts})
-    print(f"splits {counts}; removed {len(result.removed)}; digest {digest}")
+    matched = len(train_matches) + len(val_matches)
+    print(f"splits {counts}; removed {len(result.removed)}; NLM matches {matched}; {digest}")
+    return 0
+
+
+def cmd_external_split(args: argparse.Namespace) -> int:
+    """One external set as a split file named after the set (evaluated once, Section 6)."""
+    root, out, name = Path(args.root), Path(args.out), str(args.dataset)
+    if name == "pakistan":
+        listed = [(root / path, label) for path, label in sources.pakistan_images(root)]
+    else:
+        prefix = NLM_PREFIX[name]  # both NLM sets may sit under one download folder
+        listed = [
+            (p, sources.nlm_label(p.name)) for p in _nlm_images(root) if p.name.startswith(prefix)
+        ]
+        if not listed:
+            raise SystemExit(f"no {name} images under {root}")
+    items = [
+        splits.Item(
+            path.relative_to(root).as_posix(),
+            manifest.sha256_file(path),
+            label,
+            phash.phash_file(path),
+        )
+        for path, label in listed
+    ]
+    removed: dict[str, list[str]] = {}
+    within: list[list[str]] = []
+    if name == "pakistan":
+        if not args.reference_hashes:
+            raise SystemExit("the Pakistani set needs --reference-hashes (DEC-22 duplicate check)")
+        for reference in args.reference_hashes:
+            items, hits = splits.remove_external_duplicates(items, _read_hashes(Path(reference)))
+            removed[Path(reference).name] = [i.path for i in hits]
+        groups = phash.duplicate_groups([i.phash for i in items])
+        within = sorted(sorted(items[i].path for i in group) for group in groups)
+    out.mkdir(parents=True, exist_ok=True)
+    assignments = {name: items}
+    (out / f"{name}.tsv").write_text(splits.render_split_file(assignments), encoding="utf-8")
+    (out / f"{name}_hashes.tsv").write_text(_render_hashes(items), encoding="utf-8")
+    counts = {str(label): sum(1 for i in items if i.label == label) for label in (0, 1)}
+    _write_json(
+        out / f"{name}.json",
+        {
+            "protocol": PROTOCOL_TAG,
+            "set": name,
+            "digest": splits.split_digest(assignments),
+            "counts": counts,
+            "removed_as_duplicates_of": removed,
+            "duplicate_groups_within_set": within,
+        },
+    )
+    dropped = sum(len(v) for v in removed.values())
+    print(f"{name}: {counts}; {dropped} removed as duplicates; {len(within)} groups within")
     return 0
 
 
@@ -181,20 +265,34 @@ def cmd_seg_train(args: argparse.Namespace) -> int:
 
 
 def record_for(
-    image_path: str, mask: np.ndarray, source_shape: tuple[int, int], boxes: list[TbBox]
+    image_path: str,
+    mask: np.ndarray,
+    source_shape: tuple[int, int],
+    category: Category,
+    active: list[TbBox],
+    inactive: list[TbBox],
 ) -> dict[str, object]:
-    """Mask check, crop box (source pixels) and weak zone labels for one image."""
+    """Mask check, crop box (source pixels), category and weak zone labels for one image.
+
+    ``zones`` come from active-TB boxes (the zone head's target); ``inactive_zones`` from
+    inactive-TB boxes, reported as a separate channel (Amendment 3 item 6).
+    """
     letterbox = Letterbox.for_shape(source_shape, IMAGE_SIZE)
     check = check_mask(mask)
     record: dict[str, object] = {
         "path": image_path,
+        "category": category.value,
         "mask_ok": check.ok,
         "mask_reason": check.reason,
     }
     if check.ok:
         crop = letterbox.to_source_box(lung_crop_box(mask))
-        labels = zone_labels(zone_masks(mask), letterbox.apply_boxes(boxes))
-        record |= {"crop": [crop.top, crop.left, crop.bottom, crop.right], "zones": labels}
+        masks = zone_masks(mask)
+        record |= {
+            "crop": [crop.top, crop.left, crop.bottom, crop.right],
+            "zones": zone_labels(masks, letterbox.apply_boxes(active)),
+            "inactive_zones": zone_labels(masks, letterbox.apply_boxes(inactive)),
+        }
     return record
 
 
@@ -207,7 +305,7 @@ def cmd_seg_predict(args: argparse.Namespace) -> int:
 
     root, out = Path(args.root), Path(args.out)
     boxes_by_path = json.loads(Path(args.boxes).read_text(encoding="utf-8")) if args.boxes else {}
-    paths = [line.split("\t")[3] for line in Path(args.split_file).read_text().splitlines()[1:]]
+    rows = [line.split("\t") for line in Path(args.split_file).read_text().splitlines()[1:]]
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = LungUNet(pretrained=False)
     model.load_state_dict(torch.load(Path(args.model), map_location=device, weights_only=True))
@@ -215,16 +313,21 @@ def cmd_seg_predict(args: argparse.Namespace) -> int:
     blank = out / "_blank.png"
     out.mkdir(parents=True, exist_ok=True)
     records = []
-    for path in paths:
+    for _, label, _, path in rows:
         image_path = root / path
         pixels = load_grayscale(image_path)
         if not blank.exists() or Image.open(blank).size != pixels.shape[::-1]:
             Image.fromarray(np.zeros(pixels.shape, dtype=np.uint8)).save(blank)
         dataset = SegmentationDataset([(image_path, blank)], size=IMAGE_SIZE)
         _, masks, _ = loops.predict_masks(model, dataset, device, workers=0)
-        found = boxes_by_path.get(path, {"boxes": []})
-        tb_boxes = [TbBox(*b) for b in found["boxes"]]
-        records.append(record_for(path, masks[0], (pixels.shape[0], pixels.shape[1]), tb_boxes))
+        found = boxes_by_path.get(path)
+        if args.boxes and found is None:
+            raise SystemExit(f"{path}: not in --boxes")
+        category = Category(found["category"]) if found else external_category(int(label))
+        active = [TbBox(*b) for b in found["active"]] if found else []
+        inactive = [TbBox(*b) for b in found["inactive"]] if found else []
+        shape = (pixels.shape[0], pixels.shape[1])
+        records.append(record_for(path, masks[0], shape, category, active, inactive))
     _write_json(out / "records.json", {"protocol": PROTOCOL_TAG, "records": records})
     failed = sum(1 for r in records if not r["mask_ok"])
     print(f"{len(records)} images; {failed} failed the mask check (quality gate)")
@@ -281,7 +384,8 @@ def _records(split_file: Path, records_file: Path, root: Path, split: str) -> li
             continue  # images failing the mask check are rejected by the quality gate
         z = record["zones"]
         zones = (int(z["RU"]), int(z["RM"]), int(z["RL"]), int(z["LU"]), int(z["LM"]), int(z["LL"]))
-        chosen.append(Record(path, root / path, int(label), zones, Box(*record["crop"])))
+        category = Category(record["category"])
+        chosen.append(Record(path, root / path, int(label), zones, category, Box(*record["crop"])))
     return chosen
 
 
@@ -296,8 +400,22 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     p = steps.add_parser("tbx11k-splits")
     p.add_argument("--root", required=True, help="TBX11K folder with imgs/, lists/, annotations/")
+    p.add_argument(
+        "--external", nargs="+", required=True, help="downloaded Shenzhen and Montgomery folders"
+    )
     p.add_argument("--out", required=True)
     p.set_defaults(run=cmd_tbx11k_splits)
+
+    p = steps.add_parser("external-split")
+    p.add_argument("--dataset", choices=EXTERNAL_SETS, required=True)
+    p.add_argument("--root", required=True)
+    p.add_argument(
+        "--reference-hashes",
+        nargs="*",
+        help="Pakistani set: hashes.tsv from tbx11k-splits and the NLM sets' *_hashes.tsv",
+    )
+    p.add_argument("--out", required=True)
+    p.set_defaults(run=cmd_external_split)
 
     p = steps.add_parser("chexmask-pairs")
     p.add_argument("--csv", required=True, help="CheXmask CSV for ChestX-ray14")
@@ -356,6 +474,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--backbone", choices=BACKBONES, required=True)
     p.add_argument("--mode", choices=INPUT_MODES, required=True)
     p.add_argument("--size", type=int, default=IMAGE_SIZE)
+    p.add_argument(
+        "--border", type=float, default=0.0, help="share of each side blanked (DEC-22 check)"
+    )
     p.add_argument("--out", required=True)
     p.set_defaults(run=cmd_cls_predict)
 
@@ -370,6 +491,8 @@ def cmd_cls_train(args: argparse.Namespace) -> int:
     from xray.train import loops
     from xray.train.datasets import ClassificationDataset
 
+    if int(args.seed) not in seeds_for(str(args.backbone)):
+        raise SystemExit(f"seed {args.seed} is not a protocol seed for {args.backbone}")
     split_file, records, root = Path(args.split_file), Path(args.records), Path(args.root)
     train = _records(split_file, records, root, "train")
     selection = _records(split_file, records, root, "selection")
@@ -417,24 +540,34 @@ def cmd_cls_predict(args: argparse.Namespace) -> int:
     from xray.train.datasets import ClassificationDataset
 
     split_file, records, root = Path(args.split_file), Path(args.records), Path(args.root)
+    run = json.loads((Path(args.model).parent / "run.json").read_text(encoding="utf-8"))
+    if (run["backbone"], run["mode"]) != (args.backbone, args.mode):
+        raise SystemExit("the model's run.json names another backbone or input")
     chosen = _records(split_file, records, root, str(args.split))
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = TbClassifier(args.backbone, pretrained=False)
     model.load_state_dict(torch.load(Path(args.model), map_location=device, weights_only=True))
     model.to(device)
-    data = ClassificationDataset(chosen, args.mode, augment=False, size=int(args.size))
+    data = ClassificationDataset(
+        chosen, args.mode, augment=False, size=int(args.size), border=float(args.border)
+    )
     scores = loops.predict(model, data, device, workers=0)
-    ids = np.array([chosen[i].image_id for i in scores.indices.tolist()])
+    order = scores.indices.tolist()
     np.savez_compressed(
         Path(args.out),
-        image_ids=ids,
+        image_ids=np.array([chosen[i].image_id for i in order]),
+        categories=np.array([chosen[i].category.value for i in order]),
+        seed=np.int64(run["seed"]),
+        backbone=np.str_(args.backbone),
+        mode=np.str_(args.mode),
+        border=np.float64(args.border),
         labels=scores.labels,
         tb_logits=scores.tb_logits,
         zone_logits=scores.zone_logits,
         zone_labels=scores.zone_labels,
         embeddings=scores.embeddings,
     )
-    print(f"{len(ids)} {args.split} predictions saved")
+    print(f"{len(order)} {args.split} predictions saved")
     return 0
 
 

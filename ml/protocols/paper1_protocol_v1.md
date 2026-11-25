@@ -4,14 +4,15 @@
 | --- | --- |
 | Step | Master Plan v2.1.1, Step 0.25 and Stage 2 ML-1 (Sections 5.4, 5.6, 10.4) |
 | Working title | Quality-gated, lung-focused TB screening and six-zone lung involvement from digital and smartphone-photographed chest X-rays, with calibrated abstention and external validation including Pakistani data |
-| Status | **Frozen.** Git tag `paper1-protocol-v1`; Amendments 1 and 2 (2026-11-24, before any data), tagged `paper1-protocol-v1.1` and `paper1-protocol-v1.2` (the submitted draft); Amendment 3 (2026-11-25, the supervisor's review, before any classifier training), tagged `paper1-protocol-v1.3`. Independent timestamp (OSF or Zenodo DOI): pending. Any later change is a dated amendment (Section 11) |
+| Status | **Frozen.** Git tag `paper1-protocol-v1`; Amendments 1 and 2 (2026-11-24, before any data), tagged `paper1-protocol-v1.1` and `paper1-protocol-v1.2` (the submitted draft); Amendment 3 (2026-11-25, the supervisor's review, before any classifier training), tagged `paper1-protocol-v1.3`; Amendment 4 (2026-11-25, implementation details), tagged `paper1-protocol-v1.4`. Independent timestamp (OSF or Zenodo DOI): pending. Any later change is a dated amendment (Section 11) |
 | Decisions | [Outcome definitions](outcome_definitions_v0.md); decision log DEC-10 to DEC-15 and DEC-22, as revised by the supervisor on 2026-11-25 ([log](../../docs/decisions/decision_log.md)) |
 | Reporting | CLAIM 2024, with TRIPOD+AI items where they apply |
 | Claims | Research only. Not a diagnostic device, not WHO-endorsed, not DRAP-authorized; meeting a benchmark is not clinical validation |
 
 > **Read with Section 11.** Sections 1-10 are the text frozen at `paper1-protocol-v1`. Where an
 > amendment changes them, the amendment governs; Amendment 3 changes the RQ1 estimand, seeds,
-> reference standard, operating point, zones, multiplicity and the Pakistani set.
+> reference standard, operating point, zones, multiplicity and the Pakistani set, and Amendment 4
+> fixes how they are computed.
 
 ## 1. Research questions and outcomes
 
@@ -322,3 +323,48 @@ Each item gives the old text, the new rule and the reason.
 9. **Ethics for Paper 1 (Section 8; DEC-21).** A written IUB determination that Paper 1 (public
    de-identified datasets and a radiologist's reading) is not human-subjects research, or is
    exempt, is obtained before the RQ3 reading.
+
+### Amendment 4 — 2026-11-25, before any classifier was trained or any external image scored
+
+Reason: writing the code for Amendment 3 (`engine-x-code-v0.3`) needed details that Amendment 3
+left open. They were set by Claude under Saad's delegation, are listed here for the supervisor,
+and are fixed before any choice could be made after seeing data. Tag `paper1-protocol-v1.4`.
+
+1. **TB types.** A TBX11K TB image with at least one active-TB box is active TB; one whose boxes
+   are all inactive is inactive TB; any other TB image (boxes of unstated type, such as
+   TBX11K's "PulmonaryTuberculosis", or none) is TB of unstated type. It is positive for RQ1 and
+   left out of the active-TB analyses. External TB labels are TB of unstated type. Only the
+   official list files are read, so `imgs/extra/` is never opened.
+2. **What is fitted on what.** The TB temperature is fitted on every calibration image with the
+   any-TB labels the model was trained on; the threshold and band use the active-TB images.
+   Freezing averages all of a backbone's protocol seeds (5 for DenseNet-121, 3 for the
+   exploratory backbones, which are frozen the same way); the pipeline refuses other seeds.
+   Site recalibration (Amendment 3 item 4) uses any-TB labels, since external sets have no TB
+   type.
+3. **Zones.** The zone head is trained on the active-TB zones. Inactive-TB zones are recorded for
+   every image and reported; boxes of unstated type are not used for zones.
+4. **Pakistani set.** The class is the image's top folder (a name containing "normal", or "tb" or
+   "tuberculosis"); the counts must match the dataset page (2,494 TB, 514 normal) or the run
+   stops. Images within Hamming distance 4 of a TBX11K, Shenzhen or Montgomery image are removed
+   and listed; duplicate groups within the set are reported. **Border check:** the outer 5% of
+   each side is set to black before scoring (blanked rather than cut, so the lung-crop boxes
+   stay valid); results are reported with and without it. **Shortcut probe:** features are
+   image size (rows, columns, aspect ratio), the outer 5% border (mean, standard deviation,
+   share of pixels at or below 0.02 and at or above 0.98) and intensity (mean, standard
+   deviation, 1st, 50th and 99th percentiles); an L2-regularised logistic regression (lambda 1,
+   standardised features) with 5-fold stratified cross-validation at seed 2027 gives the
+   out-of-fold AUROC, for all features and for each group alone.
+5. **RQ1 computation.** In each bootstrap resample the seed draw is shared by every site (the
+   same models score every site) and images are drawn within each site by class. A site's
+   variance is the variance of its bootstrap values; the combined CI is the percentile interval
+   of the weighted combination; a two-sided p-value from the normal approximation (standard
+   error the square root of one over the summed weights) is reported alongside. The
+   difference-in-differences is computed per seed, then averaged.
+6. **Power check (Amendment 3 item 7).** Scenarios: full-image AUROC 0.85 and 0.90; true
+   differences 0.02, 0.03 and 0.05; crop-to-full correlation 0.5 and 0.8; 90% of score variance
+   shared across seeds. 200 simulated studies per scenario with 300 bootstrap resamples each
+   (the real analysis uses 2,000); power is the share of studies whose combined 95% CI lies
+   above zero. Results: [`rq1_power.json`](../results/rq1_power.json) and the note below.
+7. **Zone agreement.** PABAK is twice the observed agreement minus one; the kappa CI is a
+   bootstrap by image (2,000 resamples, seed 2027). When both readings are constant and equal,
+   kappa is reported as 1.

@@ -1,8 +1,11 @@
-"""Weak zone labels from TBX11K TB boxes (protocol v1 Section 4 item 5; decision DEC-13).
+"""Weak zone labels from TBX11K TB boxes (protocol Amendment 3 item 6; decision DEC-13).
 
-A zone is positive when TB boxes cover at least a pre-set share of its area: 10% in protocol v1,
-with 5, 20, 30 and 50% as the sensitivity analysis. Boxes are COCO ``[x, y, width, height]`` in
-pixels of the image the mask belongs to; ``scale_boxes`` moves them between image sizes.
+A zone is involved when the boxes, intersected with the lung mask, cover at least a pre-set share
+of the zone's mask area: 10%, with 5, 20, 30 and 50% as the sensitivity analysis. Zone masks lie
+inside the lung mask, so counting box pixels inside the zone is that intersection. The primary
+channel uses active-TB boxes only; inactive-TB boxes give a separate channel. Boxes are COCO
+``[x, y, width, height]`` in pixels of the image the mask belongs to; ``scale_boxes`` moves them
+between image sizes.
 """
 
 import math

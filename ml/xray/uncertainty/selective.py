@@ -1,14 +1,22 @@
-"""Operating point, abstention band and risk-coverage (protocol v1 Section 4 item 7; DEC-12).
+"""Operating point, abstention band and risk-coverage (protocol Amendment 3 item 4; DEC-12).
 
 - Operating threshold: the highest threshold with sensitivity of at least 90% on the
-  calibration split (rule: probability >= threshold means screen-positive).
-- Abstention band ``[lower, upper)`` with ``lower <= threshold <= upper``: answered positive when
-  p >= upper, answered negative when p < lower, abstain in between. The band chosen is the
-  narrowest with selective error (misclassification among answered images) at most 10% and
-  coverage at least 50%; if no band reaches 10%, the band with coverage at least 50% and the
-  lowest selective error is used, and ``target_met`` is False.
+  calibration split, for active TB (rule: probability >= threshold means screen-positive).
+- Abstention band ``[lower, upper)`` around the threshold: answered positive when p >= upper,
+  answered negative when p < lower, and in between the image is referred for confirmatory
+  testing. Candidate bands are symmetric, half-widths 0 to 0.5 in steps of 0.005 in calibrated
+  probability. The risk is the false-negative rate among answered TB cases (missed TB / TB
+  answered). Learn-then-Test with fixed-sequence testing: among bands with coverage of at least
+  50%, from the widest to the narrowest, a band is accepted while the one-sided 95%
+  Clopper-Pearson upper bound of its risk is at most 10% (delta 0.05); testing stops at the
+  first band not accepted, and the narrowest accepted band is used. Coverage does not use the
+  labels, so restricting to 50% coverage first keeps the guarantee. If no band is accepted,
+  the band with coverage of at least 50% and the lowest upper bound is used (ties: the
+  narrowest) and ``target_met`` is False.
+- The guarantee assumes calibration and test images are exchangeable; on external sets it is
+  not expected to hold, and how far it breaks is reported (RQ4).
 - Risk-coverage: images ordered by distance from the threshold (most confident first); AURC is
-  the mean selective risk over all coverage levels.
+  the mean selective risk (overall error) over all coverage levels.
 """
 
 import math
@@ -20,17 +28,21 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from xray.metrics.classification import both_classes, labels_scores
+from xray.metrics.inference import clopper_pearson_upper
 
 MIN_SENSITIVITY: Final = 0.90
-TARGET_SELECTIVE_ERROR: Final = 0.10
+TARGET_FNR: Final = 0.10
+DELTA: Final = 0.05
 MIN_COVERAGE: Final = 0.50
+HALF_WIDTH_STEP: Final = 0.005
+MAX_HALF_WIDTH: Final = 0.5
 REPORTED_COVERAGE: Final = 0.80
 
 
 class DecisionState(StrEnum):
     SCREEN_POSITIVE = "screen-positive-research"
     SCREEN_NEGATIVE = "screen-negative-research"
-    ABSTAIN = "abstain"
+    ABSTAIN = "abstain"  # means: refer for confirmatory testing (DEC-12)
     REJECTED_QUALITY = "rejected-quality"
 
 
@@ -45,64 +57,92 @@ def operating_threshold(
 
 
 @dataclass(frozen=True, slots=True)
-class Band:
-    lower: float
-    upper: float
+class BandStats:
+    """How a band performs on labelled images. Referred images count as positive in the
+    referral-positive sensitivity and specificity."""
+
     coverage: float
-    selective_error: float
-    target_met: bool
+    referral_rate: float
+    selective_error: float  # misclassified among answered (0 when nothing is answered)
+    answered_tb: int
+    missed_tb: int
+    selective_fnr: float  # missed / answered TB (0 when no TB is answered)
+    fnr_upper_bound: float  # one-sided 95% Clopper-Pearson
+    sensitivity_referral_positive: float
+    specificity_referral_positive: float
 
 
-def band_performance(
-    y: NDArray[np.int8], p: NDArray[np.float64], lower: float, upper: float
-) -> tuple[float, float]:
-    """(coverage, selective error) of a band; selective error is 0 when nothing is answered."""
+def band_stats(
+    y: NDArray[np.int8], p: NDArray[np.float64], lower: float, upper: float, delta: float = DELTA
+) -> BandStats:
     negative = p < lower
     positive = p >= upper
     answered = int(negative.sum() + positive.sum())
-    if answered == 0:
-        return 0.0, 0.0
     errors = int((negative & (y == 1)).sum() + (positive & (y == 0)).sum())
-    return answered / y.size, errors / answered
+    tb = y == 1
+    missed = int((negative & tb).sum())
+    answered_tb = int(((negative | positive) & tb).sum())
+    return BandStats(
+        coverage=answered / y.size,
+        referral_rate=1 - answered / y.size,
+        selective_error=errors / answered if answered else 0.0,
+        answered_tb=answered_tb,
+        missed_tb=missed,
+        selective_fnr=missed / answered_tb if answered_tb else 0.0,
+        fnr_upper_bound=clopper_pearson_upper(missed, answered_tb, 1 - delta),
+        sensitivity_referral_positive=float((~negative)[tb].mean()) if tb.any() else 0.0,
+        specificity_referral_positive=float(negative[~tb].mean()) if (~tb).any() else 0.0,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class Band:
+    lower: float
+    upper: float
+    half_width: float
+    stats: BandStats
+    target_met: bool
+
+
+def candidate_half_widths() -> list[float]:
+    steps = round(MAX_HALF_WIDTH / HALF_WIDTH_STEP)
+    return [round(k * HALF_WIDTH_STEP, 6) for k in range(steps + 1)]
 
 
 def abstention_band(
     labels: ArrayLike,
     probabilities: ArrayLike,
     threshold: float,
-    target_error: float = TARGET_SELECTIVE_ERROR,
+    target_fnr: float = TARGET_FNR,
     min_coverage: float = MIN_COVERAGE,
+    delta: float = DELTA,
 ) -> Band:
     y, p = labels_scores(labels, probabilities)
     both_classes(y)
-    lowers = np.unique(np.concatenate([[threshold], p[p < threshold]]))
-    uppers = np.unique(np.concatenate([[threshold], np.nextafter(p[p >= threshold], np.inf)]))
-    best: tuple[float, float, float, float] | None = None
-    fallback: tuple[float, float, float, float] | None = None
-    for lower in lowers:
-        for upper in uppers:
-            coverage, error = band_performance(y, p, float(lower), float(upper))
-            if coverage < min_coverage:
-                continue
-            width = float(upper - lower)
-            if error <= target_error and (best is None or width < best[0]):
-                best = (width, float(lower), float(upper), error)
-            key = (error, width)
-            if fallback is None or key < (fallback[3], fallback[0]):
-                fallback = (width, float(lower), float(upper), error)
-    chosen = best if best is not None else fallback
-    if chosen is None:
-        raise ValueError("no band reaches the minimum coverage")
-    coverage, error = band_performance(y, p, chosen[1], chosen[2])
-    return Band(chosen[1], chosen[2], coverage, error, best is not None)
+    eligible: list[tuple[float, BandStats]] = []
+    for half in sorted(candidate_half_widths(), reverse=True):  # widest first
+        stats = band_stats(y, p, threshold - half, threshold + half, delta)
+        if stats.coverage >= min_coverage:
+            eligible.append((half, stats))
+    accepted: tuple[float, BandStats] | None = None
+    for half, stats in eligible:  # fixed-sequence testing
+        if stats.fnr_upper_bound > target_fnr:
+            break
+        accepted = (half, stats)
+    if accepted is not None:
+        half, stats = accepted
+        return Band(threshold - half, threshold + half, half, stats, True)
+    # Half-width 0 always answers everything, so ``eligible`` is never empty.
+    half, stats = min(eligible, key=lambda e: (e[1].fnr_upper_bound, e[0]))
+    return Band(threshold - half, threshold + half, half, stats, False)
 
 
-def decide(probability: float, band: Band, quality_ok: bool) -> DecisionState:
+def decide(probability: float, lower: float, upper: float, quality_ok: bool) -> DecisionState:
     if not quality_ok:
         return DecisionState.REJECTED_QUALITY
-    if probability >= band.upper:
+    if probability >= upper:
         return DecisionState.SCREEN_POSITIVE
-    if probability < band.lower:
+    if probability < lower:
         return DecisionState.SCREEN_NEGATIVE
     return DecisionState.ABSTAIN
 

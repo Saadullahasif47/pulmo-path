@@ -2,7 +2,8 @@
 
 Images are letterboxed to 512 x 512, replicated to three channels and normalised with ImageNet
 statistics. Lung-crop inputs are cut from the source image at full resolution using the crop box
-mapped back from the letterboxed mask. Augmentation (training only): rotation up to 10 degrees,
+mapped back from the letterboxed mask. For the Pakistani-set check (DEC-22) the outer border can
+be blanked first. Augmentation (training only): rotation up to 10 degrees,
 scale up to 10%, translation up to 5%, brightness and contrast up to 10%; never a flip. The
 photo-augmentation ablation adds perspective, blur, JPEG compression and a glare spot.
 """
@@ -17,7 +18,7 @@ from torch import Tensor
 from torch.utils.data import Dataset
 from torchvision.transforms import v2
 
-from xray.data.images import IMAGE_SIZE, Letterbox, crop, load_grayscale
+from xray.data.images import IMAGE_SIZE, Letterbox, blank_border, crop, load_grayscale
 from xray.train import protocol
 from xray.train.protocol import InputMode
 from xray.train.records import Record
@@ -92,12 +93,14 @@ class ClassificationDataset(Dataset[Sample]):
         augment: bool,
         photo_augment: bool = False,
         size: int = IMAGE_SIZE,
+        border: float = 0.0,
     ) -> None:
         if mode == "crop" and any(r.crop_box is None for r in records):
             raise ValueError("lung-crop inputs need a crop box for every record")
         self.records = list(records)
         self.mode = mode
         self.size = size
+        self.border = border  # share of each side blanked before cropping (DEC-22 check)
         self.transform = _augmentation(photo_augment) if augment else None
 
     def __len__(self) -> int:
@@ -106,6 +109,8 @@ class ClassificationDataset(Dataset[Sample]):
     def __getitem__(self, index: int) -> Sample:
         record = self.records[index]
         pixels = load_grayscale(record.path)
+        if self.border:
+            pixels = blank_border(pixels, self.border)
         if self.mode == "crop" and record.crop_box is not None:
             pixels = crop(pixels, record.crop_box)
         image = to_model_input(pixels, self.size)

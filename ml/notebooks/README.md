@@ -2,8 +2,8 @@
 
 The notebook [`engine_x_kaggle.ipynb`](engine_x_kaggle.ipynb) runs Stage 2 ML-1 and ML-2 on
 Kaggle's free GPU, using **public datasets only** (plan Section 10.4). It clones the reviewed code
-at the tag `engine-x-code-v0.2` and runs `python -m xray.train.cli` step by step. Every result
-file records the protocol tag (`paper1-protocol-v1.2`) and the software versions.
+at the tag `engine-x-code-v0.3` and runs `python -m xray.train.cli` step by step. Every result
+file records the protocol tag (`paper1-protocol-v1.4`) and the software versions.
 
 ## One-time setup (Saad)
 
@@ -22,21 +22,27 @@ file records the protocol tag (`paper1-protocol-v1.2`) and the software versions
    - *Add Input*: search for **NIH Chest X-rays** (by the National Institutes of Health) and
      add it.
    - *Add-ons*, *Secrets*: add a secret named `GITHUB_TOKEN` holding the token from step 2.
-5. **CheXmask link.** Open the CheXmask page on PhysioNet (doi:10.13026/3705-zg36), go to its
-   *Files* list and copy the link of the ChestX-ray14 CSV. Paste it as `CHEXMASK_CSV_URL` in the
-   first code cell.
+
+The CheXmask CSV link is already in the first code cell. If TBX11K's Google Drive link says the
+quota is exceeded, follow the comment in that cell.
 
 ## Each session
 
 1. Run sections 1-4 once: code, downloads, frozen splits, lung segmentation. Check that
    `seg/seg_eval.json` shows `"target_met": true` (Dice at least 0.95 on Montgomery). If it does
    not, stop and report it: the plan's target was missed and that is reported, not tuned away.
+   A notebook run with an older code tag (v0.2) must redo section 3 (splits) and the last cell
+   of section 4 (`seg-predict`): the splits now leave out TBX11K images that match the NLM sets,
+   and the records now carry the TB type and the active-TB zones. The trained lung model
+   (`seg/unet.pt`) and the downloads can be kept.
 2. Section 5 trains one configuration. Set `BACKBONE`, `MODE` and `SEED`, run it, then
-   *Save Version*, *Quick Save*. Repeat for the 18 configurations (3 backbones x 2 inputs x
-   3 seeds) over several sessions; Kaggle gives about 30 GPU hours a week.
+   *Save Version*, *Quick Save*. There are 22 configurations: first the 10 primary ones
+   (DenseNet-121, full and crop, seeds 13, 42, 2027, 7 and 99), then the 12 exploratory ones
+   (EfficientNet-B0 and MobileNetV3-Large, full and crop, seeds 13, 42 and 2027). Spread them
+   over several sessions; Kaggle gives about 30 GPU hours a week.
 3. Download `runs/*/run.json` and the `.npz` score files and share them. Calibration, the
    operating point, abstention and every metric are computed from them with the tested `xray`
-   code, never inside the notebook.
+   code, never inside the notebook ([results guide](../results/README.md)).
 
 ## What the notebook will not do
 

@@ -69,36 +69,72 @@ def _brute_force_band(
     return best[1], best[2]
 
 
-def test_the_abstention_band_is_the_narrowest_meeting_the_target() -> None:
-    y, p = _scores(120, 9)
+def test_band_stats_count_missed_tb_among_answered_and_referrals_as_positive() -> None:
+    y = np.array([1, 1, 1, 1, 0, 0, 0, 0], dtype=np.int8)
+    p = np.array([0.9, 0.8, 0.45, 0.1, 0.5, 0.2, 0.1, 0.05])
+
+    stats = selective.band_stats(y, p, lower=0.4, upper=0.6)
+
+    assert stats.coverage == pytest.approx(6 / 8)  # 0.45 and 0.5 are referred
+    assert (stats.answered_tb, stats.missed_tb) == (3, 1)  # 0.9, 0.8 positive; 0.1 missed
+    assert stats.selective_fnr == pytest.approx(1 / 3)
+    assert stats.sensitivity_referral_positive == pytest.approx(3 / 4)
+    assert stats.specificity_referral_positive == pytest.approx(3 / 4)
+    assert stats.fnr_upper_bound == pytest.approx(0.8647, abs=1e-4)  # one-sided 95%, 1 of 3
+
+
+def _ltt_by_hand(y: NDArray[np.int8], p: NDArray[np.float64], t: float) -> tuple[float, bool]:
+    """The Learn-then-Test rule written out directly."""
+    from scipy.stats import beta
+
+    eligible = []
+    for k in range(100, -1, -1):
+        h = k * 0.005
+        neg, pos = p < t - h, p >= t + h
+        if (neg | pos).mean() >= 0.5:
+            tb = (neg | pos) & (y == 1)
+            missed = int((neg & (y == 1)).sum())
+            n = int(tb.sum())
+            ucb = 1.0 if n == 0 or missed == n else float(beta.ppf(0.95, missed + 1, n - missed))
+            eligible.append((h, ucb))
+    accepted = None
+    for h, ucb in eligible:
+        if ucb > 0.10:
+            break
+        accepted = h
+    if accepted is not None:
+        return accepted, True
+    return min(eligible, key=lambda e: (e[1], e[0]))[0], False
+
+
+def test_the_abstention_band_follows_learn_then_test() -> None:
+    y, p = _scores(400, 9)
     threshold = selective.operating_threshold(y, p)
     band = selective.abstention_band(y, p, threshold)
 
+    assert (band.half_width, band.target_met) == _ltt_by_hand(y, p, threshold)
     assert band.target_met
-    assert (band.lower, band.upper) == _brute_force_band(y, p, threshold)
     assert band.lower <= threshold <= band.upper
-    assert band.coverage >= 0.5 and band.selective_error <= 0.10
+    assert band.stats.coverage >= 0.5 and band.stats.fnr_upper_bound <= 0.10
 
 
-def test_when_the_target_is_unreachable_the_best_half_coverage_band_is_reported() -> None:
+def test_when_the_target_is_unreachable_the_lowest_bound_half_coverage_band_is_reported() -> None:
     rng = np.random.default_rng(10)
     y = (rng.random(200) < 0.5).astype(np.int8)
-    p = rng.random(200)  # no signal: 10% error is impossible at 50% coverage
+    p = rng.random(200)  # no signal: a 10% bound is impossible at 50% coverage
 
     band = selective.abstention_band(y, p, 0.5)
 
+    assert (band.half_width, band.target_met) == _ltt_by_hand(y, p, 0.5)
     assert not band.target_met
-    assert band.coverage >= 0.5
-    assert band.selective_error > 0.10
+    assert band.stats.coverage >= 0.5 and band.stats.fnr_upper_bound > 0.10
 
 
 def test_decisions_follow_the_band_and_the_quality_gate() -> None:
-    band = selective.Band(0.3, 0.6, 0.8, 0.05, True)
-
-    assert selective.decide(0.6, band, quality_ok=True) is DecisionState.SCREEN_POSITIVE
-    assert selective.decide(0.29, band, quality_ok=True) is DecisionState.SCREEN_NEGATIVE
-    assert selective.decide(0.3, band, quality_ok=True) is DecisionState.ABSTAIN
-    assert selective.decide(0.9, band, quality_ok=False) is DecisionState.REJECTED_QUALITY
+    assert selective.decide(0.6, 0.3, 0.6, quality_ok=True) is DecisionState.SCREEN_POSITIVE
+    assert selective.decide(0.29, 0.3, 0.6, quality_ok=True) is DecisionState.SCREEN_NEGATIVE
+    assert selective.decide(0.3, 0.3, 0.6, quality_ok=True) is DecisionState.ABSTAIN
+    assert selective.decide(0.9, 0.3, 0.6, quality_ok=False) is DecisionState.REJECTED_QUALITY
 
 
 def test_risk_coverage_orders_by_confidence_and_aurc_is_the_mean_risk() -> None:
