@@ -93,11 +93,11 @@ def restore(saved: Path, data: Path, work: Path) -> Carry:
             raise ValueError(f"{name} does not match its SHA-256: the saved copy is damaged")
     data.mkdir(parents=True, exist_ok=True)
     for name in carry.archives:
+        # Every member is checked first, the "data" filter (PEP 706) refuses absolute paths, ".."
+        # and links leaving the target, and the archive is our own, verified by SHA-256.
+        # nosemgrep: tarfile-extractall-traversal
         with tarfile.open(saved / "carry" / name) as archive:
             _check_members(archive, data)
-            # Members are checked above, the "data" filter (PEP 706) refuses absolute paths, ".."
-            # and links leaving the target, and the archive is our own, verified by SHA-256.
-            # nosemgrep: tarfile-extractall-traversal
             archive.extractall(data, filter="data")
     for folder in RESULTS:
         if (saved / folder).is_dir():
