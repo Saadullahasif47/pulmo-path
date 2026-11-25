@@ -2,7 +2,7 @@
 
 The notebook [`engine_x_kaggle.ipynb`](engine_x_kaggle.ipynb) runs Stage 2 ML-1 and ML-2 on
 Kaggle's free GPU, using **public datasets only** (plan Section 10.4). It clones the reviewed code
-at the tag `engine-x-code-v0.3` and runs `python -m xray.train.cli` step by step. Every result
+at the tag `engine-x-code-v0.4` and runs `python -m xray.train.cli` step by step. Every result
 file records the protocol tag (`paper1-protocol-v1.4`) and the software versions.
 
 ## One-time setup (Saad)
@@ -26,24 +26,38 @@ file records the protocol tag (`paper1-protocol-v1.4`) and the software versions
 The CheXmask CSV link is already in the first code cell. If TBX11K's Google Drive link says the
 quota is exceeded, follow the comment in that cell.
 
-## Each session
+## First session
 
-1. Run sections 1-4 once: code, downloads, frozen splits, lung segmentation. Check that
-   `seg/seg_eval.json` shows `"target_met": true` (Dice at least 0.95 on Montgomery). If it does
-   not, stop and report it: the plan's target was missed and that is reported, not tuned away.
-   A notebook run with an older code tag (v0.2) must redo section 3 (splits) and the last cell
-   of section 4 (`seg-predict`): the splits now leave out TBX11K images that match the NLM sets,
-   and the records now carry the TB type and the active-TB zones. The trained lung model
-   (`seg/unet.pt`) and the downloads can be kept.
-2. Section 5 trains one configuration. Set `BACKBONE`, `MODE` and `SEED`, run it, then
-   *Save Version*, *Quick Save*. Every step prints one line per epoch as it goes
-   (`python -u`), so a long cell with new lines appearing is working, not stuck. There are 22 configurations: first the 10 primary ones
-   (DenseNet-121, full and crop, seeds 13, 42, 2027, 7 and 99), then the 12 exploratory ones
-   (EfficientNet-B0 and MobileNetV3-Large, full and crop, seeds 13, 42 and 2027). Spread them
-   over several sessions; Kaggle gives about 30 GPU hours a week.
-3. Download `runs/*/run.json` and the `.npz` score files and share them. Calibration, the
-   operating point, abstention and every metric are computed from them with the tested `xray`
-   code, never inside the notebook ([results guide](../results/README.md)).
+1. Run every cell from the top through section 4b: code, downloads, frozen splits, lung
+   segmentation (about 2 hours) and packing. Every step prints one line per epoch as it goes
+   (`python -u`), so a long cell with new lines appearing is working, not stuck.
+2. Check that `seg/seg_eval.json` shows `"target_met": true` (Dice at least 0.95 on Montgomery).
+   If it does not, stop and report it: the plan's target was missed and that is reported, not
+   tuned away.
+3. Train as many section 5 runs as the session allows, then save a version (section 6):
+   *Save Version*, *Quick Save*, and under *Advanced Settings* choose to save the output.
+
+Bulky data (images, the code) stays in `/tmp/lungguard`, outside `/kaggle/working`, so a saved
+version holds only the results and two data archives in `carry/` (about 8 GB, under Kaggle's
+20 GB output limit, and few files).
+
+## Later sessions
+
+1. Import the notebook (or reuse it), then *Add Input*, *Your Work*, and pick this notebook's
+   **latest** saved version. Attach only one version.
+2. Run sections 1 and 1b. Section 1b checks the archives' SHA-256, unpacks them and restores the
+   lung model, splits, records and every earlier run, then says "skip to section 5". Sections
+   2-4b skip themselves if run.
+3. Train the next runs in section 5, then save a version again (section 6). Each version keeps
+   all runs so far.
+
+There are 22 runs: first the 10 primary ones (DenseNet-121, full and crop, seeds 13, 42, 2027, 7
+and 99), then the 12 exploratory ones (EfficientNet-B0 and MobileNetV3-Large, full and crop,
+seeds 13, 42 and 2027). Kaggle gives about 30 GPU hours a week.
+
+Download `runs/*/run.json` and the `.npz` score files and share them. Calibration, the operating
+point, abstention and every metric are computed from them with the tested `xray` code, never
+inside the notebook ([results guide](../results/README.md)).
 
 ## What the notebook will not do
 

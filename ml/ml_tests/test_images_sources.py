@@ -146,9 +146,30 @@ def test_the_kaggle_notebook_runs_the_reviewed_code_and_holds_no_secret() -> Non
     )
     source = "".join("".join(cell["source"]) for cell in notebook["cells"])
 
-    assert 'CODE_TAG = "engine-x-code-v0.3"' in source
+    assert 'CODE_TAG = "engine-x-code-v0.4"' in source
     assert 'get_secret("GITHUB_TOKEN")' in source
     assert "ghp_" not in source and "github_pat_" not in source
     assert "internal_test" not in source  # scored only after thresholds are frozen
     assert "!python -m " not in source  # every step runs unbuffered (-u), so progress shows live
+    # Bulky data stays out of /kaggle/working (saved output is capped); sessions can resume.
+    assert "{WORK}/nlm" not in source and "{WORK}/tbx11k_raw" not in source
+    assert "carry.find_saved" in source and "carry.pack" in source
+
+
+def _as_python(cell_source: str) -> str:
+    """IPython shell lines (``!cmd``) as ``pass`` at the same indent, so the cell compiles."""
+    out = []
+    for line in cell_source.splitlines():
+        stripped = line.lstrip()
+        out.append(line[: len(line) - len(stripped)] + "pass" if stripped.startswith("!") else line)
+    return "\n".join(out)
+
+
+def test_every_notebook_code_cell_is_valid_python() -> None:
+    notebook = json.loads(
+        (XRAY.parent / "notebooks" / "engine_x_kaggle.ipynb").read_text(encoding="utf-8")
+    )
+    for index, cell in enumerate(notebook["cells"]):
+        if cell["cell_type"] == "code":
+            compile(_as_python("".join(cell["source"])), f"cell {index}", "exec")
     assert all(cell["cell_type"] != "code" or cell["outputs"] == [] for cell in notebook["cells"])
