@@ -389,7 +389,8 @@ def _records(split_file: Path, records_file: Path, root: Path, split: str) -> li
     return chosen
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
+    """The command's arguments (also used by the notebook test to check every call)."""
     parser = argparse.ArgumentParser(prog="xray.train.cli", description=__doc__)
     steps = parser.add_subparsers(dest="step", required=True)
 
@@ -480,7 +481,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--out", required=True)
     p.set_defaults(run=cmd_cls_predict)
 
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
     return int(args.run(args))
 
 

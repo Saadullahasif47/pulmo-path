@@ -1,0 +1,203 @@
+"""The Kaggle notebook run top to bottom, twice: a first session and a resumed one.
+
+Every code cell runs as written, except the one that clones the code from GitHub. The shell
+commands and pipeline steps are replaced by fakes that check each step's arguments with the real
+command parser, check that every input it reads exists, and write the files the real step would
+write. So a wrong path, argument, variable or cell order fails here instead of on Kaggle.
+"""
+
+import json
+import os
+import shlex
+import sys
+import types
+import zipfile
+from collections.abc import Callable
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+import xray.train
+from xray.train import cli
+
+NOTEBOOK = Path(__file__).resolve().parents[1] / "notebooks" / "engine_x_kaggle.ipynb"
+CLONE_MARKER = "UserSecretsClient().get_secret"
+INPUT_FLAGS = ("--pairs", "--split-file", "--records", "--model", "--boxes", "--csv")
+INPUT_DIRS = ("--root", "--images", "--left", "--right")
+
+
+def _code_cells() -> list[str]:
+    notebook = json.loads(NOTEBOOK.read_text(encoding="utf-8"))
+    return ["".join(c["source"]) for c in notebook["cells"] if c["cell_type"] == "code"]
+
+
+def _write(path: Path, text: str = "x") -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+class FakeKaggle:
+    """Stands in for the GPU work and the downloads; records what ran."""
+
+    def __init__(self) -> None:
+        self.steps: list[str] = []
+
+    def step(self, *args: str) -> None:
+        parsed = cli.build_parser().parse_args(list(args))  # unknown arguments fail here
+        values = dict(zip(args[1::2], args[2::2], strict=False))
+        for flag in INPUT_FLAGS:
+            if flag in values:
+                assert Path(values[flag]).is_file(), f"{args[0]}: {flag} {values[flag]} missing"
+        for flag in INPUT_DIRS:
+            if flag in values:
+                assert Path(values[flag]).is_dir(), f"{args[0]}: {flag} {values[flag]} missing"
+        self.steps.append(str(parsed.step))
+        out = Path(values.get("--out", "."))
+        name = str(parsed.step)
+        if name == "download-nlm":
+            if parsed.dataset == "montgomery":
+                base = out / "Montgomery-County-CXR-Set" / "MontgomerySet"
+                for folder in ("CXR_png", "ManualMask/leftMask", "ManualMask/rightMask"):
+                    _write(base / folder / "MCUCXR_0001_0.png")
+            else:
+                _write(out / "Shenzhen-Hospital-CXR-Set" / "CXR_png" / "CHNCXR_0001_1.png")
+        elif name == "tbx11k-splits":
+            for file in ("splits.tsv", "boxes.json"):
+                _write(out / file)
+            _write(out / "splits.json", '{"counts": {}}')
+        elif name == "external-split":
+            _write(out / f"{parsed.dataset}.tsv")
+        elif name == "chexmask-pairs":
+            _write(out / "pairs.tsv")
+        elif name == "seg-train":
+            _write(out / "unet.pt")
+        elif name == "seg-eval":
+            _write(out / "seg_eval.json", '{"target_met": true}')
+        elif name == "seg-predict":
+            _write(out / "records.json")
+        elif name == "cls-train":
+            _write(out / "model.pt")
+        elif name == "cls-predict":
+            out.parent.mkdir(parents=True, exist_ok=True)
+            np.savez(out, x=np.zeros(1))
+        else:
+            raise AssertionError(f"unexpected step {name}")
+
+    def sh(self, command: str, hint: str = "") -> None:
+        words = shlex.split(command)
+        if words[:2] == ["pip", "install"] or words[0] == "du":
+            assert "&&" not in words or words[0] == "du", command
+            return
+        if words[0] == "gdown":
+            target = Path(words[words.index("-O") + 1])
+            with zipfile.ZipFile(target, "w") as archive:
+                for name in ("lists/TBX11K_train.txt", "imgs/tb/tb0001.png", "annotations/a.json"):
+                    archive.writestr(f"TBX11K/{name}", "x")
+            return
+        if words[0] == "unzip":
+            source, target = Path(words[words.index("-o") + 1]), Path(words[words.index("-d") + 1])
+            with zipfile.ZipFile(source) as archive:
+                archive.extractall(target)
+            source.unlink()
+            return
+        if words[0] == "wget":
+            _write(Path(words[words.index("-O") + 1]), "ImageID,Dice RCA (Max)\n")
+            return
+        raise AssertionError(f"unexpected shell command: {command}")
+
+
+def _run_notebook(
+    tmp: Path, inputs: Path, fake: FakeKaggle, monkeypatch: pytest.MonkeyPatch
+) -> dict[str, object]:
+    secrets = types.ModuleType("kaggle_secrets")
+    monkeypatch.setattr(secrets, "UserSecretsClient", object, raising=False)  # clone cell skipped
+    loops = types.ModuleType("xray.train.loops")
+    monkeypatch.setattr(loops, "environment", lambda: {"device": "Tesla T4"}, raising=False)
+    monkeypatch.setitem(sys.modules, "kaggle_secrets", secrets)
+    monkeypatch.setitem(sys.modules, "xray.train.loops", loops)
+    # Where PyTorch is installed the real module may already hang on the package: replace it too.
+    monkeypatch.setattr(xray.train, "loops", loops, raising=False)
+    monkeypatch.setattr(os, "symlink", lambda source, link: _write(Path(link), str(source)))
+
+    namespace: dict[str, object] = {"__name__": "notebook"}
+    cells = _code_cells()
+    exec(cells[0], namespace)  # our own notebook cells: running them is the test
+    namespace.update(
+        WORK=str(tmp / "working"), DATA=str(tmp / "scratch"), INPUT=str(inputs), NIH_MIN_IMAGES=1
+    )
+    (tmp / "working").mkdir(parents=True, exist_ok=True)
+    for cell in cells[1:]:
+        if CLONE_MARKER in cell and "def sh" not in cell:
+            continue  # the GitHub clone: the code under test is already importable here
+        exec(cell, namespace)  # our own notebook cells: running them is the test
+        if "def step" in cell:  # keep the real helpers' definitions, but use the fakes
+            real: dict[str, Callable[..., object]] = {}
+            for name in ("sh", "step"):
+                helper = namespace[name]
+                assert callable(helper), name
+                real[name] = helper
+            namespace["real"] = real
+            namespace.update(sh=fake.sh, step=fake.step)
+    return namespace
+
+
+def _nih(inputs: Path) -> None:
+    for i in range(2):
+        _write(inputs / "datasets" / "nih" / "data" / "images_001" / "images" / f"{i}.png")
+
+
+def test_first_session_then_a_resumed_session(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    inputs = tmp_path / "input"
+    _nih(inputs)
+    first = FakeKaggle()
+
+    namespace = _run_notebook(tmp_path / "s1", inputs, first, monkeypatch)
+
+    assert namespace["RESUMED"] is False
+    assert first.steps == [
+        "download-nlm",
+        "download-nlm",
+        "tbx11k-splits",
+        "external-split",
+        "external-split",
+        "chexmask-pairs",
+        "seg-train",
+        "seg-eval",
+        "seg-predict",
+        "cls-train",
+        "cls-predict",
+        "cls-predict",
+    ]
+    work = tmp_path / "s1" / "working"
+    assert (work / "carry" / "tbx11k.tar").is_file()
+    assert (work / "runs" / "densenet121-crop-13" / "calibration.npz").is_file()
+
+    # Kaggle keeps /kaggle/working as the version's output; attached, it appears under input.
+    (inputs / "notebooks" / "me").mkdir(parents=True)
+    os.replace(work, inputs / "notebooks" / "me" / "lungguard")
+    second = FakeKaggle()
+
+    resumed = _run_notebook(tmp_path / "s2", inputs, second, monkeypatch)
+
+    assert resumed["RESUMED"] is True
+    assert second.steps == []  # nothing re-downloaded or retrained; seed 13 is already done
+    assert str(resumed["TBX11K"]).startswith(str(tmp_path / "s2" / "scratch"))
+    assert (tmp_path / "s2" / "working" / "carry" / "manifest.json").is_file()
+
+
+def test_the_real_helpers_show_output_and_stop_on_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    inputs = tmp_path / "input"
+    _nih(inputs)
+    namespace = _run_notebook(tmp_path / "s", inputs, FakeKaggle(), monkeypatch)
+    real = namespace["real"]
+    assert isinstance(real, dict)
+
+    real["sh"](f'"{sys.executable}" -c "print(42)"')
+    assert "42" in capsys.readouterr().out
+    with pytest.raises(RuntimeError, match="check the token"):
+        real["sh"](f'"{sys.executable}" -c "raise SystemExit(3)"', hint="check the token")
