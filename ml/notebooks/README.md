@@ -2,7 +2,7 @@
 
 The notebook [`engine_x_kaggle.ipynb`](engine_x_kaggle.ipynb) runs Stage 2 ML-1 and ML-2 on
 Kaggle's free GPU, using **public datasets only** (plan Section 10.4). It clones the reviewed code
-at the tag `engine-x-code-v0.4` and runs `python -m xray.train.cli` step by step. Every result
+at the tag `engine-x-code-v0.5` and runs `python -m xray.train.cli` step by step. Every result
 file records the protocol tag (`paper1-protocol-v1.4`) and the software versions.
 
 ## One-time setup (Saad)
@@ -28,14 +28,17 @@ quota is exceeded, follow the comment in that cell.
 
 ## First session
 
-1. Run every cell from the top through section 4b: code, downloads, frozen splits, lung
-   segmentation (about 2 hours) and packing. Every step prints one line per epoch as it goes
-   (`python -u`), so a long cell with new lines appearing is working, not stuck.
-2. Check that `seg/seg_eval.json` shows `"target_met": true` (Dice at least 0.95 on Montgomery).
-   If it does not, stop and report it: the plan's target was missed and that is reported, not
-   tuned away.
-3. Train as many section 5 runs as the session allows, then save a version (section 6):
-   *Save Version*, *Quick Save*, and under *Advanced Settings* choose to save the output.
+1. *Save Version*, then *Save & Run All (Commit)*, then *Save*. Kaggle runs every cell in the
+   background (up to 12 hours; the browser can be closed) and keeps everything in
+   `/kaggle/working` as that version's output. The first run takes about 6-8 hours: downloads,
+   splits, the lung model (about 2 hours), packing and one classifier run.
+2. Follow it under *View Active Events* (bottom left) or open the version's log. Every step
+   prints its progress line by line. If anything fails, the notebook stops at that cell with a
+   message saying what went wrong (for example a missing GPU, the TBX11K Drive quota, a missing
+   NIH input or an expired token); send that message.
+3. When it finishes, check that the log shows `'target_met': True` for the lung model (Dice at
+   least 0.95 on Montgomery). If not, the notebook stops there by design: report it, the plan's
+   target is reported, not tuned away.
 
 Bulky data (images, the code) stays in `/tmp/lungguard`, outside `/kaggle/working`, so a saved
 version holds only the results and two data archives in `carry/` (about 8 GB, under Kaggle's
@@ -43,13 +46,13 @@ version holds only the results and two data archives in `carry/` (about 8 GB, un
 
 ## Later sessions
 
-1. Import the notebook (or reuse it), then *Add Input*, *Your Work*, and pick this notebook's
-   **latest** saved version. Attach only one version.
-2. Run sections 1 and 1b. Section 1b checks the archives' SHA-256, unpacks them and restores the
-   lung model, splits, records and every earlier run, then says "skip to section 5". Sections
-   2-4b skip themselves if run.
-3. Train the next runs in section 5, then save a version again (section 6). Each version keeps
-   all runs so far.
+1. Open the notebook, then *Add Input*, *Your Work*, and pick this notebook's **latest**
+   version. Attach only one version.
+2. In section 5 set the next `BACKBONE`, `MODE` and `SEED`.
+3. *Save Version*, *Save & Run All (Commit)*. Section 1b restores everything (checking the
+   archives' SHA-256), sections 2-4b skip themselves, and only that classifier trains. A run
+   whose score files already exist is skipped, never retrained. Each version keeps all runs so
+   far, so the next session attaches the newest one.
 
 There are 22 runs: first the 10 primary ones (DenseNet-121, full and crop, seeds 13, 42, 2027, 7
 and 99), then the 12 exploratory ones (EfficientNet-B0 and MobileNetV3-Large, full and crop,

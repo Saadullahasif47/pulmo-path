@@ -38,11 +38,15 @@ MAX_DEPTH: Final = 4
 class Carry:
     created: str
     code_tag: str
-    tbx11k: str  # TBX11K root (imgs/, lists/, annotations/) inside the scratch folder
+    tbx11k: str  # TBX11K root (imgs/, lists/, annotations/), relative to the scratch folder
     archives: dict[str, str]  # archive name -> SHA-256
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), indent=2, sort_keys=True) + "\n"
+
+    def tbx11k_in(self, data: Path) -> Path:
+        """Where TBX11K is once the archives are unpacked into ``data``."""
+        return data / self.tbx11k
 
 
 def pack(
@@ -63,7 +67,8 @@ def pack(
         with tarfile.open(carry / name, "w") as archive:
             archive.add(source, arcname=folder)
         digests[name] = sha256_file(carry / name)
-    found = Carry(datetime.now(UTC).isoformat(timespec="seconds"), code_tag, str(tbx11k), digests)
+    created = datetime.now(UTC).isoformat(timespec="seconds")
+    found = Carry(created, code_tag, tbx11k.relative_to(data).as_posix(), digests)
     (carry / "manifest.json").write_text(found.to_json(), encoding="utf-8")
     return found
 

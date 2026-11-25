@@ -41,7 +41,7 @@ def test_pack_then_restore_in_a_new_session(tmp_path: Path) -> None:
     restored = carry.restore(saved, new_data, new_work)
 
     assert restored == packed
-    assert (new_data / "tbx11k_raw" / "TBX11K" / "imgs" / "tb" / "a.png").read_bytes() == b"png"
+    assert (restored.tbx11k_in(new_data) / "imgs" / "tb" / "a.png").read_bytes() == b"png"
     assert (new_data / "nlm" / "MontgomerySet" / "CXR_png" / "MCUCXR_0001_0.png").exists()
     assert (new_work / "records" / "f.json").read_text() == "records"
     assert (new_work / "carry" / "manifest.json").exists()  # the next version carries it too
