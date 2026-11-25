@@ -5,6 +5,7 @@
 - DeLong's test for two correlated AUROCs on the same images, using the fast midrank algorithm
   (Sun and Xu, IEEE Signal Processing Letters 2014).
 - Holm's step-down correction.
+- Exact (Clopper-Pearson) binomial confidence bounds.
 """
 
 import math
@@ -14,7 +15,7 @@ from typing import Final
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
-from scipy.stats import rankdata
+from scipy.stats import beta, rankdata
 
 from xray.metrics.classification import both_classes, labels_scores
 
@@ -106,3 +107,29 @@ def holm(p_values: Sequence[float]) -> list[float]:
         running = max(running, (len(p_values) - rank) * p_values[index])
         adjusted[index] = min(1.0, running)
     return adjusted
+
+
+def clopper_pearson_upper(successes: int, trials: int, level: float = 0.95) -> float:
+    """One-sided exact upper bound of a proportion at ``level`` (1.0 when there are no trials)."""
+    _check_counts(successes, trials)
+    if trials == 0 or successes == trials:
+        return 1.0
+    return float(beta.ppf(level, successes + 1, trials - successes))
+
+
+def clopper_pearson(successes: int, trials: int, level: float = 0.95) -> tuple[float, float]:
+    """Two-sided exact interval of a proportion at ``level``."""
+    _check_counts(successes, trials)
+    if trials == 0:
+        return 0.0, 1.0
+    tail = (1 - level) / 2
+    lower = 0.0 if successes == 0 else float(beta.ppf(tail, successes, trials - successes + 1))
+    upper = (
+        1.0 if successes == trials else float(beta.ppf(1 - tail, successes + 1, trials - successes))
+    )
+    return lower, upper
+
+
+def _check_counts(successes: int, trials: int) -> None:
+    if trials < 0 or not 0 <= successes <= trials:
+        raise ValueError("need 0 <= successes <= trials")

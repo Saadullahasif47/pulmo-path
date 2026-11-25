@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
+from xray.data.labels import Category
 from xray.zones.geometry import Box
 
 
@@ -10,6 +11,7 @@ from xray.zones.geometry import Box
 class Record:
     image_id: str
     path: Path
-    label: int
-    zones: tuple[int, int, int, int, int, int]
+    label: int  # any TB (the training target, Amendment 3 item 3)
+    zones: tuple[int, int, int, int, int, int]  # active-TB zones (the zone head's target)
+    category: Category
     crop_box: Box | None = None  # source-image pixels; required for lung-crop inputs

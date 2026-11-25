@@ -88,16 +88,37 @@ def test_duplicate_groups_are_transitive_and_cross_set_matches_are_found() -> No
 # --- labels ----------------------------------------------------------------------------
 
 
-def test_tbx11k_labels_follow_dec_10() -> None:
+def test_tbx11k_labels_follow_dec_10_as_revised() -> None:
     tb = labels.class_from_folder("TB")
     assert labels.binary_label(tb) == 1
     assert labels.binary_label(labels.class_from_folder("sick")) == 0
     assert labels.binary_label(labels.class_from_folder("health")) == 0
-    assert labels.active_only_label(tb, has_active_box=True) == 1
-    assert labels.active_only_label(tb, has_active_box=False) is None
-    assert labels.active_only_label(labels.ImageClass.HEALTHY, has_active_box=False) == 0
+    C = labels.Category
+    assert labels.tbx11k_category(tb, 1, 1, 0) is C.TB_ACTIVE
+    assert labels.tbx11k_category(tb, 0, 2, 0) is C.TB_INACTIVE
+    assert labels.tbx11k_category(tb, 0, 1, 1) is C.TB_UNSPECIFIED
+    assert labels.tbx11k_category(labels.ImageClass.SICK_NON_TB, 0, 0, 0) is C.SICK_NON_TB
+    assert labels.external_category(1) is C.TB_UNSPECIFIED
+    assert labels.external_category(0) is C.HEALTHY
+    with pytest.raises(ValueError):
+        labels.external_category(2)
+    # The release's extra/ folder is never used (Amendment 3 item 3).
     with pytest.raises(ValueError, match="unknown"):
         labels.class_from_folder("extra")
+
+
+def test_the_three_label_views() -> None:
+    C = labels.Category
+    categories = [C.HEALTHY, C.SICK_NON_TB, C.TB_ACTIVE, C.TB_INACTIVE, C.TB_UNSPECIFIED]
+    expected: dict[labels.LabelView, list[int | None]] = {
+        "any_tb": [0, 0, 1, 1, 1],
+        "active_tb": [0, 0, 1, None, None],
+        "healthy_negatives": [0, None, 1, 1, 1],
+    }
+    for view, wanted in expected.items():
+        assert [labels.view_label(c, view) for c in categories] == wanted
+    keep, y = labels.view_mask([c.value for c in categories], "active_tb")
+    assert keep.tolist() == [True, True, True, False, False] and y.tolist() == [0, 0, 1]
 
 
 # --- splits ----------------------------------------------------------------------------
@@ -152,7 +173,7 @@ def test_tbx11k_validation_never_duplicates_training_and_externals_are_cleaned()
     assert set(result.assignments) == {"train", "selection", "calibration", "internal_test"}
     assert leak in result.removed
     assert sum(len(v) for v in result.assignments.values()) == 400
-    kept, removed = splits.remove_external_duplicates([leak, *val[:3]], train)
+    kept, removed = splits.remove_external_duplicates([leak, *val[:3]], [i.phash for i in train])
     assert removed == [leak] and kept == val[:3]
 
 

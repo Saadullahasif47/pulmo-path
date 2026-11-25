@@ -100,14 +100,16 @@ def tbx11k_splits(
 
 
 def remove_external_duplicates(
-    external: Sequence[Item], training_pool: Sequence[Item]
+    items: Sequence[Item], reference: Sequence[int]
 ) -> tuple[list[Item], list[Item]]:
-    """(kept, removed): external images that duplicate any TBX11K image are removed."""
-    hits = set(
-        matches_any([item.phash for item in external], [item.phash for item in training_pool])
-    )
-    kept = [item for index, item in enumerate(external) if index not in hits]
-    return kept, [external[index] for index in sorted(hits)]
+    """(kept, removed): items within Hamming distance 4 of any ``reference`` hash are removed.
+
+    Used both ways: TBX11K images matching Shenzhen or Montgomery, and Pakistani images matching
+    TBX11K, Shenzhen or Montgomery (Amendment 3 items 3 and 8).
+    """
+    hits = set(matches_any([item.phash for item in items], reference))
+    kept = [item for index, item in enumerate(items) if index not in hits]
+    return kept, [items[index] for index in sorted(hits)]
 
 
 def render_split_file(assignments: Mapping[str, Sequence[Item]]) -> str:

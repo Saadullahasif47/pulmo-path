@@ -1,9 +1,15 @@
 """Paper 1 analysis from the notebook's score files: ``python -m xray.analysis.cli <step>``.
 
-1. ``freeze``   average the seeds' calibration scores and freeze the operating point (JSON,
-                committed to git before any test set is scored).
-2. ``evaluate`` apply a frozen point to one scored set (averaging its seeds the same way).
-3. ``compare``  RQ1 DeLong test, lung crop versus full image, on the same images.
+1. ``freeze``    average all the backbone's protocol seeds on the calibration split and freeze
+                 the operating point (JSON; its SHA-256 is printed and recorded in git before
+                 any test set is scored).
+2. ``evaluate``  apply a frozen point to one scored set (averaging its seeds the same way);
+                 ``--recalibrate`` adds the secondary site-recalibrated analysis.
+3. ``rq1``       the primary estimand, from a JSON file naming each site's per-seed crop and
+                 full-image score files (and optionally the internal test's, for the
+                 difference-in-differences).
+4. ``power``     the RQ1 power simulation (Amendment 3 item 7).
+5. ``shortcut``  the Pakistani-set image-property checks and shortcut probe (DEC-22).
 
 Plain NumPy: no PyTorch and no GPU needed (ADR-004).
 """
@@ -11,12 +17,15 @@ Plain NumPy: no PyTorch and no GPU needed (ADR-004).
 import argparse
 import json
 from collections.abc import Sequence
+from dataclasses import asdict
 from pathlib import Path
 
-from xray.analysis.evaluate import compare_inputs, evaluate
-from xray.analysis.freeze import FrozenPoint, freeze
+from xray.analysis import power, shortcut
+from xray.analysis.evaluate import evaluate, site_recalibrated
+from xray.analysis.freeze import FrozenPoint, freeze, sha256_text
+from xray.analysis.rq1 import PairedArms, paired_arms, rq1
 from xray.analysis.scores import Scores, average_seeds, load_scores
-from xray.train.protocol import BACKBONES, INPUT_MODES
+from xray.data.images import load_grayscale
 
 
 def _averaged(paths: Sequence[str]) -> Scores:
@@ -28,38 +37,76 @@ def _write(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+def _json(value: object) -> str:
+    return json.dumps(value, indent=2, sort_keys=True) + "\n"
+
+
+def _arms(entry: dict[str, list[str]]) -> PairedArms:
+    return paired_arms(
+        [load_scores(Path(p)) for p in entry["crop"]], [load_scores(Path(p)) for p in entry["full"]]
+    )
+
+
+def _split_rows(path: Path) -> list[tuple[int, str]]:
+    rows = [line.split("\t") for line in path.read_text(encoding="utf-8").splitlines()[1:]]
+    return [(int(label), image) for _, label, _, image in rows]
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="xray.analysis.cli", description=__doc__)
     steps = parser.add_subparsers(dest="step", required=True)
 
     p = steps.add_parser("freeze")
     p.add_argument("--calibration", nargs="+", required=True, help="one .npz per seed")
-    p.add_argument("--backbone", choices=BACKBONES, required=True)
-    p.add_argument("--mode", choices=INPUT_MODES, required=True)
     p.add_argument("--out", required=True)
 
     p = steps.add_parser("evaluate")
     p.add_argument("--frozen", required=True)
     p.add_argument("--scores", nargs="+", required=True, help="one .npz per seed")
     p.add_argument("--set-name", required=True)
+    p.add_argument("--recalibrate", action="store_true", help="external sets: secondary analysis")
     p.add_argument("--out", required=True)
 
-    p = steps.add_parser("compare")
-    p.add_argument("--crop", nargs="+", required=True, help="lung-crop .npz, one per seed")
-    p.add_argument("--full", nargs="+", required=True, help="full-image .npz, one per seed")
+    p = steps.add_parser("rq1")
+    p.add_argument("--config", required=True, help='{"sites": {...}, "internal": {...}}')
+    p.add_argument("--out", required=True)
+
+    p = steps.add_parser("power")
+    p.add_argument("--studies", type=int, default=power.STUDIES)
+    p.add_argument("--resamples", type=int, default=power.RESAMPLES)
+    p.add_argument("--out", required=True)
+
+    p = steps.add_parser("shortcut")
+    p.add_argument("--split-file", required=True, help="pakistan.tsv from external-split")
+    p.add_argument("--root", required=True)
     p.add_argument("--out", required=True)
 
     args = parser.parse_args(argv)
+    out = Path(args.out)
     if args.step == "freeze":
-        frozen = freeze(_averaged(args.calibration), str(args.backbone), str(args.mode))
-        _write(Path(args.out), frozen.to_json())
+        text = freeze(_averaged(args.calibration)).to_json()
+        _write(out, text)
+        print(f"frozen point written; SHA-256 {sha256_text(text)}")
     elif args.step == "evaluate":
         frozen = FrozenPoint.from_json(Path(args.frozen).read_text(encoding="utf-8"))
-        result = evaluate(frozen, _averaged(args.scores), str(args.set_name))
-        _write(Path(args.out), json.dumps(result, indent=2, sort_keys=True) + "\n")
+        scores = _averaged(args.scores)
+        result = evaluate(frozen, scores, str(args.set_name))
+        if args.recalibrate:
+            result["site_recalibrated"] = site_recalibrated(scores, str(args.set_name))
+        _write(out, _json(result))
+    elif args.step == "rq1":
+        config = json.loads(Path(args.config).read_text(encoding="utf-8"))
+        sites = {name: _arms(entry) for name, entry in config["sites"].items()}
+        internal = _arms(config["internal"]) if config.get("internal") else None
+        _write(out, _json(rq1(sites, internal)))
+    elif args.step == "power":
+        _write(out, _json(power.power_table(studies=args.studies, resamples=args.resamples)))
     else:
-        result = compare_inputs(_averaged(args.crop), _averaged(args.full))
-        _write(Path(args.out), json.dumps(result, indent=2, sort_keys=True) + "\n")
+        root = Path(args.root)
+        rows = _split_rows(Path(args.split_file))
+        features = [shortcut.image_features(load_grayscale(root / image)) for _, image in rows]
+        report = shortcut.shortcut_report(features, [label for label, _ in rows])
+        _write(out, _json(asdict(report)))
     return 0
 
 

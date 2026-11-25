@@ -10,8 +10,8 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
+from xray.metrics import agreement, inference
 from xray.metrics import classification as cls
-from xray.metrics import inference
 
 
 def _random_scores(n: int, seed: int) -> tuple[NDArray[np.int8], NDArray[np.float64]]:
@@ -120,3 +120,32 @@ def test_holm_adjustment_matches_a_hand_example() -> None:
     assert inference.holm([0.01, 0.04, 0.03]) == pytest.approx([0.03, 0.06, 0.06])
     assert inference.holm([0.5, 0.9]) == [1.0, 1.0]
     assert inference.holm([]) == []
+
+
+def test_clopper_pearson_bounds_match_the_supervisor_review() -> None:
+    # Two-sided 95% lower bounds checked on 2026-11-25 (decision log, DEC-18 and DEC-19).
+    for k, n, lower in ((55, 60, 0.816), (54, 60, 0.795), (27, 30, 0.735), (50, 60, 0.715)):
+        assert inference.clopper_pearson(k, n)[0] == pytest.approx(lower, abs=5e-4)
+    assert inference.clopper_pearson(0, 10)[0] == 0.0 and inference.clopper_pearson(10, 10)[1] == 1
+    assert inference.clopper_pearson(0, 0) == (0.0, 1.0)
+    assert inference.clopper_pearson_upper(0, 0) == 1.0
+    assert inference.clopper_pearson_upper(0, 29) == pytest.approx(1 - 0.05 ** (1 / 29))
+    with pytest.raises(ValueError):
+        inference.clopper_pearson(5, 4)
+
+
+def test_kappa_pabak_and_prevalence_per_zone() -> None:
+    a = np.array([1, 1, 0, 0, 0, 0, 0, 0, 0, 0])
+    b = np.array([1, 0, 0, 0, 0, 0, 0, 0, 0, 1])
+
+    found = agreement.agreement(a, b, resamples=200)
+
+    # Observed 0.8; expected 0.2 x 0.2 + 0.8 x 0.8 = 0.68; kappa = 0.12 / 0.32.
+    assert found.kappa == pytest.approx(0.375)
+    assert found.pabak == pytest.approx(0.6)
+    assert (found.prevalence_a, found.prevalence_b) == (0.2, 0.2)
+    assert found.kappa_lower <= found.kappa <= found.kappa_upper
+    assert agreement.cohen_kappa([0, 0], [0, 0]) == 1.0
+    assert agreement.cohen_kappa([0, 0], [1, 1]) == 0.0
+    with pytest.raises(ValueError):
+        agreement.pabak([0, 1], [0])

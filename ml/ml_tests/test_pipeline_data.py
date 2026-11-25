@@ -10,6 +10,7 @@ from PIL import Image
 
 from xray.data import chexmask, download, sources
 from xray.data.download import NLM_ROOT, download_nlm
+from xray.data.labels import Category
 from xray.train import cli
 from xray.zones.weak_labels import TbBox
 
@@ -104,14 +105,26 @@ def test_a_record_holds_the_mask_check_crop_box_and_zone_labels() -> None:
     # RU is rows 51-152 x cols 51-204 at 512 (15,708 px). This box is 50 x 50 there: 15.9%.
     box = TbBox(x=110, y=110, width=100, height=100)  # source pixels
 
-    record = cli.record_for("tb/x.png", mask, (1024, 1024), [box])
+    # The same box as inactive TB: it sets the inactive channel only (Amendment 3 item 6).
+    record = cli.record_for("tb/x.png", mask, (1024, 1024), Category.TB_ACTIVE, [box], [box])
 
-    assert record["mask_ok"] is True
+    assert record["mask_ok"] is True and record["category"] == "tb_active"
     # Crop at 512: rows 25-436, cols 25-487 (5% margin = 26 px); doubled for the source.
     assert record["crop"] == [50, 50, 872, 974]
     assert record["zones"] == {"RU": 1, "RM": 0, "RL": 0, "LU": 0, "LM": 0, "LL": 0}
-    failed = cli.record_for("tb/y.png", np.zeros((512, 512), dtype=np.bool_), (512, 512), [])
-    assert failed == {"path": "tb/y.png", "mask_ok": False, "mask_reason": "two_lungs_not_found"}
+    assert record["inactive_zones"] == record["zones"]
+    inactive_only = cli.record_for("tb/z.png", mask, (1024, 1024), Category.TB_INACTIVE, [], [box])
+    zones = inactive_only["zones"]
+    assert isinstance(zones, dict) and set(zones.values()) == {0}
+    failed = cli.record_for(
+        "tb/y.png", np.zeros((512, 512), dtype=np.bool_), (512, 512), Category.HEALTHY, [], []
+    )
+    assert failed == {
+        "path": "tb/y.png",
+        "category": "healthy",
+        "mask_ok": False,
+        "mask_reason": "two_lungs_not_found",
+    }
 
 
 def _tbx11k_tree(root: Path) -> None:
@@ -144,16 +157,67 @@ def test_tbx11k_splits_and_chexmask_pairs_steps_write_their_files(
 ) -> None:
     monkeypatch.setattr(sources, "TBX11K_EXPECTED", {})  # the real release has 6,600 / 1,800
     _tbx11k_tree(tmp_path / "tbx")
-    assert (
-        cli.main(["tbx11k-splits", "--root", str(tmp_path / "tbx"), "--out", str(tmp_path / "s")])
-        == 0
-    )
+    # A Shenzhen image that is TBX11K's sick/train002.png: that TBX11K image is removed.
+    nlm = tmp_path / "nlm" / "Shenzhen-Hospital-CXR-Set" / "CXR_png"
+    nlm.mkdir(parents=True)
+    copy = Image.open(tmp_path / "tbx" / "imgs" / "sick" / "train002.png")
+    copy.save(nlm / "CHNCXR_0001_0.png")
+    split_args = ["tbx11k-splits", "--root", str(tmp_path / "tbx"), "--out", str(tmp_path / "s")]
+    assert cli.main([*split_args, "--external", str(tmp_path / "nlm")]) == 0
 
     summary = json.loads((tmp_path / "s" / "splits.json").read_text())
-    assert summary["protocol"] == "paper1-protocol-v1.2"
-    assert sum(summary["counts"].values()) == 30
+    assert summary["protocol"] == "paper1-protocol-v1.4"
+    assert sum(summary["counts"].values()) == 29
+    removed = json.loads((tmp_path / "s" / "removed.json").read_text())
+    assert removed["matching_shenzhen_or_montgomery"] == ["sick/train002.png"]
     boxes = json.loads((tmp_path / "s" / "boxes.json").read_text())
-    assert boxes["tb/train000.png"] == {"boxes": [[10.0, 10.0, 20.0, 20.0]], "active": True}
+    assert boxes["tb/train000.png"] == {
+        "category": "tb_active",
+        "active": [[10.0, 10.0, 20.0, 20.0]],
+        "inactive": [],
+        "other": [],
+    }
+    assert len((tmp_path / "s" / "hashes.tsv").read_text().splitlines()) == 30  # header + 29
+    with pytest.raises(SystemExit, match="no Shenzhen"):
+        cli.main([*split_args, "--external", str(tmp_path / "tbx")])
+
+    # External split files: the NLM label comes from the file name; the Pakistani set is checked
+    # for duplicates of every reference set.
+    assert (
+        cli.main(
+            [
+                "external-split",
+                "--dataset",
+                "shenzhen",
+                "--root",
+                str(tmp_path / "nlm"),
+                "--out",
+                str(tmp_path / "ext"),
+            ]
+        )
+        == 0
+    )
+    shenzhen = (tmp_path / "ext" / "shenzhen.tsv").read_text().splitlines()
+    assert shenzhen[1].split("\t")[:2] == ["shenzhen", "0"] and len(shenzhen) == 2
+    montgomery = ["external-split", "--dataset", "montgomery", "--root", str(tmp_path / "nlm")]
+    with pytest.raises(SystemExit, match="no montgomery"):
+        cli.main([*montgomery, "--out", str(tmp_path / "ext")])
+    pak = tmp_path / "pak"
+    (pak / "Normal").mkdir(parents=True)
+    (pak / "TB").mkdir()
+    noise = np.random.default_rng(9).random((32, 32)) * 255
+    Image.fromarray(noise.astype(np.uint8)).resize((128, 128)).save(pak / "Normal" / "0.png")
+    for i, name in enumerate(("val000.png", "val003.png")):  # TBX11K TB images
+        Image.open(tmp_path / "tbx" / "imgs" / "tb" / name).save(pak / "TB" / f"{i}.png")
+    monkeypatch.setattr(sources, "PAKISTAN_EXPECTED", {1: 2, 0: 1})
+    pak_args = ["external-split", "--dataset", "pakistan", "--root", str(pak), "--out"]
+    with pytest.raises(SystemExit, match="reference-hashes"):
+        cli.main([*pak_args, str(tmp_path / "ext")])
+    references = [str(tmp_path / "s" / "hashes.tsv"), str(tmp_path / "ext" / "shenzhen_hashes.tsv")]
+    assert cli.main([*pak_args, str(tmp_path / "ext"), "--reference-hashes", *references]) == 0
+    report = json.loads((tmp_path / "ext" / "pakistan.json").read_text())
+    assert report["removed_as_duplicates_of"]["hashes.tsv"] == ["TB/0.png", "TB/1.png"]
+    assert report["counts"] == {"0": 1, "1": 0}
 
     images = tmp_path / "nih"
     images.mkdir()

@@ -3,14 +3,14 @@ ADR-004)."""
 
 import ast
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import numpy as np
 import pytest
 from PIL import Image
 
 from xray.data import images, sources
-from xray.data.labels import ImageClass
+from xray.data.labels import Category, ImageClass
 from xray.zones.geometry import Box
 from xray.zones.weak_labels import TbBox
 
@@ -64,10 +64,15 @@ def _coco() -> str:
 def test_tbx11k_lists_and_boxes_are_read_and_checked() -> None:
     listed = sources.tbx11k_images("tb/tb0001.png\ntb/tb0002.png\nhealth/h0001.png\n", _coco(), "x")
 
-    assert [(i.path, i.image_class, len(i.boxes), i.has_active_box) for i in listed] == [
-        ("tb/tb0001.png", ImageClass.TB, 2, True),
-        ("tb/tb0002.png", ImageClass.TB, 1, False),
-        ("health/h0001.png", ImageClass.HEALTHY, 0, False),
+    assert [(i.path, i.image_class, i.boxes.count, i.category) for i in listed] == [
+        ("tb/tb0001.png", ImageClass.TB, 2, Category.TB_ACTIVE),
+        ("tb/tb0002.png", ImageClass.TB, 1, Category.TB_INACTIVE),
+        ("health/h0001.png", ImageClass.HEALTHY, 0, Category.HEALTHY),
+    ]
+    assert [len(listed[0].boxes.active), len(listed[0].boxes.inactive)] == [1, 1]
+    assert [sources.box_kind(n) for n in ("InactiveTB", "PulmonaryTuberculosis")] == [
+        "inactive",
+        "other",
     ]
     with pytest.raises(ValueError, match="expected 6600"):
         sources.read_tbx11k_list("tb/tb0001.png\n", "train")
@@ -86,6 +91,34 @@ def test_nlm_labels_and_listings_are_parsed() -> None:
     )
     with pytest.raises(ValueError):
         sources.nlm_label("readme.txt")
+
+
+def test_the_pakistani_set_is_read_by_class_folder_with_its_published_counts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for folder, count in (("Normal", 2), ("Tuberculosis", 3)):
+        (tmp_path / folder).mkdir()
+        for i in range(count):
+            Image.fromarray(np.zeros((8, 8), dtype=np.uint8)).save(tmp_path / folder / f"{i}.png")
+
+    with pytest.raises(ValueError, match="expected"):
+        sources.pakistan_images(tmp_path)
+    monkeypatch.setattr(sources, "PAKISTAN_EXPECTED", {1: 3, 0: 2})
+    found = sources.pakistan_images(tmp_path)
+    assert sorted(label for _, label in found) == [0, 0, 1, 1, 1]
+    assert sources.pakistan_label(PurePosixPath("TB images/x.png")) == 1
+    with pytest.raises(ValueError, match="unknown class"):
+        sources.pakistan_label(PurePosixPath("other/x.png"))
+
+
+def test_border_blanking_keeps_the_shape() -> None:
+    pixels = np.ones((20, 10), dtype=np.float32)
+    blanked = images.blank_border(pixels, 0.1)
+
+    assert blanked.shape == (20, 10) and pixels.min() == 1.0
+    assert blanked[:2].max() == 0 and blanked[:, -1].max() == 0 and blanked[2:-2, 1:-1].min() == 1
+    with pytest.raises(ValueError):
+        images.blank_border(pixels, 0.5)
 
 
 def _imports(path: Path) -> set[str]:
@@ -113,7 +146,7 @@ def test_the_kaggle_notebook_runs_the_reviewed_code_and_holds_no_secret() -> Non
     )
     source = "".join("".join(cell["source"]) for cell in notebook["cells"])
 
-    assert 'CODE_TAG = "engine-x-code-v0.2"' in source
+    assert 'CODE_TAG = "engine-x-code-v0.3"' in source
     assert 'get_secret("GITHUB_TOKEN")' in source
     assert "ghp_" not in source and "github_pat_" not in source
     assert "internal_test" not in source  # scored only after thresholds are frozen

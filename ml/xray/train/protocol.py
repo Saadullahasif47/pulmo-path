@@ -1,6 +1,9 @@
-"""Training settings frozen by Paper 1 protocol v1 Section 4 (no PyTorch import here).
+"""Training settings frozen by Paper 1 protocol v1 Section 4 and Amendments 3-4 (no PyTorch
+import here).
 
-Every training entry point reads these; nothing in a notebook may override them.
+Every training entry point reads these; nothing in a notebook may override them. DenseNet-121 is
+the primary backbone, trained with 5 seeds; the other two are exploratory, with 3 seeds
+(Amendment 3 item 2).
 """
 
 from typing import Final, Literal
@@ -8,10 +11,19 @@ from typing import Final, Literal
 Backbone = Literal["densenet121", "efficientnet_b0", "mobilenet_v3_large"]
 InputMode = Literal["full", "crop"]
 
-PROTOCOL_TAG: Final = "paper1-protocol-v1.2"
+PROTOCOL_TAG: Final = "paper1-protocol-v1.4"
 BACKBONES: Final[tuple[Backbone, ...]] = ("densenet121", "efficientnet_b0", "mobilenet_v3_large")
+PRIMARY_BACKBONE: Final[Backbone] = "densenet121"
 INPUT_MODES: Final[tuple[InputMode, ...]] = ("full", "crop")
-SEEDS: Final = (13, 42, 2027)
+PRIMARY_SEEDS: Final = (13, 42, 2027, 7, 99)
+EXPLORATORY_SEEDS: Final = (13, 42, 2027)
+
+
+def seeds_for(backbone: str) -> tuple[int, ...]:
+    if backbone not in BACKBONES:
+        raise ValueError(f"unknown backbone: {backbone!r}")
+    return PRIMARY_SEEDS if backbone == PRIMARY_BACKBONE else EXPLORATORY_SEEDS
+
 
 IMAGE_SIZE: Final = 512
 LEARNING_RATE: Final = 1e-4

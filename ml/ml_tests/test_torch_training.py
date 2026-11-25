@@ -10,6 +10,7 @@ from PIL import Image
 
 torch = pytest.importorskip("torch")
 
+from xray.data.labels import Category  # noqa: E402 - after importorskip
 from xray.seg.unet import LungUNet, dice_bce_loss, dice_score  # noqa: E402 - after importorskip
 from xray.tb.models import TbClassifier  # noqa: E402 - after importorskip
 from xray.train import loops  # noqa: E402 - after importorskip
@@ -70,7 +71,8 @@ def _write_images(tmp_path: Path, count: int) -> list[Record]:
         path = tmp_path / f"img{i}.png"
         Image.fromarray(pixels).save(path)
         zones = (i % 2, 0, 0, 0, 0, 0)
-        records.append(Record(f"img{i}", path, i % 2, zones, Box(10, 5, 70, 55)))
+        category = Category.TB_ACTIVE if i % 2 else Category.HEALTHY
+        records.append(Record(f"img{i}", path, i % 2, zones, category, Box(10, 5, 70, 55)))
     return records
 
 
@@ -87,7 +89,10 @@ def test_datasets_produce_normalised_three_channel_inputs(tmp_path: Path) -> Non
         1,
     )
     assert crop[0].image.shape == (3, SIZE, SIZE)
-    no_box = [Record("x", records[0].path, 0, (0,) * 6)]
+    no_box = [Record("x", records[0].path, 0, (0,) * 6, Category.HEALTHY)]
+    blanked = ClassificationDataset(records, "full", augment=False, size=SIZE, border=0.25)
+    assert blanked[0].image.shape == (3, SIZE, SIZE)
+    assert not torch.equal(blanked[0].image, full[0].image)
     with pytest.raises(ValueError, match="crop box"):
         ClassificationDataset(no_box, "crop", augment=False)
 

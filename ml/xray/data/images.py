@@ -100,3 +100,25 @@ class Letterbox:
 
 def crop(pixels: Gray, box: Box) -> Gray:
     return pixels[box.top : box.bottom, box.left : box.right]
+
+
+BORDER_SHARE: Final = 0.05  # Pakistani-set check: each side's outer 5% (Amendment 4 item 4)
+
+
+def blank_border(pixels: Gray, share: float) -> Gray:
+    """A copy with the outer ``share`` of each side set to 0 (black).
+
+    Blanking instead of cutting keeps every crop box valid in source-image pixels.
+    """
+    if not 0 <= share < 0.5:
+        raise ValueError("border share must be in [0, 0.5)")
+    out = pixels.copy()
+    rows, cols = out.shape
+    top, side = round(share * rows), round(share * cols)
+    if top:
+        out[:top] = 0
+        out[rows - top :] = 0
+    if side:
+        out[:, :side] = 0
+        out[:, cols - side :] = 0
+    return out
