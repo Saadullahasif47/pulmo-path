@@ -1,0 +1,91 @@
+{
+  "coverage": {
+    "daily_questionnaire": {
+      "max_share": 1.0,
+      "median_share_of_days": 0.541,
+      "min_share": 0.037,
+      "participants_with_data": 22,
+      "patient_days": 1583
+    },
+    "environment": {
+      "max_share": 1.0,
+      "median_share_of_days": 0.587,
+      "min_share": 0.056,
+      "participants_with_data": 22,
+      "patient_days": 1657
+    },
+    "peak_flow": {
+      "max_share": 0.919,
+      "median_share_of_days": 0.139,
+      "min_share": 0.0,
+      "participants_with_data": 16,
+      "patient_days": 1099
+    },
+    "smart_inhaler": {
+      "max_share": 0.989,
+      "median_share_of_days": 0.095,
+      "min_share": 0.0,
+      "participants_with_data": 17,
+      "patient_days": 694
+    },
+    "weekly_questionnaire": {
+      "max_share": 0.5,
+      "median_share_of_days": 0.132,
+      "min_share": 0.028,
+      "participants_with_data": 22,
+      "patient_days": 324
+    }
+  },
+  "dataset": "AAMOS-00, doi:10.7488/ds/3775 (CC BY 4.0, source register S9)",
+  "feasibility": {
+    "candidate_features": 8,
+    "events_per_feature": 4.88,
+    "independent_episodes": 39,
+    "meets_rule_of_thumb": false,
+    "participants_with_episode": 8
+  },
+  "follow_up_days": {
+    "max": 185,
+    "median": 152.0,
+    "min": 2
+  },
+  "participants": 22,
+  "peak_flow_vs_stated_best": {
+    "deciles_share_of_best": [
+      0.72,
+      0.775,
+      0.811,
+      0.853,
+      0.889,
+      0.925,
+      0.948,
+      0.98,
+      1.073
+    ],
+    "median_share_of_best": 0.889,
+    "participants_with_stated_best": 21,
+    "readings": 1286,
+    "readings_outside_50_900_l_min": 0
+  },
+  "primary_outcome_proxy": {
+    "definition": "self-reported: systemic steroids more than usual, emergency visit or admission (weekly questionnaire); not clinician-confirmed, course length not recorded",
+    "event_reports": {
+      "emergency_visit": 7,
+      "hospital_admission": 6,
+      "oral_steroids_more_than_usual": 43
+    },
+    "independent_episodes": 39,
+    "independent_episodes_conservative": 19,
+    "missing_steroid_answers": 1,
+    "participants_with_episode": 8,
+    "weekly_reports": 324
+  },
+  "secondary_outcome": "not definable: AAMOS-00 has no clinician-signed action-plan zones (DEC-17)",
+  "self_reported_severity": {
+    "Mild": 2,
+    "Moderate": 12,
+    "Severe": 7,
+    "Very severe": 1
+  },
+  "step": "0.16"
+}

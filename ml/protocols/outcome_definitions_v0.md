@@ -110,6 +110,9 @@ added and compared when available. **Days, decided (DEC-15):** every day from 1 
   in the yellow zone or worse on the clinician-signed plan; the pulmonologist confirms.
 - The two are never merged. "Insufficient events to train a deployable model" is an acceptable,
   reportable conclusion.
+- AAMOS-00 audit (Step 0.16, [report](../risk/aamos00_audit.md)): the primary outcome is
+  available only as a self-reported proxy, the secondary not at all, and events are too few for a
+  deployable model.
 
 ## 4. Decisions
 
