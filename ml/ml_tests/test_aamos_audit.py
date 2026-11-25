@@ -1,8 +1,10 @@
-"""AAMOS-00 audit (Step 0.16): event dating, episodes, coverage and missing values, on tiny
-hand-made files in the AAMOS-00 layout (not the real data)."""
+"""AAMOS-00 feasibility check (Step 0.16; DEC-16, DEC-17): event dating, episodes, the
+peak-flow proxy, coverage, missing values and the Riley sample size, on tiny hand-made files in
+the AAMOS-00 layout (not the real data)."""
 
 import csv
 import json
+import math
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -78,7 +80,7 @@ def _dataset(root: Path) -> None:
     _csv(
         root / "anonym_aamos00_peakflow.csv",
         ["user_key", "date", "pef_max"],
-        [[101, 1, 400], [101, 2, 450], [102, 1, 300]],
+        [[101, 1, 380], [101, 2, 390], [101, 3, 450], [102, 1, 300]],  # 101: 2 days below 400
     )
     _csv(root / "anonym_aamos00_smartinhaler.csv", ["user_key", "date"], [[101, 3]])
     _csv(root / "anonym_aamos00_environment.csv", ["user_key", "date"], [[101, 1], [102, 1]])
@@ -95,14 +97,17 @@ def test_the_audit_reports_coverage_outcomes_and_feasibility(tmp_path: Path) -> 
     assert coverage["daily_questionnaire"]["median_share_of_days"] == 0.75  # 1.0 and 0.5
     pef = summary["peak_flow_vs_stated_best"]
     assert isinstance(pef, dict)
-    assert (pef["readings"], pef["median_share_of_best"]) == (2, 0.85)  # 102's best is NA
+    assert (pef["readings"], pef["median_share_of_best"]) == (3, 0.78)  # 102's best is NA
     proxy = summary["primary_outcome_proxy"]
     assert isinstance(proxy, dict)
     assert proxy["event_reports"] == {"emergency_visit": 1, "oral_steroids_more_than_usual": 1}
     assert proxy["independent_episodes"] == 1  # days 5 and 6: one episode
     feasibility = summary["feasibility"]
-    assert isinstance(feasibility, dict) and feasibility["meets_rule_of_thumb"] is False
-    assert "not definable" in str(summary["secondary_outcome"])
+    assert isinstance(feasibility, dict) and feasibility["model_development_supported"] is False
+    assert (feasibility["participant_days"], feasibility["outcome_days"]) == (15, 5)  # days 0-4
+    assert "not counted" in str(summary["moderate_events"])
+    proxy_pef = summary["peak_flow_proxy"]
+    assert isinstance(proxy_pef, dict) and proxy_pef["independent_episodes"] == 1
 
 
 def test_the_command_writes_the_report_and_its_figures(tmp_path: Path) -> None:
@@ -111,7 +116,7 @@ def test_the_command_writes_the_report_and_its_figures(tmp_path: Path) -> None:
 
     assert audit.main(["--data", str(tmp_path / "data"), "--out", str(tmp_path / "out")]) == 0
     report = (tmp_path / "out" / "aamos00_audit.md").read_text(encoding="utf-8")
-    assert "too few independent events" in report
+    assert "model development is not supported" in report
     assert "AAMOS-00 study" in report  # the depositors' acknowledgement
     figures = json.loads((tmp_path / "out" / "aamos00_audit.json").read_text(encoding="utf-8"))
     assert figures["step"] == "0.16"
@@ -120,3 +125,28 @@ def test_the_command_writes_the_report_and_its_figures(tmp_path: Path) -> None:
 def test_malformed_summaries_are_refused() -> None:
     with pytest.raises(TypeError):
         audit.render({"feasibility": [], "primary_outcome_proxy": {}, "follow_up_days": {}})
+
+
+def test_peak_flow_proxy_needs_two_consecutive_low_days() -> None:
+    info = [{"user_key": "1", "pef_best": "500"}]
+    rows = [
+        {"user_key": "1", "date": str(d), "pef_max": str(v)}
+        for d, v in ((1, 390), (3, 390), (4, 390), (5, 380), (9, 450))
+    ]
+
+    assert [e.day for e in audit.pef_proxy_events(info, rows)] == [3]  # day 1 stands alone
+
+
+def test_riley_sample_size_matches_the_published_formulas() -> None:
+    # Riley et al. BMJ 2020: outcome proportion 0.5, 10 predictors, max R2_CS 0.75.
+    size = audit.riley_sample_size(0.5, 10, r2_share=0.1)
+
+    assert size.max_r2_cs == pytest.approx(0.75, abs=1e-4)
+    r2 = 0.075
+    expected_1 = 10 / ((0.9 - 1) * math.log(1 - r2 / 0.9))
+    assert size.n_shrinkage == math.ceil(expected_1)
+    assert size.n_intercept == math.ceil((1.959964 / 0.05) ** 2 * 0.25)  # 385
+    assert size.required_n == max(size.n_shrinkage, size.n_optimism, size.n_intercept)
+    assert size.required_events == math.ceil(size.required_n * 0.5)
+    with pytest.raises(ValueError):
+        audit.riley_sample_size(0.0, 8)

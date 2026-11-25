@@ -1,4 +1,7 @@
-"""AAMOS-00 data audit for the optional Engine C (Step 0.16; plan Section 5.3; DEC-16, DEC-17).
+"""AAMOS-00 feasibility check for Paper 2 (Step 0.16; DEC-16 and DEC-17 as revised 2026-11-25).
+
+The supervisor removed Engine C from the FYP on 2026-11-25. This check stays as a Paper 2
+finding: whether AAMOS-00 could support an attack-risk model at all.
 
 ``python -m risk.aamos_audit --data ml/data/aamos00 --out ml/risk``
 
@@ -12,11 +15,20 @@ plan 5.3 item 2) and reports, as aggregates only:
   happened (and how many days ago), but not course length or what an emergency visit needed.
   So only a self-reported proxy is counted, never called clinician-confirmed. Events at least
   7 days apart count as separate episodes (DEC-16);
-- the secondary outcome (DEC-17) needs action-plan zones signed by a clinician. AAMOS-00 has none,
-  so it is reported as not definable; peak flow as a share of the participant's own stated best
-  is described, with no threshold applied;
-- events per candidate feature, the usual feasibility check for a regression model. "Too few
-  events to train a deployable model" is an acceptable conclusion (plan 5.3 item 11).
+- event counts by definition (DEC-17): severe (the proxy above); moderate (ATS/ERS 2009: worse
+  symptoms, lung function and reliever use for at least 2 days) is **not counted**, because
+  AAMOS-00's daily items record usual symptoms (yes/no) and reliever puffs, not change from the
+  participant's baseline, and how much change counts is the pulmonologist's call; a peak-flow
+  proxy (peak flow below 80% of the participant's own stated best on at least 2 consecutive
+  days, the yellow zone of the NAEPP EPR-3 2007 action plan) is counted and labelled as a proxy;
+- per-participant event counts and how many days each data source covers (missingness);
+- the sample size an 8-predictor logistic model would need by the Riley et al. criteria (BMJ
+  2020; the ``pmsampsize`` method), against what AAMOS-00 has. The unit is a participant-day
+  with a daily questionnaire; the outcome is a severe-proxy episode starting within the next
+  7 days (DEC-16's primary horizon). The anticipated Cox-Snell R-squared is 15% of its maximum,
+  Riley's conservative default when no earlier model exists. Days of one participant are not
+  independent, so the true requirement is larger still. "Model development is not supported"
+  is an acceptable, reportable conclusion.
 
 Dates in AAMOS-00 are days after each participant started phase 2.
 """
@@ -24,6 +36,7 @@ Dates in AAMOS-00 are days after each participant started phase 2.
 import argparse
 import csv
 import json
+import math
 import statistics
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
@@ -45,18 +58,30 @@ CANDIDATE_FEATURES: Final = (  # plan 5.3 item 2
     "temperature",
     "humidity",
 )
-EVENTS_PER_FEATURE_RULE: Final = 10  # rule of thumb for logistic regression (Peduzzi 1996)
 ORAL_MORE_THAN_USUAL: Final = 3
+HORIZON_DAYS: Final = 7  # DEC-16 primary horizon
+PEF_PROXY_SHARE: Final = 0.80  # NAEPP EPR-3 (2007) yellow zone: below 80% of personal best
+PEF_PROXY_DAYS: Final = 2  # consecutive days (ATS/ERS 2009 moderate exacerbation duration)
+TARGET_SHRINKAGE: Final = 0.9  # Riley et al. 2020, criterion 1
+OPTIMISM_DELTA: Final = 0.05  # criterion 2: R-squared optimism at most 0.05
+INTERCEPT_MARGIN: Final = 0.05  # criterion 3: outcome proportion within +-0.05
+R2_SHARE_OF_MAX: Final = 0.15  # anticipated Cox-Snell R-squared, conservative default
+Z_95: Final = 1.959964
 PROXY_DEFINITION: Final = (
     "self-reported: systemic steroids more than usual, emergency visit or admission (weekly "
     "questionnaire); not clinician-confirmed, course length not recorded"
 )
-SECONDARY_NOT_DEFINABLE: Final = (
-    "not definable: AAMOS-00 has no clinician-signed action-plan zones (DEC-17)"
+MODERATE_NOT_COUNTED: Final = (
+    "not counted: AAMOS-00 records usual symptoms and reliever puffs, not change from baseline; "
+    "the pulmonologist defines what deterioration counts"
 )
-TOO_FEW_EVENTS: Final = (
-    "too few independent events to train a deployable model (an acceptable, reportable "
-    "conclusion, plan 5.3 item 11)"
+PEF_PROXY_DEFINITION: Final = (
+    "proxy: peak flow below 80% of the participant's stated best on at least 2 consecutive days "
+    "(NAEPP EPR-3 2007 yellow zone); not clinician-confirmed"
+)
+NOT_SUPPORTED: Final = (
+    "model development is not supported: AAMOS-00 has fewer independent events than the Riley "
+    "criteria require (an acceptable, reportable conclusion)"
 )
 
 Row = dict[str, str]
@@ -140,6 +165,25 @@ def coverage(info: Sequence[Row], sources: Mapping[str, Sequence[Row]]) -> dict[
     return result
 
 
+def pef_proxy_events(info: Sequence[Row], peakflow: Sequence[Row]) -> list[Event]:
+    """Days starting a run of at least 2 consecutive days below 80% of the stated best."""
+    best = {
+        r["user_key"]: b for r in info if (b := number(r.get("pef_best"))) is not None and b > 0
+    }
+    low: defaultdict[str, set[int]] = defaultdict(set)
+    for row in peakflow:
+        value, user = number(row.get("pef_max")), row["user_key"]
+        if value is not None and user in best and value < PEF_PROXY_SHARE * best[user]:
+            low[user].add(int(row["date"]))
+    events = []
+    for user, days in low.items():
+        for day in sorted(days):
+            run = all(day + k in days for k in range(PEF_PROXY_DAYS))
+            if run and day - 1 not in days:
+                events.append(Event(user, day, "peak_flow_proxy"))
+    return sorted(events, key=lambda e: (e.user, e.day))
+
+
 def pef_vs_best(info: Sequence[Row], peakflow: Sequence[Row]) -> dict[str, object]:
     """Peak flow as a share of the participant's own stated best (descriptive, no threshold)."""
     best = {
@@ -159,12 +203,61 @@ def pef_vs_best(info: Sequence[Row], peakflow: Sequence[Row]) -> dict[str, objec
 
 
 @dataclass(frozen=True, slots=True)
-class Feasibility:
-    independent_episodes: int
-    participants_with_episode: int
-    candidate_features: int
-    events_per_feature: float
-    meets_rule_of_thumb: bool
+class SampleSize:
+    """Riley et al. (BMJ 2020) minimum sample size for a binary-outcome prediction model."""
+
+    prevalence: float
+    parameters: int
+    max_r2_cs: float
+    anticipated_r2_cs: float
+    n_shrinkage: int  # criterion 1: expected shrinkage at least 0.9
+    n_optimism: int  # criterion 2: R-squared optimism at most 0.05
+    n_intercept: int  # criterion 3: outcome proportion estimated within +-0.05
+    required_n: int
+    required_events: int
+
+
+def riley_sample_size(
+    prevalence: float, parameters: int, r2_share: float = R2_SHARE_OF_MAX
+) -> SampleSize:
+    if not 0 < prevalence < 1 or parameters < 1 or not 0 < r2_share < 1:
+        raise ValueError("need 0 < prevalence < 1, parameters >= 1 and 0 < r2_share < 1")
+    phi = prevalence
+    null_log_likelihood = phi * math.log(phi) + (1 - phi) * math.log(1 - phi)  # per observation
+    max_r2 = 1 - math.exp(2 * null_log_likelihood)
+    r2 = r2_share * max_r2
+    n1 = parameters / ((TARGET_SHRINKAGE - 1) * math.log(1 - r2 / TARGET_SHRINKAGE))
+    shrinkage = r2 / (r2 + OPTIMISM_DELTA * max_r2)
+    n2 = parameters / ((shrinkage - 1) * math.log(1 - r2 / shrinkage))
+    n3 = (Z_95 / INTERCEPT_MARGIN) ** 2 * phi * (1 - phi)
+    sizes = [math.ceil(n) for n in (n1, n2, n3)]
+    required = max(sizes)
+    return SampleSize(
+        round(phi, 4),
+        parameters,
+        round(max_r2, 4),
+        round(r2, 4),
+        sizes[0],
+        sizes[1],
+        sizes[2],
+        required,
+        math.ceil(required * phi),
+    )
+
+
+def outcome_days(
+    daily: Sequence[Row], starts: dict[str, list[int]], horizon: int = HORIZON_DAYS
+) -> tuple[int, int]:
+    """(participant-days with a daily questionnaire, those followed by an episode start within
+    ``horizon`` days)."""
+    days = _days(daily)
+    total = positive = 0
+    for user, user_days in days.items():
+        user_starts = starts.get(user, [])
+        for day in user_days:
+            total += 1
+            positive += any(day < s <= day + horizon for s in user_starts)
+    return total, positive
 
 
 def audit(data: Path) -> dict[str, object]:
@@ -180,13 +273,20 @@ def audit(data: Path) -> dict[str, object]:
     events = weekly_events(weekly)
     found = episodes(events)
     total = sum(len(v) for v in found.values())
-    feasibility = Feasibility(
-        independent_episodes=total,
-        participants_with_episode=sum(1 for v in found.values() if v),
-        candidate_features=len(CANDIDATE_FEATURES),
-        events_per_feature=round(total / len(CANDIDATE_FEATURES), 2),
-        meets_rule_of_thumb=total >= EVENTS_PER_FEATURE_RULE * len(CANDIDATE_FEATURES),
+    pef_events = pef_proxy_events(info, sources["peak_flow"])
+    pef_found = episodes(pef_events)
+    participant_days, positive_days = outcome_days(sources["daily_questionnaire"], found)
+    size = (
+        riley_sample_size(positive_days / participant_days, len(CANDIDATE_FEATURES))
+        if 0 < positive_days < participant_days
+        else None
     )
+    # One episode marks up to 7 outcome days, and days of one person are correlated, so the
+    # event count compared with the requirement is the independent episodes, not outcome days.
+    supported = (
+        size is not None and participant_days >= size.required_n and total >= size.required_events
+    )
+    per_participant = sorted((len(found.get(r["user_key"], [])) for r in info), reverse=True)
     kinds: defaultdict[str, int] = defaultdict(int)
     for event in events:
         kinds[event.kind] += 1
@@ -209,44 +309,82 @@ def audit(data: Path) -> dict[str, object]:
             "definition": PROXY_DEFINITION,
             "event_reports": dict(sorted(kinds.items())),
             "independent_episodes": total,
-            "participants_with_episode": feasibility.participants_with_episode,
+            "participants_with_episode": sum(1 for v in found.values() if v),
+            "episodes_per_participant": per_participant,
             "independent_episodes_conservative": sum(
                 len(v) for v in episodes(events, CONSERVATIVE_GAP_DAYS).values()
             ),
             "weekly_reports": len(weekly),
             "missing_steroid_answers": sum(1 for r in weekly if number(r["weekly_oral"]) is None),
         },
-        "secondary_outcome": SECONDARY_NOT_DEFINABLE,
+        "moderate_events": MODERATE_NOT_COUNTED,
+        "peak_flow_proxy": {
+            "definition": PEF_PROXY_DEFINITION,
+            "independent_episodes": sum(len(v) for v in pef_found.values()),
+            "participants_with_episode": sum(1 for v in pef_found.values() if v),
+        },
         "peak_flow_vs_stated_best": pef_vs_best(info, sources["peak_flow"]),
-        "feasibility": asdict(feasibility),
+        "feasibility": {
+            "method": "Riley et al. BMJ 2020 (pmsampsize), binary outcome",
+            "candidate_predictors": len(CANDIDATE_FEATURES),
+            "unit": "participant-day with a daily questionnaire",
+            "outcome": f"severe-proxy episode starting within {HORIZON_DAYS} days",
+            "participant_days": participant_days,
+            "outcome_days": positive_days,
+            "independent_events": total,
+            "events_compared": "independent episodes (outcome days overlap within an episode)",
+            "participants": len(info),
+            "required": asdict(size) if size is not None else None,
+            "model_development_supported": supported,
+        },
     }
 
 
 def render(summary: dict[str, object]) -> str:
-    f = summary["feasibility"]
-    proxy = summary["primary_outcome_proxy"]
-    follow = summary["follow_up_days"]
-    if not isinstance(f, dict) or not isinstance(proxy, dict) or not isinstance(follow, dict):
+    f = summary.get("feasibility")
+    proxy = summary.get("primary_outcome_proxy")
+    follow = summary.get("follow_up_days")
+    pef = summary.get("peak_flow_proxy")
+    if not (
+        isinstance(f, dict)
+        and isinstance(proxy, dict)
+        and isinstance(follow, dict)
+        and isinstance(pef, dict)
+    ):
         raise TypeError("audit summary is malformed")
+    required = f["required"]
+    if isinstance(required, dict):
+        need = (
+            f"at least {required['required_n']} participant-days with "
+            f"{required['required_events']} events (outcome rate {required['prevalence']})"
+        )
+    else:
+        need = "not computable (no outcome days)"
     verdict = (
-        "enough events for an exploratory regression model"
-        if f["meets_rule_of_thumb"]
-        else TOO_FEW_EVENTS
+        "the data meet the Riley criteria for an exploratory model"
+        if f["model_development_supported"]
+        else NOT_SUPPORTED
     )
     return (
-        "# AAMOS-00 audit (Step 0.16)\n\n"
-        "Generated by `python -m risk.aamos_audit`; aggregate figures only. Optional Engine C\n"
-        "research, outside the FYP core. Full figures:\n"
+        "# AAMOS-00 feasibility check (Step 0.16; Paper 2)\n\n"
+        "Generated by `python -m risk.aamos_audit`; aggregate figures only. Engine C was removed\n"
+        "from the FYP on 2026-11-25 (DEC-17); this is reported in Paper 2. Full figures:\n"
         "[`aamos00_audit.json`](aamos00_audit.json).\n\n"
         f"- Participants: {summary['participants']}; follow-up median {follow['median']} days "
         f"(range {follow['min']}-{follow['max']}).\n"
-        f"- Primary outcome (proxy only): {f['independent_episodes']} independent episodes in "
-        f"{f['participants_with_episode']} participants; {f['events_per_feature']} per candidate "
-        f"feature ({f['candidate_features']} features; rule of thumb {EVENTS_PER_FEATURE_RULE}).\n"
-        "- Conservative count (reports in consecutive weeks merged): "
-        f"{proxy['independent_episodes_conservative']} episodes.\n"
-        "- Episodes cluster in a few participants, so the effective sample is smaller still.\n"
-        f"- Secondary outcome: {summary['secondary_outcome']}.\n"
+        f"- Severe events (self-reported proxy): {proxy['independent_episodes']} independent "
+        f"episodes in {proxy['participants_with_episode']} participants (7-day rule); "
+        f"{proxy['independent_episodes_conservative']} when reports in consecutive weeks are "
+        "merged. Per participant: "
+        f"{', '.join(str(n) for n in proxy['episodes_per_participant'])}.\n"
+        f"- Moderate events: {summary['moderate_events']}.\n"
+        f"- Peak-flow proxy: {pef['independent_episodes']} episodes in "
+        f"{pef['participants_with_episode']} participants ({pef['definition']}).\n"
+        f"- Sample size (Riley et al. 2020, {f['candidate_predictors']} predictors): {need}; "
+        f"AAMOS-00 has {f['participant_days']} participant-days and {f['outcome_days']} outcome "
+        f"days, but these come from only {f['independent_events']} independent episodes in "
+        f"{f['participants']} people (one episode marks up to {HORIZON_DAYS} outcome days, and "
+        "days of one person are not independent), so the episodes are the event count.\n"
         f"- Verdict: {verdict}.\n\n"
         "Acknowledgement (requested by the depositors): these data were contributed by the\n"
         "participants of the AAMOS-00 study as part of Kevin Tsang's PhD developed at the Usher\n"
@@ -268,7 +406,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
     )
     (out / "aamos00_audit.md").write_text(render(summary), encoding="utf-8", newline="\n")
-    print(json.dumps(summary["feasibility"]))
+    print(json.dumps(summary["feasibility"], sort_keys=True))
     return 0
 
 

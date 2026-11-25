@@ -2,7 +2,9 @@
 
 Open-Meteo serves CAMS model data on an ~11-45 km grid, not station measurements. The free API is
 for non-commercial use only (source and licence register S11); a paid plan is needed before any
-commercial use. Attribution to CAMS ENSEMBLE and Open-Meteo is required.
+commercial use. Pakistan is outside the CAMS Europe domain, so its values come from the CAMS
+global atmospheric composition forecasts (0.4 degrees, 3-hourly); attribution to CAMS and
+Open-Meteo is required.
 
 Only the fixed city points in ``regions`` are queried, never a user's location. Times are
 requested as unix seconds (UTC) to avoid any time-zone ambiguity. Values are passed on exactly as
@@ -31,7 +33,10 @@ SOURCE: Final = DataSourceInfo(
     licence_id="CC-BY-4.0",
     licence_url="https://creativecommons.org/licenses/by/4.0/",
     commercial_use_allowed=False,
-    attribution_text="Air quality data: CAMS ENSEMBLE via Open-Meteo.com",
+    attribution_text=(
+        "Air quality data: CAMS global atmospheric composition forecasts (Copernicus Atmosphere "
+        "Monitoring Service) via Open-Meteo.com"
+    ),
 )
 
 _VARIABLES: Final = {"pm2_5": Pollutant.PM25, "pm10": Pollutant.PM10}

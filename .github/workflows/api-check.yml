@@ -73,7 +73,7 @@ jobs:
         # PyTorch code (seg, tb, train datasets and loops) is type-checked in ml-torch, where it is installed.
         run: >-
           uv run --locked mypy services/api/app services/api/tests services/tb/tests ml/xray ml/risk
-          ml/ml_tests
+          ml/studies ml/ml_tests
           --exclude 'ml/xray/(seg|tb)/|ml/xray/train/(datasets|loops|cli)\.py|ml/ml_tests/test_torch_(training|cli)\.py'
 
       # Coverage is gated in api-integration, over unit and integration tests together: sign-in,
@@ -87,7 +87,7 @@ jobs:
         run: >-
           uv run --locked pytest ml/ml_tests
           --cov=xray.data --cov=xray.zones --cov=xray.metrics --cov=xray.uncertainty
-          --cov=xray.quality --cov=xray.contract --cov=xray.analysis --cov=risk
+          --cov=xray.quality --cov=xray.contract --cov=xray.analysis --cov=risk --cov=studies
           --cov-report=term-missing
           --cov-fail-under=90
 
@@ -202,12 +202,12 @@ jobs:
         run: uv pip install --require-hashes -r ml/requirements-torch-cpu.txt
 
       - name: Types (mypy --strict, PyTorch code included)
-        run: uv run --no-sync mypy ml/xray ml/risk ml/ml_tests
+        run: uv run --no-sync mypy ml/xray ml/risk ml/studies ml/ml_tests
 
       - name: Engine X tests with PyTorch (coverage)
         run: >-
           uv run --no-sync pytest ml/ml_tests
-          --cov=ml/xray --cov=ml/risk --cov-report=term-missing --cov-fail-under=90
+          --cov=ml/xray --cov=ml/risk --cov=ml/studies --cov-report=term-missing --cov-fail-under=90
 
   api-integration:
     name: api-integration

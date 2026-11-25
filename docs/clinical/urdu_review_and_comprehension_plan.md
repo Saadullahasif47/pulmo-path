@@ -57,7 +57,9 @@ dependency register D2 and D12).
 | Multiplicity | Testing many screens at 95% gives some false passes; this is stated in the report, or a family-wise adjustment is used for the red-zone screens |
 
 Lower bounds at these counts (two-sided 95% Clopper-Pearson, checked 2026-11-25): 55/60 81.6%;
-54/60 79.5%; 50/60 71.5%; 48/60 67.7%; 27/30 73.5%; 59/60 91.1%.
+54/60 79.5%; 50/60 71.5%; 48/60 67.7%; 27/30 73.5%; 59/60 91.1%. The pass rules are coded and
+tested in `ml/studies/comprehension.py` (`screen_result`), so results are scored the same way
+every time.
 
 ## 4. Layout checks (S41)
 
