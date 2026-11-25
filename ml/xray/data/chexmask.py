@@ -1,9 +1,10 @@
 """CheXmask lung masks for segmentation training (protocol v1 Section 2; Amendment 2).
 
-The PhysioNet page documents one CSV per source dataset: the image ID in the first column, then
-``Dice RCA (Max)``, ``Dice RCA (Mean)``, ``Landmarks``, ``Left Lung``, ``Right Lung``, ``Heart``,
-``Height`` and ``Width``, with masks in run-length encoding (RLE). It does not spell out the RLE
-layout, so ``decode_rle`` reads the common form (row-major, 1-based ``start length`` pairs) and
+PhysioNet has one CSV per source dataset: the image ID in the first column (``Image Index`` in
+``ChestX-Ray8.csv``, checked on 2026-11-26), then ``Dice RCA (Mean)``, ``Dice RCA (Max)``,
+``Landmarks``, ``Left Lung``, ``Right Lung``, ``Heart``, ``Height`` and ``Width``, with masks in
+run-length encoding (RLE). Columns are read by name, the ID by position. The RLE layout is not
+spelled out, so ``decode_rle`` reads the common form (row-major, 1-based ``start length`` pairs) and
 ``verified_lung_mask`` checks every decoded mask: two lungs of plausible size, side by side,
 with the patient's left lung on the image's right. A wrong layout scrambles the shapes and
 fails loudly.
