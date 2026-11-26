@@ -30,10 +30,14 @@ quota is exceeded, follow the comment in that cell.
 
 1. *Save Version*, then *Save & Run All (Commit)*, then *Save*. Kaggle runs every cell in the
    background (up to 12 hours; the browser can be closed) and keeps everything in
-   `/kaggle/working` as that version's output. The first run takes about 6-8 hours: downloads,
-   splits, the lung model (about 2 hours), packing and one classifier run.
+   `/kaggle/working` as that version's output. The first run takes about 3-5 hours: downloads,
+   splits, the lung model and packing. It trains no classifier, so it stays well inside Kaggle's
+   12-hour limit.
+   Do not use an interactive session for this: it stops when Kaggle asks "are you still there?"
+   and nobody answers, and everything in it is lost.
 2. Follow it under *View Active Events* (bottom left) or open the version's log. Every step
-   prints its progress line by line. If anything fails, the notebook stops at that cell with a
+   prints its progress line by line. Section 3 also prints how many TBX11K images were removed
+   as near-duplicates and as matches of Shenzhen or Montgomery: send those three numbers. If anything fails, the notebook stops at that cell with a
    message saying what went wrong (for example a missing GPU, the TBX11K Drive quota, a missing
    NIH input or an expired token); send that message.
 3. When it finishes, check that the log shows `'target_met': True` for the lung model (Dice at

@@ -70,6 +70,12 @@ class FakeKaggle:
             for file in ("splits.tsv", "boxes.json"):
                 _write(out / file)
             _write(out / "splits.json", '{"counts": {}}')
+            removed: dict[str, list[str]] = {
+                "removed": [],
+                "conflicts": [],
+                "matching_shenzhen_or_montgomery": [],
+            }
+            _write(out / "removed.json", json.dumps(removed))
         elif name == "external-split":
             _write(out / f"{parsed.dataset}.tsv")
         elif name == "chexmask-pairs":
@@ -171,25 +177,32 @@ def test_first_session_then_a_resumed_session(
         "seg-train",
         "seg-eval",
         "seg-predict",
-        "cls-train",
-        "cls-predict",
-        "cls-predict",
-    ]
+    ]  # the first session trains no classifier, so it stays well inside Kaggle's 12 hours
     work = tmp_path / "s1" / "working"
-    assert (work / "carry" / "tbx11k.tar").is_file()
-    assert (work / "runs" / "densenet121-crop-13" / "calibration.npz").is_file()
+    assert (work / "carry" / "tbx11k.tar").is_file() and not (work / "runs").exists()
 
     # Kaggle keeps /kaggle/working as the version's output; attached, it appears under input.
-    (inputs / "notebooks" / "me").mkdir(parents=True)
-    os.replace(work, inputs / "notebooks" / "me" / "lungguard")
-    second = FakeKaggle()
+    def save_and_attach(session: str, name: str) -> None:
+        (inputs / "notebooks" / name).mkdir(parents=True)
+        os.replace(tmp_path / session / "working", inputs / "notebooks" / name / "lungguard")
 
+    save_and_attach("s1", "v1")
+    second = FakeKaggle()
     resumed = _run_notebook(tmp_path / "s2", inputs, second, monkeypatch)
 
     assert resumed["RESUMED"] is True
-    assert second.steps == []  # nothing re-downloaded or retrained; seed 13 is already done
+    assert second.steps == ["cls-train", "cls-predict", "cls-predict"]  # only the classifier
     assert str(resumed["TBX11K"]).startswith(str(tmp_path / "s2" / "scratch"))
+    run = tmp_path / "s2" / "working" / "runs" / "densenet121-crop-13"
+    assert (run / "calibration.npz").is_file()
     assert (tmp_path / "s2" / "working" / "carry" / "manifest.json").is_file()
+
+    # Next session: only the newest version is attached; a finished run is never retrained.
+    (inputs / "notebooks" / "v1").rename(tmp_path / "old-version-detached")
+    save_and_attach("s2", "v2")
+    third = FakeKaggle()
+    _run_notebook(tmp_path / "s3", inputs, third, monkeypatch)
+    assert third.steps == []
 
 
 def test_the_real_helpers_show_output_and_stop_on_failure(
