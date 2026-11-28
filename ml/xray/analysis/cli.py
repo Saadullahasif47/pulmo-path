@@ -10,6 +10,8 @@
                  difference-in-differences).
 4. ``power``     the RQ1 power simulation (Amendment 3 item 7).
 5. ``shortcut``  the Pakistani-set image-property checks and shortcut probe (DEC-22).
+0. ``check-incoming`` verify the notebook's ``lungguard_runs.zip`` (SHA-256 manifest) and
+                 unpack it; lists the protocol runs still missing.
 6. ``report``    the paper's results tables and SVG figures from one configuration
                  (``xray.analysis.report``).
 
@@ -22,7 +24,7 @@ from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
 
-from xray.analysis import power, shortcut
+from xray.analysis import incoming, power, shortcut
 from xray.analysis import report as paper_report
 from xray.analysis.evaluate import evaluate, site_recalibrated
 from xray.analysis.freeze import FrozenPoint, freeze, sha256_text
@@ -84,6 +86,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--root", required=True)
     p.add_argument("--out", required=True)
 
+    p = steps.add_parser("check-incoming")
+    p.add_argument("--zip", required=True, help="lungguard_runs.zip from the notebook's section 6")
+    p.add_argument("--out", required=True, help="for example ml/results_incoming")
+
     p = steps.add_parser("report")
     p.add_argument("--config", required=True, help="frozen points, per-set seed files, rq1")
     p.add_argument("--out", required=True, help="folder for results_tables.md and figures/")
@@ -106,6 +112,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         sites = {name: _arms(entry) for name, entry in config["sites"].items()}
         internal = _arms(config["internal"]) if config.get("internal") else None
         _write(out, _json(rq1(sites, internal)))
+    elif args.step == "check-incoming":
+        found = incoming.check_and_extract(Path(args.zip), out)
+        print(
+            f"{len(found.runs)} runs, {found.files} files verified (code {found.code_tag}, "
+            f"packed {found.packed_at})"
+        )
+        print("runs:", ", ".join(found.runs) or "none")
+        print("still missing:", ", ".join(found.missing) or "none")
     elif args.step == "report":
         built = paper_report.build_report(Path(args.config))
         paper_report.write_report(built, out)
