@@ -22,7 +22,8 @@ Proposed allocation: 153 internal test (56 TB, 97 normal), 122 Shenzhen (62 TB, 
 ## 2. Building the kit on Kaggle (where the images are)
 
 In a separate session, not a training one: attach the latest saved version as usual, set
-`CODE_TAG` to the first code tag that includes `photo-kit`, and add this cell after section 1b:
+`CODE_TAG = "engine-x-code-v0.7"` (the first tag with `photo-kit`; it changes nothing in
+training), and add this cell after section 1b:
 
 ```python
 step(
