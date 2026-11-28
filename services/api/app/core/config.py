@@ -64,6 +64,8 @@ class Settings(BaseSettings):
     sandbox_mode: bool = False
     research_lab_enabled: bool = False
     tb_feature_enabled: bool = False
+    # Sandbox image folder for Lung Check uploads (encrypted files); the R2 bucket replaces it.
+    research_upload_dir: str | None = None
 
     @property
     def is_production(self) -> bool:

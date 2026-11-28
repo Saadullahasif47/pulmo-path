@@ -62,7 +62,7 @@ never passed, so CI lists every pending case.
 | S47 | Tier computed with placeholder rules | Partial | No tier is computed yet; the planner shows certainty "limited" with the reason that doctor-approved rules are pending (`PlannerScreen.test.tsx`); template TPL-PLACEHOLDER-RULES drafted |
 | S48 | X-ray-derived input outside sandbox before G9 | Partial | `authz/test_rls.py::test_x_ray_derived_inputs_are_impossible_outside_sandbox`; `test_config.py` (TB feature needs SANDBOX_MODE; production is never a sandbox); the TB-service call guard comes with the upload pipeline |
 | S49 | On TB treatment or cough for 2+ weeks | Partial | On TB treatment: `test_companion_engine.py`, `auth/test_companion.py` (`care_referral_first`), `LungProfileScreen.test.tsx` (notice shown first); the TPL-CARE-REFERRAL wording and the cough criterion wait for G2 |
-| S50 | Photo shows a name, ID or hospital number | Pending | Stage 3 (crop/blur step) |
+| S50 | Photo shows a name, ID or hospital number | Partial | `test_research_upload.py` (all metadata dropped: EXIF with GPS and phone model, appended data; pixels re-encoded); text burnt into the pixels needs the phone's crop step and a second PHI scan (later) |
 | S51 | X-ray older than the clinician-set limit | Pending | Stage 3; rule VUL-002 drafted |
 | S52 | Engine E: never-smoker | Partial | `test_research_schema.py` (no score when not applicable); wording Stage 3 |
 | S53 | Engine E: applicable user | Pending | Stage 3 (Research Lab) |

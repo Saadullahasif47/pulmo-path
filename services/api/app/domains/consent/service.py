@@ -98,6 +98,11 @@ class ConsentService:
             rows = await repo.published_documents(connection, language)
         return [ConsentDocument.model_validate(dict(row)) for row in rows]
 
+    async def has_active_grant(self, principal: Principal, consent_type: str) -> bool:
+        """Whether the person's latest decision of this type is a grant not withdrawn."""
+        async with transaction(self._engine, principal.user_id) as connection:
+            return await repo.has_active_grant(connection, principal.user_id, consent_type)
+
     async def consents(self, principal: Principal) -> list[ConsentRecord]:
         async with transaction(self._engine, principal.user_id) as connection:
             rows = await repo.consents_of(connection, principal.user_id)

@@ -133,6 +133,21 @@ async def consent_type_of(
     return None if value is None else str(value)
 
 
+async def has_active_grant(connection: AsyncConnection, user: uuid.UUID, consent_type: str) -> bool:
+    """True when the person's latest decision of this type is a grant that is not withdrawn."""
+    row = (
+        await connection.execute(
+            text(
+                "SELECT granted, withdrawn_at FROM consents "
+                "WHERE user_id = :user AND consent_type = :type "
+                "ORDER BY granted_at DESC LIMIT 1"
+            ),
+            {"user": user, "type": consent_type},
+        )
+    ).first()
+    return row is not None and bool(row.granted) and row.withdrawn_at is None
+
+
 async def withdraw_consent(connection: AsyncConnection, consent: uuid.UUID) -> None:
     await connection.execute(
         text("UPDATE consents SET withdrawn_at = NOW() WHERE id = :id"), {"id": consent}

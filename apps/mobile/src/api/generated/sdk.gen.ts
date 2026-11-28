@@ -79,6 +79,9 @@ import type {
   TotpVerifyData,
   TotpVerifyErrors,
   TotpVerifyResponses,
+  UploadXrayData,
+  UploadXrayErrors,
+  UploadXrayResponses,
   WithdrawData,
   WithdrawErrors,
   WithdrawResponses,
@@ -555,4 +558,24 @@ export const ready = <ThrowOnError extends boolean = false>(
   (options?.client ?? client).get<ReadyResponses, ReadyErrors, ThrowOnError>({
     url: '/api/v1/ready',
     ...options,
+  });
+
+/**
+ * Upload Xray
+ *
+ * Upload a chest X-ray photo or image for Lung Check research (sandbox only; needs the
+ * X-ray processing consent). The image is cleaned of all metadata and stored encrypted.
+ */
+export const uploadXray = <ThrowOnError extends boolean = false>(
+  options: Options<UploadXrayData, ThrowOnError>,
+): RequestResult<UploadXrayResponses, UploadXrayErrors, ThrowOnError> =>
+  (options.client ?? client).post<UploadXrayResponses, UploadXrayErrors, ThrowOnError>({
+    bodySerializer: null,
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/research/xray-uploads',
+    ...options,
+    headers: {
+      'content-type': 'image/jpeg',
+      ...options.headers,
+    },
   });
