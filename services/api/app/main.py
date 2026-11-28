@@ -3,6 +3,7 @@
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from datetime import timedelta
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
@@ -22,6 +23,8 @@ from app.domains.auth.sms import ConsoleSmsSender, SmsSender
 from app.domains.companion.service import CompanionService
 from app.domains.consent.service import ConsentService, SharingService
 from app.domains.exposure.service import PlannerService
+from app.domains.research.service import ResearchService
+from app.integrations.research_store import EncryptedFileStore
 from app.routers import (
     auth,
     clinics,
@@ -31,6 +34,7 @@ from app.routers import (
     health,
     me,
     planner,
+    research,
     sharing,
 )
 
@@ -95,6 +99,16 @@ def create_app(
         app.state.consent = ConsentService(infrastructure.engine)
         app.state.data_requests = DataRequestService(infrastructure.engine)
         app.state.companion = CompanionService(infrastructure.engine)
+        store = (
+            EncryptedFileStore(Path(settings.research_upload_dir), keys.field_encryption_key)
+            if settings.research_upload_dir
+            else None
+        )
+        app.state.research = ResearchService(
+            enabled=settings.research_lab_enabled and settings.tb_feature_enabled,
+            consents=app.state.consent,
+            store=store,
+        )
         app.state.planner = PlannerService(
             ForecastReader(infrastructure.engine),
             stale_after=timedelta(minutes=settings.aq_stale_after_min),
@@ -111,6 +125,7 @@ def create_app(
     app.include_router(data_requests.router, prefix=API_PREFIX)
     app.include_router(planner.router, prefix=API_PREFIX)
     app.include_router(companion.router, prefix=API_PREFIX)
+    app.include_router(research.router, prefix=API_PREFIX)
     return app
 
 

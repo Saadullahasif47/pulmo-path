@@ -757,6 +757,34 @@ export type TotpSetup = {
 };
 
 /**
+ * UploadReceipt
+ *
+ * A stored, cleaned image. Scoring needs the released research model (ML-4), not yet.
+ */
+export type UploadReceipt = {
+  /**
+   * Height
+   */
+  height: number;
+  /**
+   * Sha256
+   */
+  sha256: string;
+  /**
+   * Status
+   */
+  status: 'received';
+  /**
+   * Upload Id
+   */
+  upload_id: string;
+  /**
+   * Width
+   */
+  width: number;
+};
+
+/**
  * ValidationError
  */
 export type ValidationError = {
@@ -1487,3 +1515,34 @@ export type ReadyResponses = {
 };
 
 export type ReadyResponse = ReadyResponses[keyof ReadyResponses];
+
+export type UploadXrayData = {
+  body: Blob | File;
+  headers?: {
+    /**
+     * Content-Type
+     */
+    'content-type'?: string;
+  };
+  path?: never;
+  query?: never;
+  url: '/api/v1/research/xray-uploads';
+};
+
+export type UploadXrayErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UploadXrayError = UploadXrayErrors[keyof UploadXrayErrors];
+
+export type UploadXrayResponses = {
+  /**
+   * Successful Response
+   */
+  201: UploadReceipt;
+};
+
+export type UploadXrayResponse = UploadXrayResponses[keyof UploadXrayResponses];

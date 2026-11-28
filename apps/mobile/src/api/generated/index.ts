@@ -31,6 +31,7 @@ export {
   submit,
   totpSetup,
   totpVerify,
+  uploadXray,
   withdraw,
 } from './sdk.gen';
 export type {
@@ -199,6 +200,12 @@ export type {
   TotpVerifyErrors,
   TotpVerifyResponse,
   TotpVerifyResponses,
+  UploadReceipt,
+  UploadXrayData,
+  UploadXrayError,
+  UploadXrayErrors,
+  UploadXrayResponse,
+  UploadXrayResponses,
   ValidationError,
   WithdrawData,
   WithdrawError,
