@@ -34,6 +34,8 @@ class NoIndexReason(StrEnum):
     MISSING_INTERVAL = "missing_interval"
     # "Stay in": indoor concentrations are not measured, so no zero is claimed (spec 5).
     INDOOR_NOT_MEASURED = "indoor_not_measured"
+    # The air data are older than the staleness limit: no personal comparison (S8, S35).
+    DATA_STALE = "data_stale"
 
 
 class NoRelativeReason(StrEnum):
@@ -41,6 +43,33 @@ class NoRelativeReason(StrEnum):
     PLANNED_HAS_NO_INDEX = "planned_has_no_index"
     PLANNED_IS_ZERO = "planned_is_zero"
     NOT_COMPARABLE = "not_comparable"
+
+
+class OptionKind(StrEnum):
+    PLANNED = "planned"
+    LATER = "later"
+    SHORTER = "shorter"
+    LIGHTER = "lighter"
+    STAY_IN = "stay_in"
+
+
+class Certainty(StrEnum):
+    """Certainty states of Section 5.3; "high" and "moderate" need validated limits first."""
+
+    HIGH = "high"
+    MODERATE = "moderate"
+    LIMITED = "limited"
+    ABSTAIN = "abstain"
+
+
+class CertaintyReason(StrEnum):
+    DATA_STALE = "data_stale"
+    PLANNED_HAS_NO_INDEX = "planned_has_no_index"
+    # No clinician-signed profile or guidance band yet (Engine V, G2): advice is general-population
+    # guidance, which the plan marks "limited" (Section 5.1, AQ-002).
+    NO_SIGNED_PROFILE = "no_signed_profile"
+    # Forecast-error limits are set from the Stage 2 analysis and the Stage 4 replay study (spec 7).
+    FORECAST_ERROR_NOT_ASSESSED = "forecast_error_not_assessed"
 
 
 def _is_hour_start(moment: datetime) -> bool:
@@ -138,3 +167,23 @@ class NoRelative:
 
 
 type RelativeResult = Relative | NoRelative
+
+
+@dataclass(frozen=True, slots=True)
+class ComparedOption:
+    kind: OptionKind
+    option: Option
+    index: IndexResult
+    relative: RelativeResult
+
+
+@dataclass(frozen=True, slots=True)
+class Comparison:
+    """The planned option and its alternatives, in display order; nothing here is "safe"."""
+
+    options: tuple[ComparedOption, ...]
+    certainty: Certainty
+    reasons: tuple[CertaintyReason, ...]
+    data_as_of: datetime
+    method_version: str
+    planner_version: str

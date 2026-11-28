@@ -158,3 +158,27 @@ cover at least: the constant-concentration case equals *C* × *t* × *m*ₐ; par
 refusal to compare across pollutant, source or version; abstain on a missing interval; no index
 for "stay in"; no normalised value when *E*_planned is 0. Coverage target: 90% branches
 (Section 15.4).
+
+## 11. Option comparison (`planner-options-v1`, 2026-11-28)
+
+`compare_options` in [`engine.py`](../../services/api/app/domains/exposure/engine.py) scores the
+planned option and its alternatives on one series, so every value has the same basis (Section 3).
+
+| Option | How it is built |
+| --- | --- |
+| Planned | As the person entered it; its index is the reference (100) |
+| Later | Same activity and duration, starting 1, 2, … hours later, while the whole window has data |
+| Shorter | Same start and activity, half the duration (whole minutes) |
+| Lighter | Same start and duration, each lower activity level, nearest first |
+| Stay in | No number (Section 5) |
+
+Halving the duration is a display choice for comparing options, not a clinical limit; the Stage 4
+replay study reports how rankings depend on it. Which option is highlighted for a person is the
+clinician's guidance band (rule AQ-001, pending G2), so the engine highlights nothing, ranks
+nothing as best and never says "safe".
+
+**Certainty.** Data older than `AQ_STALE_AFTER_MIN` remove every number (`abstain`, data age
+shown; S8, S35). A planned option without an index also gives `abstain`. Otherwise certainty is
+`limited`: there is no signed profile or guidance band yet (Section 5.1: general-population advice
+is "limited"), and for forecasts the forecast-error limits are not yet set (Section 7). `high` and
+`moderate` become possible only after those are validated.

@@ -12,18 +12,24 @@ from app.domains.air.schemas import Pollutant
 from app.domains.exposure.engine import (
     ACTIVITY_WEIGHTS,
     METHOD_VERSION,
+    PLANNER_VERSION,
+    compare_options,
     exposure_index,
     relative_to_planned,
 )
 from app.domains.exposure.schemas import (
     Activity,
     Basis,
+    Certainty,
+    CertaintyReason,
+    Comparison,
     ExposureIndex,
     HourlySeries,
     NoIndex,
     NoIndexReason,
     NoRelative,
     NoRelativeReason,
+    OptionKind,
     OutdoorOption,
     Relative,
     SourceKind,
@@ -197,3 +203,117 @@ def test_series_needs_a_source_and_cannot_be_changed_afterwards() -> None:
 def test_options_need_an_aware_start_and_a_positive_duration(start: datetime, minutes: int) -> None:
     with pytest.raises(ValueError):
         OutdoorOption(start, timedelta(minutes=minutes), Activity.LIGHT)
+
+
+# --- compare_options: the planned option and its alternatives ---
+
+NOW = _at(17)
+STALE_AFTER = timedelta(minutes=120)
+
+
+def _compare(planned: OutdoorOption, series: HourlySeries) -> Comparison:
+    return compare_options(planned, series, now=NOW, data_as_of=NOW, stale_after=STALE_AFTER)
+
+
+def _kinds(comparison: Comparison) -> list[OptionKind]:
+    return [option.kind for option in comparison.options]
+
+
+def test_alternatives_are_later_shorter_lighter_and_stay_in_in_display_order() -> None:
+    series = _series({_at(h): 100.0 + 10 * h for h in range(17, 20)})
+    planned = _walk(_at(17, 30), 90)
+
+    comparison = _compare(planned, series)
+
+    assert _kinds(comparison) == [
+        OptionKind.PLANNED,
+        OptionKind.LATER,  # 18:30-20:00; 19:30 would run past the last forecast hour
+        OptionKind.SHORTER,
+        OptionKind.LIGHTER,
+        OptionKind.LIGHTER,
+        OptionKind.STAY_IN,
+    ]
+    later, shorter, light, rest = (c.option for c in comparison.options[1:5])
+    assert later == _walk(_at(18, 30), 90)
+    assert shorter == _walk(_at(17, 30), 45)
+    assert light == _walk(_at(17, 30), 90, Activity.LIGHT)
+    assert rest == _walk(_at(17, 30), 90, Activity.REST)
+    assert comparison.options[0].relative == Relative(100.0)
+    assert comparison.options[-1].index == NoIndex(NoIndexReason.INDOOR_NOT_MEASURED)
+    assert comparison.method_version == METHOD_VERSION
+    assert comparison.planner_version == PLANNER_VERSION
+
+
+def test_relative_values_follow_the_index() -> None:
+    series = _series({_at(17): 100.0, _at(18): 50.0})
+
+    comparison = _compare(_walk(_at(17), 60), series)
+
+    relative = {c.kind: c.relative for c in comparison.options if c.kind != OptionKind.LIGHTER}
+    assert relative[OptionKind.LATER] == Relative(50.0)
+    assert relative[OptionKind.SHORTER] == Relative(50.0)
+    assert relative[OptionKind.STAY_IN] == NoRelative(NoRelativeReason.OPTION_HAS_NO_INDEX)
+    lighter = [c.relative for c in comparison.options if c.kind == OptionKind.LIGHTER]
+    assert all(isinstance(r, Relative) for r in lighter)
+    values = [r.value for r in lighter if isinstance(r, Relative)]
+    assert values == pytest.approx([100 * w / 5.8 for w in (2.6, 1.0)])
+
+
+def test_certainty_is_at_most_limited_until_profiles_and_forecast_error_are_validated() -> None:
+    values = {_at(17): 100.0}
+
+    forecast = _compare(_walk(_at(17), 60), _series(values))
+    observed = _compare(_walk(_at(17), 60), _series(values, kind=SourceKind.OBSERVATION))
+
+    assert forecast.certainty is Certainty.LIMITED
+    assert forecast.reasons == (
+        CertaintyReason.NO_SIGNED_PROFILE,
+        CertaintyReason.FORECAST_ERROR_NOT_ASSESSED,
+    )
+    assert observed.certainty is Certainty.LIMITED
+    assert observed.reasons == (CertaintyReason.NO_SIGNED_PROFILE,)
+
+
+@pytest.mark.safety_case("S8")
+def test_stale_data_give_no_personal_comparison_and_show_their_age() -> None:
+    series = _series({_at(17): 100.0, _at(18): 80.0})
+    data_as_of = NOW - timedelta(minutes=121)
+
+    comparison = compare_options(
+        _walk(_at(17), 60),
+        series,
+        now=NOW,
+        data_as_of=data_as_of,
+        stale_after=timedelta(minutes=120),
+    )
+
+    assert comparison.certainty is Certainty.ABSTAIN
+    assert comparison.reasons == (CertaintyReason.DATA_STALE,)
+    assert comparison.data_as_of == data_as_of
+    assert all(isinstance(c.index, NoIndex) for c in comparison.options)
+    assert all(isinstance(c.relative, NoRelative) for c in comparison.options)
+    assert comparison.options[0].index == NoIndex(NoIndexReason.DATA_STALE)
+
+
+@pytest.mark.safety_case("S8")
+def test_a_planned_walk_without_data_abstains_and_has_no_later_options() -> None:
+    comparison = _compare(_walk(_at(17), 60), _series({}))
+
+    assert comparison.certainty is Certainty.ABSTAIN
+    assert comparison.reasons == (CertaintyReason.PLANNED_HAS_NO_INDEX,)
+    assert OptionKind.LATER not in _kinds(comparison)
+
+
+def test_resting_has_no_lighter_option_and_very_short_plans_no_shorter_one() -> None:
+    series = _series({_at(17): 100.0})
+
+    comparison = _compare(OutdoorOption(_at(17), timedelta(seconds=90), Activity.REST), series)
+
+    assert _kinds(comparison) == [OptionKind.PLANNED, OptionKind.STAY_IN]
+
+
+def test_the_staleness_limit_must_be_positive() -> None:
+    with pytest.raises(ValueError, match="stale_after"):
+        compare_options(
+            _walk(_at(17), 60), _series({}), now=NOW, data_as_of=NOW, stale_after=timedelta(0)
+        )
