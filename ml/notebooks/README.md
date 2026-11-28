@@ -55,16 +55,22 @@ the data steps did not change (for example `engine-x-code-v0.5` to `v0.6`, which
 classifier's GPU memory); the notebook prints a note when the tags differ.
 
 1. Open the notebook, then *Add Input*, *Your Work*, and pick this notebook's **latest**
-   version. Attach only one version.
-2. In section 5 set the next `BACKBONE`, `MODE` and `SEED`.
-3. *Save Version*, *Save & Run All (Commit)*. Section 1b restores everything (checking the
-   archives' SHA-256), sections 2-4b skip themselves, and only that classifier trains. A run
-   whose score files already exist is skipped, never retrained. Each version keeps all runs so
-   far, so the next session attaches the newest one.
+   version. Remove the older one: attach only one version.
+2. *Save Version*, *Save & Run All (Commit)*. Section 1b restores everything (checking the
+   archives' SHA-256), sections 2-4b skip themselves, and section 5 trains the next runs that
+   are not done yet, in protocol order, one after another. It starts a run only if it should end
+   within `TIME_BUDGET_H` (11 hours; Kaggle stops a session at 12): the estimate is the slowest
+   run so far in the session plus 15% (2 hours before the first). At 1.6 hours per DenseNet-121
+   run that is six runs per session. Nothing needs changing between sessions; to train one
+   particular run only, set `ONLY` in section 5.
+3. The end of the log says which runs are done and which one is next. A run whose score files
+   already exist is never retrained. Each version keeps all runs so far, so the next session
+   attaches the newest one.
 
-There are 22 runs: first the 10 primary ones (DenseNet-121, full and crop, seeds 13, 42, 2027, 7
-and 99), then the 12 exploratory ones (EfficientNet-B0 and MobileNetV3-Large, full and crop,
-seeds 13, 42 and 2027). Kaggle gives about 30 GPU hours a week.
+There are 22 runs, in this order: the 10 primary ones (DenseNet-121, crop then full image, seeds
+13, 42, 2027, 7 and 99), then the 12 exploratory ones (EfficientNet-B0 and MobileNetV3-Large,
+crop then full, seeds 13, 42 and 2027). Kaggle gives about 30 GPU hours a week, so the primary
+runs take two sessions.
 
 Download `runs/*/run.json` and the `.npz` score files and share them. Calibration, the operating
 point, abstention and every metric are computed from them with the tested `xray` code, never

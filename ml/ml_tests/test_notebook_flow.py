@@ -44,8 +44,11 @@ def _write(path: Path, text: str = "x") -> None:
 class FakeKaggle:
     """Stands in for the GPU work and the downloads; records what ran."""
 
-    def __init__(self) -> None:
+    def __init__(self, hours_per_run: float = 0.0) -> None:
         self.steps: list[str] = []
+        self.trained: list[str] = []  # classifier runs, in the order they were trained
+        self.clock = 0.0  # hours used in the fake session
+        self.hours_per_run = hours_per_run
 
     def step(self, *args: str) -> None:
         parsed = cli.build_parser().parse_args(list(args))  # unknown arguments fail here
@@ -88,6 +91,8 @@ class FakeKaggle:
             _write(out / "records.json")
         elif name == "cls-train":
             _write(out / "model.pt")
+            self.trained.append(out.name)
+            self.clock += self.hours_per_run
         elif name == "cls-predict":
             out.parent.mkdir(parents=True, exist_ok=True)
             np.savez(out, x=np.zeros(1))
@@ -118,7 +123,11 @@ class FakeKaggle:
 
 
 def _run_notebook(
-    tmp: Path, inputs: Path, fake: FakeKaggle, monkeypatch: pytest.MonkeyPatch
+    tmp: Path,
+    inputs: Path,
+    fake: FakeKaggle,
+    monkeypatch: pytest.MonkeyPatch,
+    timed: bool = False,
 ) -> dict[str, object]:
     secrets = types.ModuleType("kaggle_secrets")
     monkeypatch.setattr(secrets, "UserSecretsClient", object, raising=False)  # clone cell skipped
@@ -136,6 +145,8 @@ def _run_notebook(
     namespace.update(
         WORK=str(tmp / "working"), DATA=str(tmp / "scratch"), INPUT=str(inputs), NIH_MIN_IMAGES=1
     )
+    if timed:  # section 5's time budget reads the fake session clock
+        namespace["hours_used"] = lambda: fake.clock
     (tmp / "working").mkdir(parents=True, exist_ok=True)
     for cell in cells[1:]:
         if CLONE_MARKER in cell and "def sh" not in cell:
@@ -150,6 +161,18 @@ def _run_notebook(
             namespace["real"] = real
             namespace.update(sh=fake.sh, step=fake.step)
     return namespace
+
+
+PROTOCOL_ORDER = [
+    f"{backbone}-{mode}-{seed}"
+    for backbone, seeds in (
+        ("densenet121", (13, 42, 2027, 7, 99)),
+        ("efficientnet_b0", (13, 42, 2027)),
+        ("mobilenet_v3_large", (13, 42, 2027)),
+    )
+    for mode in ("crop", "full")
+    for seed in seeds
+]
 
 
 def _nih(inputs: Path) -> None:
@@ -191,7 +214,9 @@ def test_first_session_then_a_resumed_session(
     resumed = _run_notebook(tmp_path / "s2", inputs, second, monkeypatch)
 
     assert resumed["RESUMED"] is True
-    assert second.steps == ["cls-train", "cls-predict", "cls-predict"]  # only the classifier
+    # Only classifiers, every protocol run in order (the fake runs take no time).
+    assert second.steps == ["cls-train", "cls-predict", "cls-predict"] * 22
+    assert second.trained == PROTOCOL_ORDER
     assert str(resumed["TBX11K"]).startswith(str(tmp_path / "s2" / "scratch"))
     run = tmp_path / "s2" / "working" / "runs" / "densenet121-crop-13"
     assert (run / "calibration.npz").is_file()
@@ -218,3 +243,30 @@ def test_the_real_helpers_show_output_and_stop_on_failure(
     assert "42" in capsys.readouterr().out
     with pytest.raises(RuntimeError, match="check the token"):
         real["sh"](f'"{sys.executable}" -c "raise SystemExit(3)"', hint="check the token")
+
+
+def test_each_session_trains_only_the_runs_that_fit_in_the_time_budget(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    inputs = tmp_path / "input"
+    _nih(inputs)
+    _run_notebook(tmp_path / "s1", inputs, FakeKaggle(), monkeypatch)
+    (inputs / "notebooks" / "v1").mkdir(parents=True)
+    os.replace(tmp_path / "s1" / "working", inputs / "notebooks" / "v1" / "lungguard")
+
+    # 1.6 h per run (the first DenseNet-121 run on Kaggle): the first estimate is 2.0 h x 1.15,
+    # then 1.6 h x 1.15 = 1.84 h; the 7th run would start at 9.6 h and end after 11 h.
+    second = FakeKaggle(hours_per_run=1.6)
+    namespace = _run_notebook(tmp_path / "s2", inputs, second, monkeypatch, timed=True)
+
+    assert second.trained == PROTOCOL_ORDER[:6]
+    assert namespace["TIME_BUDGET_H"] == 11.0
+
+    # The next session picks up exactly where this one stopped.
+    (inputs / "notebooks" / "v1").rename(tmp_path / "v1-detached")
+    (inputs / "notebooks" / "v2").mkdir(parents=True)
+    os.replace(tmp_path / "s2" / "working", inputs / "notebooks" / "v2" / "lungguard")
+    third = FakeKaggle(hours_per_run=1.6)
+    _run_notebook(tmp_path / "s3", inputs, third, monkeypatch, timed=True)
+
+    assert third.trained == PROTOCOL_ORDER[6:12]
