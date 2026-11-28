@@ -19,6 +19,7 @@ import numpy as np
 import pytest
 
 import xray.train
+from xray.analysis.incoming import check_and_extract
 from xray.train import cli
 
 NOTEBOOK = Path(__file__).resolve().parents[1] / "notebooks" / "engine_x_kaggle.ipynb"
@@ -91,6 +92,7 @@ class FakeKaggle:
             _write(out / "records.json")
         elif name == "cls-train":
             _write(out / "model.pt")
+            _write(out / "run.json", "{}")
             self.trained.append(out.name)
             self.clock += self.hours_per_run
         elif name == "cls-predict":
@@ -217,6 +219,12 @@ def test_first_session_then_a_resumed_session(
     # Only classifiers, every protocol run in order (the fake runs take no time).
     assert second.steps == ["cls-train", "cls-predict", "cls-predict"] * 22
     assert second.trained == PROTOCOL_ORDER
+    # Section 6: one zip of every run's scores, which check-incoming accepts (no weights inside).
+    packed = check_and_extract(
+        tmp_path / "s2" / "working" / "results" / "lungguard_runs.zip", tmp_path / "incoming"
+    )
+    assert packed.runs == sorted(PROTOCOL_ORDER) and packed.files == 66 and packed.missing == []
+    assert not list((tmp_path / "incoming").rglob("model.pt"))
     assert str(resumed["TBX11K"]).startswith(str(tmp_path / "s2" / "scratch"))
     run = tmp_path / "s2" / "working" / "runs" / "densenet121-crop-13"
     assert (run / "calibration.npz").is_file()

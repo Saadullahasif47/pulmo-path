@@ -4,6 +4,17 @@ Score files from the Kaggle notebook (`runs/*/*.npz`, `run.json`) arrive in
 `ml/results_incoming/`, which git ignores. They are analysed with the tested `xray` code only
 (protocol v1 with Amendments 1-4, tag `paper1-protocol-v1.4`).
 
+0. **Check what arrived.** The notebook's section 6 writes one file, `results/lungguard_runs.zip`
+   (every finished run's `run.json`, `selection.npz` and `calibration.npz`, with a SHA-256
+   manifest; no model weights). Verify and unpack it:
+
+   ```sh
+   uv run --locked python -m xray.analysis.cli check-incoming \
+     --zip lungguard_runs.zip --out ml/results_incoming
+   ```
+
+   It refuses a file whose hash differs or that the manifest does not list, and prints the runs
+   present and the protocol runs still missing.
 1. **Freeze** each backbone x input on the calibration split. All the backbone's protocol seeds
    are needed and averaged: 5 for DenseNet-121 (13, 42, 2027, 7, 99), 3 for the exploratory
    backbones. The threshold and abstention band use the active-TB definition.
