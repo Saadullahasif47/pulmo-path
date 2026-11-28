@@ -82,8 +82,16 @@ def _hours_overlapped(start: datetime, end: datetime) -> Iterator[tuple[datetime
         hour += _HOUR
 
 
-def exposure_index(option: Option, series: HourlySeries) -> IndexResult:
-    """The option's exposure index, or why it has none."""
+def exposure_index(
+    option: Option,
+    series: HourlySeries,
+    weights: Mapping[Activity, float] = ACTIVITY_WEIGHTS,
+) -> IndexResult:
+    """The option's exposure index, or why it has none.
+
+    ``weights`` other than ``ACTIVITY_WEIGHTS`` are for the sensitivity analysis only (spec
+    Section 8); the app always uses the method's own weights.
+    """
     if series.pollutant is not SUPPORTED_POLLUTANT:
         raise ValueError(f"{METHOD_VERSION} covers {SUPPORTED_POLLUTANT}, not {series.pollutant}")
     if isinstance(option, StayIn):
@@ -99,7 +107,7 @@ def exposure_index(option: Option, series: HourlySeries) -> IndexResult:
     if missing:
         return NoIndex(NoIndexReason.MISSING_INTERVAL, tuple(missing))
     basis = Basis(series.pollutant, series.data_source_id, series.kind, METHOD_VERSION)
-    return ExposureIndex(ACTIVITY_WEIGHTS[option.activity] * total, basis)
+    return ExposureIndex(weights[option.activity] * total, basis)
 
 
 def relative_to_planned(option: IndexResult, planned: IndexResult) -> RelativeResult:
@@ -115,7 +123,8 @@ def relative_to_planned(option: IndexResult, planned: IndexResult) -> RelativeRe
     return Relative(100 * option.value / planned.value)
 
 
-def _alternatives(planned: OutdoorOption, series: HourlySeries) -> list[tuple[OptionKind, Option]]:
+def alternatives(planned: OutdoorOption, series: HourlySeries) -> list[tuple[OptionKind, Option]]:
+    """The planned option and its alternatives, in display order (spec Section 11)."""
     options: list[tuple[OptionKind, Option]] = [(OptionKind.PLANNED, planned)]
     if series.values_ug_m3:
         data_end = max(series.values_ug_m3) + _HOUR
@@ -155,7 +164,7 @@ def compare_options(
         raise ValueError("stale_after must be positive")
     stale = now - data_as_of > stale_after
     scored: list[tuple[OptionKind, Option, IndexResult]] = []
-    for kind, option in _alternatives(planned, series):
+    for kind, option in alternatives(planned, series):
         index = exposure_index(option, series)
         if stale and isinstance(index, ExposureIndex):
             index = NoIndex(NoIndexReason.DATA_STALE)

@@ -171,6 +171,7 @@ def test_the_report_regenerates_tables_and_figures(tmp_path: Path) -> None:
     crop_auroc = results["internal_test/crop"]["views"]["any_tb"]["auroc"]["estimate"]
     assert f"{crop_auroc:.3f}" in tables
 
+    assert all(b"\r" not in p.read_bytes() for p in out.rglob("*.*"))  # LF everywhere
     # Rebuilding gives byte-identical output (Section 10.4: results regenerate).
     again = build_report(config)
     assert again.markdown == tables

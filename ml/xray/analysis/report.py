@@ -408,11 +408,12 @@ def build_report(config_path: Path) -> Report:
 
 def write_report(report: Report, out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    (out / "results_tables.md").write_text(report.markdown, encoding="utf-8")
+    # LF on every platform, so regenerated files are byte-identical wherever they are made.
+    (out / "results_tables.md").write_text(report.markdown, encoding="utf-8", newline="\n")
     (out / "results.json").write_text(
-        json.dumps(report.results, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        json.dumps(report.results, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
     )
     figures = out / "figures"
     figures.mkdir(exist_ok=True)
     for name, svg in report.figures.items():
-        (figures / name).write_text(svg, encoding="utf-8")
+        (figures / name).write_text(svg, encoding="utf-8", newline="\n")

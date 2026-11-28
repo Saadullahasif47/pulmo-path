@@ -1,0 +1,231 @@
+{
+  "analysis": "planner ranking stability across the activity-weight ranges (spec Section 8)",
+  "by": {
+    "activity": {
+      "light": {
+        "lowest_index_option_kind": {
+          "later": 1112,
+          "lighter": 6332,
+          "shorter": 8
+        },
+        "ranking_stable": {
+          "adult_group_means": 0.8480944712828771,
+          "percentile_95": 0.703166935050993
+        },
+        "scenarios": 7452,
+        "top_option_stable": {
+          "adult_group_means": 0.9469940955448202,
+          "percentile_95": 0.8384326355340848
+        }
+      },
+      "moderate": {
+        "lowest_index_option_kind": {
+          "later": 103,
+          "lighter": 7349
+        },
+        "ranking_stable": {
+          "adult_group_means": 0.000939345142243693,
+          "percentile_95": 0.0022812667740203974
+        },
+        "scenarios": 7452,
+        "top_option_stable": {
+          "adult_group_means": 0.9860440150295223,
+          "percentile_95": 0.9766505636070854
+        }
+      },
+      "vigorous": {
+        "lowest_index_option_kind": {
+          "later": 6,
+          "lighter": 7446
+        },
+        "ranking_stable": {
+          "adult_group_means": 0.0067096081588835215,
+          "percentile_95": 0.0008051529790660225
+        },
+        "scenarios": 7452,
+        "top_option_stable": {
+          "adult_group_means": 0.999194847020934,
+          "percentile_95": 0.9990606548577563
+        }
+      }
+    },
+    "city": {
+      "Faisalabad": {
+        "lowest_index_option_kind": {
+          "later": 525,
+          "lighter": 6920,
+          "shorter": 7
+        },
+        "ranking_stable": {
+          "adult_group_means": 0.2791196994095545,
+          "percentile_95": 0.22651637144390768
+        },
+        "scenarios": 7452,
+        "top_option_stable": {
+          "adult_group_means": 0.9722222222222222,
+          "percentile_95": 0.9363929146537843
+        }
+      },
+      "Lahore": {
+        "lowest_index_option_kind": {
+          "later": 254,
+          "lighter": 7198
+        },
+        "ranking_stable": {
+          "adult_group_means": 0.29723564143854,
+          "percentile_95": 0.2454374664519592
+        },
+        "scenarios": 7452,
+        "top_option_stable": {
+          "adult_group_means": 0.9829575952764359,
+          "percentile_95": 0.9361245303274289
+        }
+      },
+      "Multan": {
+        "lowest_index_option_kind": {
+          "later": 442,
+          "lighter": 7009,
+          "shorter": 1
+        },
+        "ranking_stable": {
+          "adult_group_means": 0.27938808373590984,
+          "percentile_95": 0.23429951690821257
+        },
+        "scenarios": 7452,
+        "top_option_stable": {
+          "adult_group_means": 0.9770531400966184,
+          "percentile_95": 0.9416264090177133
+        }
+      }
+    },
+    "us_aqi_pm25": {
+      "hazardous": {
+        "lowest_index_option_kind": {
+          "later": 73,
+          "lighter": 1088
+        },
+        "ranking_stable": {
+          "adult_group_means": 0.26184323858742464,
+          "percentile_95": 0.21791559000861327
+        },
+        "scenarios": 1161,
+        "top_option_stable": {
+          "adult_group_means": 0.9750215331610681,
+          "percentile_95": 0.9319552110249785
+        }
+      },
+      "moderate": {
+        "lowest_index_option_kind": {
+          "lighter": 54
+        },
+        "ranking_stable": {
+          "adult_group_means": 0.3333333333333333,
+          "percentile_95": 0.24074074074074073
+        },
+        "scenarios": 54,
+        "top_option_stable": {
+          "adult_group_means": 1.0,
+          "percentile_95": 0.9074074074074074
+        }
+      },
+      "unhealthy": {
+        "lowest_index_option_kind": {
+          "later": 584,
+          "lighter": 10372,
+          "shorter": 6
+        },
+        "ranking_stable": {
+          "adult_group_means": 0.28991060025542786,
+          "percentile_95": 0.23800401386608283
+        },
+        "scenarios": 10962,
+        "top_option_stable": {
+          "adult_group_means": 0.9780149607735814,
+          "percentile_95": 0.9372377303411786
+        }
+      },
+      "unhealthy_for_sensitive_groups": {
+        "lowest_index_option_kind": {
+          "later": 24,
+          "lighter": 650,
+          "shorter": 1
+        },
+        "ranking_stable": {
+          "adult_group_means": 0.2874074074074074,
+          "percentile_95": 0.23703703703703705
+        },
+        "scenarios": 675,
+        "top_option_stable": {
+          "adult_group_means": 0.9688888888888889,
+          "percentile_95": 0.9288888888888889
+        }
+      },
+      "very_unhealthy": {
+        "lowest_index_option_kind": {
+          "later": 540,
+          "lighter": 8963,
+          "shorter": 1
+        },
+        "ranking_stable": {
+          "adult_group_means": 0.2823021885521885,
+          "percentile_95": 0.23442760942760943
+        },
+        "scenarios": 9504,
+        "top_option_stable": {
+          "adult_group_means": 0.977483164983165,
+          "percentile_95": 0.9405513468013468
+        }
+      }
+    }
+  },
+  "city_days": 828,
+  "data": "CAMS global model data via Open-Meteo (ml/exposure/replay), not station measurements",
+  "overall": {
+    "lowest_index_option_kind": {
+      "later": 1221,
+      "lighter": 21127,
+      "shorter": 8
+    },
+    "ranking_stable": {
+      "adult_group_means": 0.2852478081946681,
+      "percentile_95": 0.23541778493469315
+    },
+    "scenarios": 22356,
+    "top_option_stable": {
+      "adult_group_means": 0.9774109858650921,
+      "percentile_95": 0.9380479513329755
+    }
+  },
+  "plans_per_day": 27,
+  "pre_specified": "2026-11-28, before any result (app/workers/replay_weight_stability.py)",
+  "weight_ranges": {
+    "adult_group_means": {
+      "light": [
+        2.4,
+        2.86
+      ],
+      "moderate": [
+        5.0,
+        6.28
+      ],
+      "vigorous": [
+        9.4,
+        11.9
+      ]
+    },
+    "percentile_95": {
+      "light": [
+        2.08,
+        2.46
+      ],
+      "moderate": [
+        4.43,
+        5.85
+      ],
+      "vigorous": [
+        9.03,
+        11.69
+      ]
+    }
+  }
+}
