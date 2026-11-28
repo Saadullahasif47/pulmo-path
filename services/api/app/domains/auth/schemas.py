@@ -57,7 +57,9 @@ class PasswordRegistration(_Strict):
     email: Email
     password: Password
     device: DeviceInfo
-    birth_year: BirthYear
+    # Required (422 birth_year_required); optional in the schema so older clients get a clear
+    # error instead of a contract break.
+    birth_year: BirthYear | None = None
     # Needed only when the person turns 18 this year (S23).
     confirms_adult: bool = False
 

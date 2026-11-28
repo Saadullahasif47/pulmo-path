@@ -285,7 +285,12 @@ def test_sign_up_needs_a_birth_year_and_the_boundary_year_needs_confirmation(
         },
     )
 
+    no_year_email = client.post(
+        f"{API}/auth/register",
+        json={"email": new_email(), "password": "long enough password", "device": DEVICE},
+    )
     assert (no_year.status_code, _code(no_year.json())) == (422, "birth_year_required")
+    assert (no_year_email.status_code, _code(no_year_email.json())) == (422, "birth_year_required")
     assert (boundary.status_code, _code(boundary.json())) == (422, "adult_confirmation_needed")
     assert confirmed.status_code == 201
 

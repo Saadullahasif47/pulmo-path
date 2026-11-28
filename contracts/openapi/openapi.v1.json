@@ -847,10 +847,17 @@
         "additionalProperties": false,
         "properties": {
           "birth_year": {
-            "maximum": 2100.0,
-            "minimum": 1900.0,
-            "title": "Birth Year",
-            "type": "integer"
+            "anyOf": [
+              {
+                "maximum": 2100.0,
+                "minimum": 1900.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birth Year"
           },
           "confirms_adult": {
             "default": false,
@@ -876,8 +883,7 @@
         "required": [
           "email",
           "password",
-          "device",
-          "birth_year"
+          "device"
         ],
         "title": "PasswordRegistration",
         "type": "object"

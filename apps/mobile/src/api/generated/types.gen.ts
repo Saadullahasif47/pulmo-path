@@ -465,7 +465,7 @@ export type PasswordRegistration = {
   /**
    * Birth Year
    */
-  birth_year: number;
+  birth_year?: number | null;
   /**
    * Confirms Adult
    */

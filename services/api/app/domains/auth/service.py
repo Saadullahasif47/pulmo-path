@@ -54,6 +54,12 @@ def _rate_limited() -> AppError:
     return AppError("rate_limited", "Too many requests. Please try again later.", status_code=429)
 
 
+def _birth_year_required() -> AppError:
+    return AppError(
+        "birth_year_required", "Enter your birth year to create an account.", status_code=422
+    )
+
+
 def _require_adult(birth_year: int, confirms_adult: bool) -> None:
     """S23: refuse sign-up under 18 with an explanation; nothing is stored for a refusal."""
     decision = check_age(birth_year, confirms_adult, datetime.now(UTC).year)
@@ -138,11 +144,7 @@ class AuthService:
             raise _unauthenticated("invalid_code")
         async with transaction(self._engine) as connection:
             if birth_year is None and await repo.phone_user_birth_year(connection, phone) is None:
-                raise AppError(
-                    "birth_year_required",
-                    "Enter your birth year to create an account.",
-                    status_code=422,
-                )
+                raise _birth_year_required()
             user = await repo.upsert_user_by_phone(connection, phone, birth_year)
             if user.status != "active":
                 raise AppError(
@@ -156,10 +158,12 @@ class AuthService:
         password: str,
         device: DeviceInfo,
         ip: str | None,
-        birth_year: int,
+        birth_year: int | None,
         confirms_adult: bool = False,
     ) -> TokenPair:
         await self._limit_sign_in(email, ip)
+        if birth_year is None:
+            raise _birth_year_required()
         _require_adult(birth_year, confirms_adult)
         password_hash = passwords.hash_password(password)
         async with transaction(self._engine) as connection:
