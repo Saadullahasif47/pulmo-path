@@ -60,5 +60,10 @@ Reports go to `ml/results/reports/`, poor results included.
 
 ## Already here
 
+- [`paper2/weight_stability.md`](paper2/weight_stability.md) and `.json`: Paper 2 groundwork, how
+  often the planner's lowest-index option and whole ranking survive the activity-weight ranges of
+  the Engine A spec (Section 8), on all 828 replay city-days, made on 2026-11-28 with
+  `python -m app.workers.replay_weight_stability`. Pre-specified in that file before the run.
+
 - [`rq1_power.json`](rq1_power.json): the RQ1 power simulation (Amendment 3 item 7), run on
   2026-11-25 before any classifier was trained, with `python -m xray.analysis.cli power`.
