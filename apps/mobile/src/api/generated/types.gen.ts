@@ -344,6 +344,38 @@ export type HealthResponse = {
 export type Limitation = 'relative_comparison_not_a_dose' | 'not_a_personal_measurement';
 
 /**
+ * LungProfile
+ */
+export type LungProfile = {
+  /**
+   * Care Referral First
+   */
+  care_referral_first: boolean;
+  /**
+   * Tb History
+   */
+  tb_history: 'never' | 'on_treatment' | 'treated_lt_2y' | 'treated_ge_2y' | 'unknown';
+  /**
+   * Tb History Source
+   */
+  tb_history_source: 'self_report' | 'clinician_confirmed';
+  /**
+   * Updated At
+   */
+  updated_at: string | null;
+};
+
+/**
+ * LungProfileUpdate
+ */
+export type LungProfileUpdate = {
+  /**
+   * Tb History
+   */
+  tb_history: 'never' | 'on_treatment' | 'treated_lt_2y' | 'treated_ge_2y' | 'unknown';
+};
+
+/**
  * Me
  */
 export type Me = {
@@ -494,6 +526,67 @@ export type PasswordSignIn = {
    * Password
    */
   password: string;
+};
+
+/**
+ * PeakFlowEntry
+ *
+ * A reading from the phone. ``client_event_id`` makes a retried upload harmless (S24).
+ */
+export type PeakFlowEntry = {
+  /**
+   * Client Event Id
+   */
+  client_event_id: string;
+  /**
+   * Measured At
+   */
+  measured_at: string;
+  /**
+   * Pef L Min
+   */
+  pef_l_min: number;
+};
+
+/**
+ * PeakFlowReading
+ */
+export type PeakFlowReading = {
+  /**
+   * Client Event Id
+   */
+  client_event_id: string;
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Measured At
+   */
+  measured_at: string;
+  /**
+   * Pct Personal Best
+   */
+  pct_personal_best: number | null;
+  /**
+   * Pef L Min
+   */
+  pef_l_min: number;
+  /**
+   * Received At
+   */
+  received_at: string;
+};
+
+/**
+ * PeakFlowSaved
+ */
+export type PeakFlowSaved = {
+  reading: PeakFlowReading;
+  /**
+   * Status
+   */
+  status: 'stored' | 'already_stored';
 };
 
 /**
@@ -1111,6 +1204,104 @@ export type SubmitResponses = {
 };
 
 export type SubmitResponse = SubmitResponses[keyof SubmitResponses];
+
+export type LungProfileData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v1/me/lung-profile';
+};
+
+export type LungProfileResponses = {
+  /**
+   * Successful Response
+   */
+  200: LungProfile;
+};
+
+export type LungProfileResponse = LungProfileResponses[keyof LungProfileResponses];
+
+export type SetLungProfileData = {
+  body: LungProfileUpdate;
+  path?: never;
+  query?: never;
+  url: '/api/v1/me/lung-profile';
+};
+
+export type SetLungProfileErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SetLungProfileError = SetLungProfileErrors[keyof SetLungProfileErrors];
+
+export type SetLungProfileResponses = {
+  /**
+   * Successful Response
+   */
+  200: LungProfile;
+};
+
+export type SetLungProfileResponse = SetLungProfileResponses[keyof SetLungProfileResponses];
+
+export type PeakFlowData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Limit
+     */
+    limit?: number;
+  };
+  url: '/api/v1/me/peak-flow';
+};
+
+export type PeakFlowErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PeakFlowError = PeakFlowErrors[keyof PeakFlowErrors];
+
+export type PeakFlowResponses = {
+  /**
+   * Response Peak Flow
+   *
+   * Successful Response
+   */
+  200: PeakFlowReading[];
+};
+
+export type PeakFlowResponse = PeakFlowResponses[keyof PeakFlowResponses];
+
+export type AddPeakFlowData = {
+  body: PeakFlowEntry;
+  path?: never;
+  query?: never;
+  url: '/api/v1/me/peak-flow';
+};
+
+export type AddPeakFlowErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type AddPeakFlowError = AddPeakFlowErrors[keyof AddPeakFlowErrors];
+
+export type AddPeakFlowResponses = {
+  /**
+   * Successful Response
+   */
+  201: PeakFlowSaved;
+};
+
+export type AddPeakFlowResponse = AddPeakFlowResponses[keyof AddPeakFlowResponses];
 
 export type SessionsData = {
   body?: never;

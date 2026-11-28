@@ -591,6 +591,74 @@
         "title": "Limitation",
         "type": "string"
       },
+      "LungProfile": {
+        "properties": {
+          "care_referral_first": {
+            "title": "Care Referral First",
+            "type": "boolean"
+          },
+          "tb_history": {
+            "enum": [
+              "never",
+              "on_treatment",
+              "treated_lt_2y",
+              "treated_ge_2y",
+              "unknown"
+            ],
+            "title": "Tb History",
+            "type": "string"
+          },
+          "tb_history_source": {
+            "enum": [
+              "self_report",
+              "clinician_confirmed"
+            ],
+            "title": "Tb History Source",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "tb_history",
+          "tb_history_source",
+          "care_referral_first",
+          "updated_at"
+        ],
+        "title": "LungProfile",
+        "type": "object"
+      },
+      "LungProfileUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "tb_history": {
+            "enum": [
+              "never",
+              "on_treatment",
+              "treated_lt_2y",
+              "treated_ge_2y",
+              "unknown"
+            ],
+            "title": "Tb History",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tb_history"
+        ],
+        "title": "LungProfileUpdate",
+        "type": "object"
+      },
       "Me": {
         "properties": {
           "email": {
@@ -913,6 +981,105 @@
           "device"
         ],
         "title": "PasswordSignIn",
+        "type": "object"
+      },
+      "PeakFlowEntry": {
+        "additionalProperties": false,
+        "description": "A reading from the phone. ``client_event_id`` makes a retried upload harmless (S24).",
+        "properties": {
+          "client_event_id": {
+            "format": "uuid",
+            "title": "Client Event Id",
+            "type": "string"
+          },
+          "measured_at": {
+            "format": "date-time",
+            "title": "Measured At",
+            "type": "string"
+          },
+          "pef_l_min": {
+            "maximum": 900.0,
+            "minimum": 50.0,
+            "title": "Pef L Min",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "client_event_id",
+          "measured_at",
+          "pef_l_min"
+        ],
+        "title": "PeakFlowEntry",
+        "type": "object"
+      },
+      "PeakFlowReading": {
+        "properties": {
+          "client_event_id": {
+            "format": "uuid",
+            "title": "Client Event Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "measured_at": {
+            "format": "date-time",
+            "title": "Measured At",
+            "type": "string"
+          },
+          "pct_personal_best": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct Personal Best"
+          },
+          "pef_l_min": {
+            "title": "Pef L Min",
+            "type": "integer"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "client_event_id",
+          "measured_at",
+          "received_at",
+          "pef_l_min",
+          "pct_personal_best"
+        ],
+        "title": "PeakFlowReading",
+        "type": "object"
+      },
+      "PeakFlowSaved": {
+        "properties": {
+          "reading": {
+            "$ref": "#/components/schemas/PeakFlowReading"
+          },
+          "status": {
+            "enum": [
+              "stored",
+              "already_stored"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reading",
+          "status"
+        ],
+        "title": "PeakFlowSaved",
         "type": "object"
       },
       "PlanComparison": {
@@ -1923,6 +2090,178 @@
         "summary": "Submit",
         "tags": [
           "data-requests"
+        ]
+      }
+    },
+    "/api/v1/me/lung-profile": {
+      "get": {
+        "description": "TB history and its source. ``care_referral_first`` is true on TB treatment (REF-001).",
+        "operationId": "lung_profile",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LungProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lung Profile",
+        "tags": [
+          "companion"
+        ]
+      },
+      "put": {
+        "description": "Record the patient's own TB history (always a self-report).",
+        "operationId": "set_lung_profile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LungProfileUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LungProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Lung Profile",
+        "tags": [
+          "companion"
+        ]
+      }
+    },
+    "/api/v1/me/peak-flow": {
+      "get": {
+        "description": "Recent readings, newest measurement first.",
+        "operationId": "peak_flow",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PeakFlowReading"
+                  },
+                  "title": "Response Peak Flow",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Peak Flow",
+        "tags": [
+          "companion"
+        ]
+      },
+      "post": {
+        "description": "Store a reading. Sending the same ``client_event_id`` again stores nothing new (200).",
+        "operationId": "add_peak_flow",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PeakFlowEntry"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeakFlowSaved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add Peak Flow",
+        "tags": [
+          "companion"
         ]
       }
     },

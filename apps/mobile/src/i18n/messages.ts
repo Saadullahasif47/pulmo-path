@@ -118,6 +118,36 @@ const en = {
     'The number compares options. It is not the amount of smoke you breathe in.',
   'limitation.not_a_personal_measurement':
     'Values come from a forecast model for the area, not from a sensor where you are.',
+  'home.planner': 'Smog Planner',
+  'home.profile': 'My lung profile',
+  'home.peakFlow': 'Peak flow',
+  'profile.title': 'My lung profile',
+  'profile.tbQuestion': 'Have you ever had TB (tuberculosis)?',
+  'tb.never': 'Never had TB',
+  'tb.on_treatment': 'On TB treatment now',
+  'tb.treated_lt_2y': 'Treated, finished less than 2 years ago',
+  'tb.treated_ge_2y': 'Treated, finished 2 or more years ago',
+  'tb.unknown': 'Not sure',
+  'profile.save': 'Save',
+  'profile.saved': 'Saved.',
+  'profile.selfReport': 'This is your own answer. A doctor can confirm it later.',
+  'profile.clinicianConfirmed': 'Confirmed by a doctor.',
+  'profile.referralPending':
+    'Because you are on TB treatment, a care and referral message from the partner doctor will be shown first here once it is approved.',
+  'profile.noTier':
+    'Your lung profile level is not calculated yet. Its rules must first be approved by a doctor.',
+  'peakFlow.title': 'Peak flow',
+  'peakFlow.reading': 'Reading (litres per minute)',
+  'peakFlow.save': 'Save reading',
+  'peakFlow.saved': 'Reading saved.',
+  'peakFlow.invalid': 'Enter a reading between 50 and 900.',
+  'peakFlow.recent': 'Recent readings',
+  'peakFlow.none': 'No readings yet.',
+  'peakFlow.entry': '{value} L/min, {time}',
+  'peakFlow.pct': '{pct}% of your personal best',
+  'peakFlow.noZones':
+    'Zones are not shown yet. They come from your own action plan, set by your doctor.',
+  'error.clock': "The phone's clock looks wrong. Check the date and time, then try again.",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -221,6 +251,36 @@ const ur: Messages = {
     'یہ نمبر آپشنز کا موازنہ کرتا ہے۔ یہ اس دھوئیں کی مقدار نہیں جو آپ سانس میں لیتے ہیں۔',
   'limitation.not_a_personal_measurement':
     'یہ قدریں علاقے کے پیش گوئی ماڈل سے آتی ہیں، آپ کی جگہ پر لگے سینسر سے نہیں۔',
+  'home.planner': 'اسموگ پلانر',
+  'home.profile': 'میرا پھیپھڑوں کا پروفائل',
+  'home.peakFlow': 'پیک فلو',
+  'profile.title': 'میرا پھیپھڑوں کا پروفائل',
+  'profile.tbQuestion': 'کیا آپ کو کبھی ٹی بی (تپ دق) ہوئی ہے؟',
+  'tb.never': 'کبھی ٹی بی نہیں ہوئی',
+  'tb.on_treatment': 'ابھی ٹی بی کا علاج چل رہا ہے',
+  'tb.treated_lt_2y': 'علاج ہوا، 2 سال سے کم عرصہ پہلے مکمل ہوا',
+  'tb.treated_ge_2y': 'علاج ہوا، 2 سال یا اس سے زیادہ عرصہ پہلے مکمل ہوا',
+  'tb.unknown': 'یقین نہیں',
+  'profile.save': 'محفوظ کریں',
+  'profile.saved': 'محفوظ ہو گیا۔',
+  'profile.selfReport': 'یہ آپ کا اپنا جواب ہے۔ ڈاکٹر بعد میں اس کی تصدیق کر سکتے ہیں۔',
+  'profile.clinicianConfirmed': 'ڈاکٹر نے تصدیق کی ہے۔',
+  'profile.referralPending':
+    'چونکہ آپ کا ٹی بی کا علاج چل رہا ہے، اس لیے پارٹنر ڈاکٹر کا دیکھ بھال اور ریفرل کا پیغام منظوری کے بعد یہاں سب سے پہلے دکھایا جائے گا۔',
+  'profile.noTier':
+    'آپ کے پھیپھڑوں کے پروفائل کا درجہ ابھی شمار نہیں کیا گیا۔ پہلے اس کے اصولوں کی ڈاکٹر سے منظوری ضروری ہے۔',
+  'peakFlow.title': 'پیک فلو',
+  'peakFlow.reading': 'ریڈنگ (لیٹر فی منٹ)',
+  'peakFlow.save': 'ریڈنگ محفوظ کریں',
+  'peakFlow.saved': 'ریڈنگ محفوظ ہو گئی۔',
+  'peakFlow.invalid': '50 سے 900 کے درمیان ریڈنگ درج کریں۔',
+  'peakFlow.recent': 'حالیہ ریڈنگز',
+  'peakFlow.none': 'ابھی کوئی ریڈنگ نہیں۔',
+  'peakFlow.entry': '{value} لیٹر فی منٹ، {time}',
+  'peakFlow.pct': 'آپ کی بہترین ریڈنگ کا {pct} فیصد',
+  'peakFlow.noZones':
+    'زونز ابھی نہیں دکھائے جاتے۔ یہ آپ کے ڈاکٹر کے بنائے ہوئے آپ کے اپنے ایکشن پلان سے آتے ہیں۔',
+  'error.clock': 'فون کی گھڑی غلط لگ رہی ہے۔ تاریخ اور وقت چیک کر کے دوبارہ کوشش کریں۔',
 };
 
 const urLatn: Messages = {
@@ -326,6 +386,37 @@ const urLatn: Messages = {
     'Yeh number options ka muqabla karta hai. Yeh us dhuein ki miqdar nahin jo aap saans mein lete hain.',
   'limitation.not_a_personal_measurement':
     'Yeh qadrein ilaqe ke peshgoi model se aati hain, aap ki jagah par lage sensor se nahin.',
+  'home.planner': 'Smog Planner',
+  'home.profile': 'Mera phephron ka profile',
+  'home.peakFlow': 'Peak flow',
+  'profile.title': 'Mera phephron ka profile',
+  'profile.tbQuestion': 'Kya aap ko kabhi TB (tap-e-diq) hui hai?',
+  'tb.never': 'Kabhi TB nahin hui',
+  'tb.on_treatment': 'Abhi TB ka ilaj chal raha hai',
+  'tb.treated_lt_2y': 'Ilaj hua, 2 saal se kam arsa pehle mukammal hua',
+  'tb.treated_ge_2y': 'Ilaj hua, 2 saal ya us se zyada arsa pehle mukammal hua',
+  'tb.unknown': 'Yaqeen nahin',
+  'profile.save': 'Mehfooz karein',
+  'profile.saved': 'Mehfooz ho gaya.',
+  'profile.selfReport': 'Yeh aap ka apna jawab hai. Doctor baad mein iski tasdeeq kar sakte hain.',
+  'profile.clinicianConfirmed': 'Doctor ne tasdeeq ki hai.',
+  'profile.referralPending':
+    'Chunke aap ka TB ka ilaj chal raha hai, is liye partner doctor ka dekh bhaal aur referral ka paigham manzoori ke baad yahan sab se pehle dikhaya jayega.',
+  'profile.noTier':
+    'Aap ke phephron ke profile ka darja abhi shumar nahin kiya gaya. Pehle iske usoolon ki doctor se manzoori zaroori hai.',
+  'peakFlow.title': 'Peak flow',
+  'peakFlow.reading': 'Reading (litre fi minute)',
+  'peakFlow.save': 'Reading mehfooz karein',
+  'peakFlow.saved': 'Reading mehfooz ho gayi.',
+  'peakFlow.invalid': '50 se 900 ke darmiyan reading darj karein.',
+  'peakFlow.recent': 'Haaliya readings',
+  'peakFlow.none': 'Abhi koi reading nahin.',
+  'peakFlow.entry': '{value} litre fi minute, {time}',
+  'peakFlow.pct': 'Aap ki behtareen reading ka {pct} fisad',
+  'peakFlow.noZones':
+    'Zones abhi nahin dikhaye jate. Yeh aap ke doctor ke banaye hue aap ke apne action plan se aate hain.',
+  'error.clock':
+    'Phone ki ghari ghalat lag rahi hai. Tareekh aur waqt check kar ke dobara koshish karein.',
 };
 
 export const MESSAGES: Record<Locale, Messages> = {
