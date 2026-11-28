@@ -1,0 +1,113 @@
+"""Storage for the lung profile and peak-flow readings, as the runtime role under RLS.
+
+Every statement runs in a transaction scoped to the acting user (``app.user_id``); row-level
+security limits it to their own rows. The runtime role cannot delete health records.
+"""
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import text
+from sqlalchemy.engine import RowMapping
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+_READING_COLUMNS = "id, client_event_id, measured_at, received_at, pef_l_min, pct_personal_best"
+
+
+async def lung_profile(connection: AsyncConnection, user_id: uuid.UUID) -> RowMapping | None:
+    row = (
+        await connection.execute(
+            text(
+                "SELECT tb_history, tb_history_source, updated_at FROM lung_profiles "
+                "WHERE user_id = :uid"
+            ),
+            {"uid": user_id},
+        )
+    ).first()
+    return None if row is None else row._mapping
+
+
+async def set_tb_history(
+    connection: AsyncConnection, user_id: uuid.UUID, tb_history: str
+) -> RowMapping:
+    """A patient's own answer is always a self-report, even over a clinician-confirmed value."""
+    row = (
+        await connection.execute(
+            text(
+                "INSERT INTO lung_profiles (user_id, tb_history, tb_history_source) "
+                "VALUES (:uid, :tb, 'self_report') "
+                "ON CONFLICT (user_id) DO UPDATE SET tb_history = EXCLUDED.tb_history, "
+                "tb_history_source = 'self_report', updated_at = NOW() "
+                "RETURNING tb_history, tb_history_source, updated_at"
+            ),
+            {"uid": user_id, "tb": tb_history},
+        )
+    ).one()
+    return row._mapping
+
+
+async def personal_best(connection: AsyncConnection, user_id: uuid.UUID) -> int | None:
+    value = (
+        await connection.execute(
+            text("SELECT personal_best_pef FROM respiratory_profiles WHERE user_id = :uid"),
+            {"uid": user_id},
+        )
+    ).scalar_one_or_none()
+    return None if value is None else int(value)
+
+
+async def insert_peak_flow(
+    connection: AsyncConnection,
+    user_id: uuid.UUID,
+    client_event_id: uuid.UUID,
+    measured_at: datetime,
+    pef_l_min: int,
+    pct: int | None,
+) -> RowMapping | None:
+    """The new row, or None when this client event was already stored (S24)."""
+    row = (
+        await connection.execute(
+            text(
+                "INSERT INTO peak_flow_logs (user_id, client_event_id, measured_at, pef_l_min, "
+                "pct_personal_best) VALUES (:uid, :event, :measured_at, :pef, :pct) "
+                f"ON CONFLICT (user_id, client_event_id) DO NOTHING RETURNING {_READING_COLUMNS}"
+            ),
+            {
+                "uid": user_id,
+                "event": client_event_id,
+                "measured_at": measured_at,
+                "pef": pef_l_min,
+                "pct": pct,
+            },
+        )
+    ).first()
+    return None if row is None else row._mapping
+
+
+async def peak_flow_by_event(
+    connection: AsyncConnection, user_id: uuid.UUID, client_event_id: uuid.UUID
+) -> RowMapping:
+    row = (
+        await connection.execute(
+            text(
+                f"SELECT {_READING_COLUMNS} FROM peak_flow_logs "
+                "WHERE user_id = :uid AND client_event_id = :event"
+            ),
+            {"uid": user_id, "event": client_event_id},
+        )
+    ).one()
+    return row._mapping
+
+
+async def recent_peak_flow(
+    connection: AsyncConnection, user_id: uuid.UUID, limit: int
+) -> list[RowMapping]:
+    """Newest first by when the reading was measured, not when it arrived (S24)."""
+    rows = await connection.execute(
+        text(
+            f"SELECT {_READING_COLUMNS} FROM peak_flow_logs WHERE user_id = :uid "
+            "ORDER BY measured_at DESC, received_at DESC LIMIT :limit"
+        ),
+        {"uid": user_id, "limit": limit},
+    )
+    return [row._mapping for row in rows]

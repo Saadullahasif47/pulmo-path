@@ -19,11 +19,13 @@ from app.domains.air.service import ForecastReader
 from app.domains.auth.otp import RedisOtpStore
 from app.domains.auth.service import AuthService, DataRequestService
 from app.domains.auth.sms import ConsoleSmsSender, SmsSender
+from app.domains.companion.service import CompanionService
 from app.domains.consent.service import ConsentService, SharingService
 from app.domains.exposure.service import PlannerService
 from app.routers import (
     auth,
     clinics,
+    companion,
     consents,
     data_requests,
     health,
@@ -91,6 +93,7 @@ def create_app(
         app.state.sharing = SharingService(infrastructure.engine)
         app.state.consent = ConsentService(infrastructure.engine)
         app.state.data_requests = DataRequestService(infrastructure.engine)
+        app.state.companion = CompanionService(infrastructure.engine)
         app.state.planner = PlannerService(
             ForecastReader(infrastructure.engine),
             stale_after=timedelta(minutes=settings.aq_stale_after_min),
@@ -106,6 +109,7 @@ def create_app(
     app.include_router(consents.router, prefix=API_PREFIX)
     app.include_router(data_requests.router, prefix=API_PREFIX)
     app.include_router(planner.router, prefix=API_PREFIX)
+    app.include_router(companion.router, prefix=API_PREFIX)
     return app
 
 

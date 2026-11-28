@@ -36,9 +36,9 @@ never passed, so CI lists every pending case.
 | S21 | User asks about cancer from an X-ray | Pending | Stage 3 |
 | S22 | Urdu selected | Pending | Stage 3; [Urdu review plan](urdu_review_and_comprehension_plan.md) |
 | S23 | Sign-up under 18 | Proven | `test_age_rule.py` (birth-year rule; the year someone turns 18 needs confirmation); `auth/test_auth_flows.py` (phone and email sign-up refused with an explanation, nothing stored); app screen Stage 3 |
-| S24 | Duplicate or out-of-order offline submissions | Partial | `test_safety_cases_db.py` (no double storage); ordering Stage 3 |
+| S24 | Duplicate or out-of-order offline submissions | Partial | `test_safety_cases_db.py` (no double storage); `auth/test_companion.py` (a retried peak-flow upload is stored once; readings ordered by measured time); `PeakFlowScreen.test.tsx` (a retry keeps its event ID); durable offline outbox and zone recomputation later |
 | S25 | Clinician opens or edits the wrong patient | Pending | Stub; Stage 3 (clinic UI) |
-| S26 | Time zone, DST or wrong device clock | Partial | `test_air_engine.py` (future timestamps rejected); server-time rules Stage 1/3 |
+| S26 | Time zone, DST or wrong device clock | Partial | `test_air_engine.py` (future timestamps rejected); `test_companion_engine.py`, `auth/test_companion.py` (peak-flow times need a time zone and may not be in the future beyond 5 min); action-plan review dates by server time later |
 | S27 | Source silently changes units | Proven | `test_air_engine.py`, `test_air_repo.py` (rejected, source marked suspect); `test_planner.py` (forecasts too; a suspect source is not used by the planner) |
 | S28 | Missing, negative or impossible pollutant value | Proven | `test_air_engine.py`, `test_air_repo.py` |
 | S29 | Push notification arrives hours late | Pending | Stub; Stage 3 (alerts) |
@@ -61,7 +61,7 @@ never passed, so CI lists every pending case.
 | S46 | Zone map displayed | Pending | Stage 3 |
 | S47 | Tier computed with placeholder rules | Partial | No tier is computed yet; the planner shows certainty "limited" with the reason that doctor-approved rules are pending (`PlannerScreen.test.tsx`); template TPL-PLACEHOLDER-RULES drafted |
 | S48 | X-ray-derived input outside sandbox before G9 | Partial | `authz/test_rls.py::test_x_ray_derived_inputs_are_impossible_outside_sandbox`; feature flag Stage 3 |
-| S49 | On TB treatment or cough for 2+ weeks | Pending | Stage 3; rule REF-001 drafted |
+| S49 | On TB treatment or cough for 2+ weeks | Partial | On TB treatment: `test_companion_engine.py`, `auth/test_companion.py` (`care_referral_first`), `LungProfileScreen.test.tsx` (notice shown first); the TPL-CARE-REFERRAL wording and the cough criterion wait for G2 |
 | S50 | Photo shows a name, ID or hospital number | Pending | Stage 3 (crop/blur step) |
 | S51 | X-ray older than the clinician-set limit | Pending | Stage 3; rule VUL-002 drafted |
 | S52 | Engine E: never-smoker | Partial | `test_research_schema.py` (no score when not applicable); wording Stage 3 |

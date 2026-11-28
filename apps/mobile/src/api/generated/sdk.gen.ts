@@ -3,6 +3,9 @@
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
 import type {
+  AddPeakFlowData,
+  AddPeakFlowErrors,
+  AddPeakFlowResponses,
   CaregiverLinksData,
   CaregiverLinksResponses,
   ClinicPatientsData,
@@ -19,10 +22,15 @@ import type {
   DocumentsResponses,
   HealthData,
   HealthResponses,
+  LungProfileData,
+  LungProfileResponses,
   MeData,
   MeResponses,
   MyConsentsData,
   MyConsentsResponses,
+  PeakFlowData,
+  PeakFlowErrors,
+  PeakFlowResponses,
   ReadyData,
   ReadyErrors,
   ReadyResponses,
@@ -48,6 +56,9 @@ import type {
   RevokeShareResponses,
   SessionsData,
   SessionsResponses,
+  SetLungProfileData,
+  SetLungProfileErrors,
+  SetLungProfileResponses,
   SharesData,
   SharesResponses,
   SignInWithOtpData,
@@ -375,6 +386,70 @@ export const submit = <ThrowOnError extends boolean = false>(
   (options.client ?? client).post<SubmitResponses, SubmitErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/me/data-requests',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Lung Profile
+ *
+ * TB history and its source. ``care_referral_first`` is true on TB treatment (REF-001).
+ */
+export const lungProfile = <ThrowOnError extends boolean = false>(
+  options?: Options<LungProfileData, ThrowOnError>,
+): RequestResult<LungProfileResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<LungProfileResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/lung-profile',
+    ...options,
+  });
+
+/**
+ * Set Lung Profile
+ *
+ * Record the patient's own TB history (always a self-report).
+ */
+export const setLungProfile = <ThrowOnError extends boolean = false>(
+  options: Options<SetLungProfileData, ThrowOnError>,
+): RequestResult<SetLungProfileResponses, SetLungProfileErrors, ThrowOnError> =>
+  (options.client ?? client).put<SetLungProfileResponses, SetLungProfileErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/lung-profile',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Peak Flow
+ *
+ * Recent readings, newest measurement first.
+ */
+export const peakFlow = <ThrowOnError extends boolean = false>(
+  options?: Options<PeakFlowData, ThrowOnError>,
+): RequestResult<PeakFlowResponses, PeakFlowErrors, ThrowOnError> =>
+  (options?.client ?? client).get<PeakFlowResponses, PeakFlowErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/peak-flow',
+    ...options,
+  });
+
+/**
+ * Add Peak Flow
+ *
+ * Store a reading. Sending the same ``client_event_id`` again stores nothing new (200).
+ */
+export const addPeakFlow = <ThrowOnError extends boolean = false>(
+  options: Options<AddPeakFlowData, ThrowOnError>,
+): RequestResult<AddPeakFlowResponses, AddPeakFlowErrors, ThrowOnError> =>
+  (options.client ?? client).post<AddPeakFlowResponses, AddPeakFlowErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/peak-flow',
     ...options,
     headers: {
       'Content-Type': 'application/json',
