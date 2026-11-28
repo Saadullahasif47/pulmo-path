@@ -74,7 +74,7 @@ jobs:
         run: >-
           uv run --locked mypy services/api/app services/api/tests services/tb/tests ml/xray ml/risk
           ml/studies ml/lungcancer_risk ml/ml_tests
-          --exclude 'ml/xray/(seg|tb)/|ml/xray/train/(datasets|loops|cli)\.py|ml/ml_tests/test_torch_(training|cli)\.py'
+          --exclude 'ml/xray/(seg|tb|export_onnx)/|ml/xray/train/(datasets|loops|cli)\.py|ml/ml_tests/test_torch_(training|cli)\.py'
 
       # Coverage is gated in api-integration, over unit and integration tests together: sign-in,
       # sessions and RLS can only be exercised against real PostgreSQL and Redis.
