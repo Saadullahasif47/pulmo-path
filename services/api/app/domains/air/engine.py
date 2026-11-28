@@ -11,10 +11,13 @@ from types import MappingProxyType
 from typing import Final
 
 from app.domains.air.schemas import (
+    ForecastRejection,
     Pollutant,
+    RawForecast,
     RawObservation,
     Rejection,
     RejectionReason,
+    ValidatedForecast,
     ValidatedObservation,
 )
 
@@ -71,20 +74,53 @@ def validate_observation(raw: RawObservation, now: datetime) -> ValidatedObserva
     )
 
 
+def _is_naive(moment: datetime) -> bool:
+    return moment.tzinfo is None or moment.utcoffset() is None
+
+
+def _value_rejection(
+    value: float | None, unit: str, pollutant: Pollutant
+) -> RejectionReason | None:
+    if value is None or not math.isfinite(value):
+        return RejectionReason.MISSING_VALUE
+    if normalise_unit(unit) != _CANONICAL_NORMALISED:
+        return RejectionReason.UNIT_NOT_CANONICAL
+    if value < 0:
+        return RejectionReason.NEGATIVE_VALUE
+    if value > MAX_PLAUSIBLE_UG_M3[pollutant]:
+        return RejectionReason.IMPLAUSIBLE_VALUE
+    return None
+
+
 def _rejection_reason(raw: RawObservation, now: datetime) -> RejectionReason | None:
-    if raw.observed_at.tzinfo is None or raw.observed_at.utcoffset() is None:
+    if _is_naive(raw.observed_at):
         return RejectionReason.NAIVE_TIMESTAMP
     if raw.observed_at > now + MAX_CLOCK_SKEW:
         return RejectionReason.FUTURE_TIMESTAMP
-    if raw.value is None or not math.isfinite(raw.value):
-        return RejectionReason.MISSING_VALUE
-    if normalise_unit(raw.unit) != _CANONICAL_NORMALISED:
-        return RejectionReason.UNIT_NOT_CANONICAL
-    if raw.value < 0:
-        return RejectionReason.NEGATIVE_VALUE
-    if raw.value > MAX_PLAUSIBLE_UG_M3[raw.pollutant]:
-        return RejectionReason.IMPLAUSIBLE_VALUE
-    return None
+    return _value_rejection(raw.value, raw.unit, raw.pollutant)
+
+
+def validate_forecast(raw: RawForecast, now: datetime) -> ValidatedForecast | ForecastRejection:
+    """The same value rules as observations; ``valid_at`` may be in the future, the run may not."""
+    reason: RejectionReason | None
+    if _is_naive(raw.issued_at) or _is_naive(raw.valid_at):
+        reason = RejectionReason.NAIVE_TIMESTAMP
+    elif raw.issued_at > now + MAX_CLOCK_SKEW:
+        reason = RejectionReason.FUTURE_TIMESTAMP
+    else:
+        reason = _value_rejection(raw.value, raw.unit, raw.pollutant)
+    if reason is not None:
+        return ForecastRejection(raw.source_station_id, raw.valid_at, raw.pollutant, reason)
+    assert raw.value is not None  # guaranteed by _value_rejection
+    return ValidatedForecast(
+        source_station_id=raw.source_station_id,
+        issued_at=raw.issued_at,
+        valid_at=raw.valid_at,
+        pollutant=raw.pollutant,
+        value_ug_m3=raw.value,
+        source_unit_raw=raw.unit,
+        validator_version=VALIDATOR_VERSION,
+    )
 
 
 def is_stale(observed_at: datetime, now: datetime, stale_after: timedelta) -> bool:

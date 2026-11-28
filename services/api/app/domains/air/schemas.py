@@ -91,3 +91,67 @@ class IngestionReport:
     rejected: tuple[Rejection, ...] = ()
     stale: tuple[ValidatedObservation, ...] = ()
     source_suspect: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class RawForecast:
+    """One forecast value exactly as the provider reported it, before any validation.
+
+    ``issued_at`` is when the forecast run was made or, when the provider does not say
+    (Open-Meteo), when LungGuard retrieved it: the run cannot be later than that.
+    """
+
+    source_station_id: str
+    issued_at: datetime
+    valid_at: datetime
+    pollutant: Pollutant
+    value: float | None
+    unit: str
+
+
+@dataclass(frozen=True, slots=True)
+class ValidatedForecast:
+    source_station_id: str
+    issued_at: datetime
+    valid_at: datetime
+    pollutant: Pollutant
+    value_ug_m3: float
+    source_unit_raw: str
+    validator_version: str
+
+
+@dataclass(frozen=True, slots=True)
+class ForecastRejection:
+    source_station_id: str
+    valid_at: datetime
+    pollutant: Pollutant
+    reason: RejectionReason
+
+
+@dataclass(frozen=True, slots=True)
+class ForecastReport:
+    """Outcome of one forecast ingestion run; ``source_suspect`` as for observations (S27)."""
+
+    source: DataSourceInfo
+    model: str
+    accepted: tuple[ValidatedForecast, ...] = ()
+    rejected: tuple[ForecastRejection, ...] = ()
+    source_suspect: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class NearestForecast:
+    """The latest forecast run at the nearest point with forecasts (Engine A input).
+
+    ``pm25_ug_m3`` holds the hours that have a PM2.5 value; an hour without one is absent.
+    """
+
+    data_source_id: str
+    source_name: str
+    attribution_text: str | None
+    source_suspect: bool
+    station_name: str | None
+    distance_km: float
+    model: str
+    issued_at: datetime
+    pm25_ug_m3: dict[datetime, float]

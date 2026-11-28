@@ -8,7 +8,7 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
-from app.domains.air.provider import AirQualityProvider
+from app.domains.air.provider import AirQualityProvider, ForecastProvider
 from app.domains.air.schemas import Pollutant, RejectionReason
 from app.domains.air.service import AirIngestionService
 from app.integrations.http import ProviderError, ResilientClient, RetryPolicy
@@ -104,6 +104,31 @@ def test_open_meteo_values_pass_the_validator_and_nulls_are_rejected() -> None:
     assert len(report.accepted) == 5  # the Greek-mu unit is accepted as micrograms per m3
     assert [r.reason for r in report.rejected] == [RejectionReason.MISSING_VALUE]
     assert report.source_suspect is False
+
+
+def test_open_meteo_forecast_keeps_the_current_and_later_hours_at_the_city_points() -> None:
+    seen: list[httpx.Request] = []
+    body = _open_meteo_body([80.0, 85.0, 90.0, 95.0])
+    provider = OpenMeteoProvider(
+        _resilient(lambda r: httpx.Response(200, json=body), seen), clock=lambda: NOW
+    )
+    assert isinstance(provider, ForecastProvider)
+
+    forecasts = asyncio.run(provider.fetch_forecast())
+
+    queried = {(r.url.params["latitude"], r.url.params["longitude"]) for r in seen}
+    assert queried == {(f"{c.latitude:.4f}", f"{c.longitude:.4f}") for c in CITY_CENTRES}
+    assert seen[0].url.params["forecast_days"] == "2"
+    assert "past_days" not in seen[0].url.params
+    assert len(forecasts) == len(CITY_CENTRES) * 2 * 2  # current and next hour x 2 pollutants
+    assert {f.valid_at for f in forecasts} == {
+        NOW.replace(minute=0),
+        NOW.replace(minute=0) + timedelta(hours=1),
+    }
+    assert all(f.issued_at == NOW for f in forecasts)  # Open-Meteo gives no run time
+    assert provider.model == "cams_global"
+    pm25 = sorted({f.value for f in forecasts if f.pollutant is Pollutant.PM25 and f.value})
+    assert pm25 == [90.0, 95.0]
 
 
 def test_open_meteo_caps_the_look_back_at_92_days() -> None:

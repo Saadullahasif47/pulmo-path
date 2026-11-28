@@ -18,13 +18,16 @@ from typing import Final, Self
 
 from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
 
-from app.domains.air.schemas import DataSourceInfo, Pollutant, RawObservation, Station
+from app.domains.air.schemas import DataSourceInfo, Pollutant, RawForecast, RawObservation, Station
 from app.integrations.http import ProviderError, ResilientClient
 from app.integrations.regions import CITY_CENTRES
 
 PROVIDER: Final = "open_meteo"
 PATH: Final = "/v1/air-quality"
 MAX_PAST_DAYS: Final = 92
+# The planner looks ahead within today and tomorrow.
+FORECAST_DAYS: Final = 2
+MODEL: Final = "cams_global"
 
 SOURCE: Final = DataSourceInfo(
     name="Open-Meteo Air Quality API (CAMS model data)",
@@ -82,8 +85,46 @@ class OpenMeteoProvider:
     def source(self) -> DataSourceInfo:
         return SOURCE
 
+    @property
+    def model(self) -> str:
+        return MODEL
+
     async def list_stations(self) -> Sequence[Station]:
         return self._points
+
+    async def fetch_forecast(self) -> Sequence[RawForecast]:
+        """Hourly forecasts from the current UTC hour to the end of tomorrow.
+
+        Open-Meteo does not state when the model run was made, so ``issued_at`` is the retrieval
+        time: the run is at least that old, and staleness is judged from it.
+        """
+        now = self._clock()
+        current_hour = now.replace(minute=0, second=0, microsecond=0)
+        forecasts: list[RawForecast] = []
+        for point in self._points:
+            payload = await self._client.get_json(
+                PATH,
+                params={
+                    "latitude": f"{point.latitude:.4f}",
+                    "longitude": f"{point.longitude:.4f}",
+                    "hourly": ",".join(_VARIABLES),
+                    "timeformat": "unixtime",
+                    "timezone": "GMT",
+                    "forecast_days": str(FORECAST_DAYS),
+                },
+            )
+            for raw in _parse(payload, point, current_hour, datetime.max.replace(tzinfo=UTC)):
+                forecasts.append(
+                    RawForecast(
+                        source_station_id=raw.source_station_id,
+                        issued_at=now,
+                        valid_at=raw.observed_at,
+                        pollutant=raw.pollutant,
+                        value=raw.value,
+                        unit=raw.unit,
+                    )
+                )
+        return forecasts
 
     async def fetch_observations(self, since: datetime) -> Sequence[RawObservation]:
         now = self._clock()
@@ -141,7 +182,7 @@ def _parse(payload: object, point: Station, since: datetime, now: datetime) -> l
     observations: list[RawObservation] = []
     for index, unix_seconds in enumerate(response.hourly.time):
         observed_at = datetime.fromtimestamp(unix_seconds, tz=UTC)
-        # Only past hours are observations; later hours are forecasts.
+        # Observations keep only past hours; forecasts pass an open-ended window.
         if not since <= observed_at <= now:
             continue
         for variable, pollutant in _VARIABLES.items():

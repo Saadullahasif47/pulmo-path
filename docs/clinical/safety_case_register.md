@@ -39,7 +39,7 @@ never passed, so CI lists every pending case.
 | S24 | Duplicate or out-of-order offline submissions | Partial | `test_safety_cases_db.py` (no double storage); ordering Stage 3 |
 | S25 | Clinician opens or edits the wrong patient | Pending | Stub; Stage 3 (clinic UI) |
 | S26 | Time zone, DST or wrong device clock | Partial | `test_air_engine.py` (future timestamps rejected); server-time rules Stage 1/3 |
-| S27 | Source silently changes units | Proven | `test_air_engine.py`, `test_air_repo.py` (rejected, source marked suspect) |
+| S27 | Source silently changes units | Proven | `test_air_engine.py`, `test_air_repo.py` (rejected, source marked suspect); `test_planner.py` (forecasts too; a suspect source is not used by the planner) |
 | S28 | Missing, negative or impossible pollutant value | Proven | `test_air_engine.py`, `test_air_repo.py` |
 | S29 | Push notification arrives hours late | Pending | Stub; Stage 3 (alerts) |
 | S30 | Outdated plan plus severe symptoms | Partial | `test_rule_table.py` (emergency rules first); engine Stage 3 |
@@ -47,7 +47,7 @@ never passed, so CI lists every pending case.
 | S32 | Impossible peak-flow entry | Partial | `test_safety_cases_db.py` (cannot be stored); hold-for-confirmation Stage 3 |
 | S33 | Semantic validator false negative | Pending | Stub; Stage 3 (explain layer) |
 | S34 | App killed during the emergency flow | Pending | Stub; Stage 3 (mobile) |
-| S35 | Offline with old cached air data | Partial | `test_air_engine.py` (staleness boundary); phone display Stage 3 |
+| S35 | Offline with old cached air data | Partial | `test_air_engine.py` (staleness boundary); `test_planner.py` (an old forecast run gives no numbers, with its age); phone display Stage 3 |
 | S36 | Report after a share is revoked | Partial | `authz/test_revocation.py` (access removed); report refusal in the reports domain |
 | S37 | TB result from a retired model | Proven | `test_research_schema.py::test_a_retired_model_gives_no_result_and_holds_no_alias` |
 | S38 | Lateral, wrongly oriented or paediatric-appearing X-ray | Partial | `test_research_schema.py` (rejections carry no score); classifier Stage 2 |

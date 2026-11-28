@@ -15,9 +15,12 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.domains.air.schemas import (
     DataSourceInfo,
+    ForecastReport,
     IngestionReport,
+    NearestForecast,
     Pollutant,
     Station,
+    ValidatedForecast,
     ValidatedObservation,
 )
 
@@ -151,4 +154,106 @@ async def store_report(
         stations_known=len(station_ids),
         observations_inserted=inserted,
         source_marked_suspect=report.source_suspect,
+    )
+
+
+async def store_forecasts(
+    connection: AsyncConnection,
+    station_ids: dict[str, str],
+    model: str,
+    accepted: Sequence[ValidatedForecast],
+) -> int:
+    """Store accepted forecast values, one row per station, run and hour; return new rows."""
+    rows: dict[tuple[str, object, object], dict[str, object]] = {}
+    for forecast in accepted:
+        station_id = station_ids.get(forecast.source_station_id)
+        if station_id is None:
+            raise ValueError("forecast for a station that was not recorded")
+        row = rows.setdefault(
+            (station_id, forecast.issued_at, forecast.valid_at),
+            {
+                "station_id": station_id,
+                "issued_at": forecast.issued_at,
+                "valid_at": forecast.valid_at,
+                "pm25": None,
+                "pm10": None,
+                "model": model,
+            },
+        )
+        row["pm25" if forecast.pollutant is Pollutant.PM25 else "pm10"] = forecast.value_ug_m3
+
+    inserted = 0
+    for row in rows.values():
+        result = await connection.execute(
+            text(
+                "INSERT INTO aq_forecasts (station_id, issued_at, valid_at, pm25, pm10, model) "
+                "VALUES (:station_id, :issued_at, :valid_at, :pm25, :pm10, :model) "
+                "ON CONFLICT (station_id, issued_at, valid_at) DO NOTHING RETURNING station_id"
+            ),
+            row,
+        )
+        inserted += 1 if result.first() is not None else 0
+    return inserted
+
+
+async def store_forecast_report(
+    connection: AsyncConnection, report: ForecastReport, stations: Sequence[Station]
+) -> StoreResult:
+    """Store one forecast run with its provenance. Rejected values are never stored."""
+    data_source_id = await ensure_data_source(connection, report.source)
+    station_ids = await ensure_stations(connection, data_source_id, stations)
+    inserted = await store_forecasts(connection, station_ids, report.model, report.accepted)
+    if report.source_suspect:
+        await mark_source_suspect(connection, data_source_id)
+    return StoreResult(
+        data_source_id=data_source_id,
+        stations_known=len(station_ids),
+        observations_inserted=inserted,
+        source_marked_suspect=report.source_suspect,
+    )
+
+
+async def latest_forecast_near(
+    connection: AsyncConnection, latitude: float, longitude: float, max_km: float
+) -> NearestForecast | None:
+    """The latest run at the nearest point within ``max_km`` that has any forecast, or None."""
+    nearest = (
+        await connection.execute(
+            text(
+                "SELECT s.id, s.name AS station_name, s.data_source_id, d.name AS source_name, "
+                "d.attribution_text, d.suspect_since IS NOT NULL AS suspect, "
+                "ST_Distance(s.location, ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)::geography) "
+                "AS distance_m "
+                "FROM aq_stations s JOIN data_sources d ON d.id = s.data_source_id "
+                "WHERE ST_DWithin(s.location, "
+                "ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)::geography, :max_m) "
+                "AND EXISTS (SELECT 1 FROM aq_forecasts f WHERE f.station_id = s.id) "
+                "ORDER BY distance_m, s.id LIMIT 1"
+            ),
+            {"lat": latitude, "lon": longitude, "max_m": max_km * 1000},
+        )
+    ).first()
+    if nearest is None:
+        return None
+    rows = (
+        await connection.execute(
+            text(
+                "SELECT issued_at, valid_at, pm25, model FROM aq_forecasts "
+                "WHERE station_id = :station AND issued_at = "
+                "(SELECT max(issued_at) FROM aq_forecasts WHERE station_id = :station) "
+                "ORDER BY valid_at"
+            ),
+            {"station": nearest.id},
+        )
+    ).all()
+    return NearestForecast(
+        data_source_id=str(nearest.data_source_id),
+        source_name=nearest.source_name,
+        attribution_text=nearest.attribution_text,
+        source_suspect=bool(nearest.suspect),
+        station_name=nearest.station_name,
+        distance_km=float(nearest.distance_m) / 1000,
+        model=rows[0].model,
+        issued_at=rows[0].issued_at,
+        pm25_ug_m3={row.valid_at: float(row.pm25) for row in rows if row.pm25 is not None},
     )

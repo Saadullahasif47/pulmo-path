@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     redis_url: SecretStr | None = None
     # Configurable default from Section 13.2, validated in Stage 2 (S8, S35).
     aq_stale_after_min: int = Field(default=120, ge=1)
+    # Configurable default from Section 13.2: no station-based index beyond this distance.
+    aq_max_station_km: float = Field(default=10.0, gt=0)
     # Air-quality providers (Section 13.2). Open-Meteo's free tier is for development only.
     open_meteo_base_url: str = "https://air-quality-api.open-meteo.com"
     openaq_base_url: str = "https://api.openaq.org"

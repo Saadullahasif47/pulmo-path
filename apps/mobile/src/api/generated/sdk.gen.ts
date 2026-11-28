@@ -8,6 +8,9 @@ import type {
   ClinicPatientsData,
   ClinicPatientsErrors,
   ClinicPatientsResponses,
+  ComparePlanData,
+  ComparePlanErrors,
+  ComparePlanResponses,
   DecideData,
   DecideErrors,
   DecideResponses,
@@ -429,6 +432,26 @@ export const revokeShare = <ThrowOnError extends boolean = false>(
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/me/shares/{share_id}',
     ...options,
+  });
+
+/**
+ * Compare Plan
+ *
+ * Relative exposure index of the planned activity and of later, shorter, lighter and indoor
+ * options, with certainty and the data source. Signed-in users only; nothing is stored, and
+ * the location is rounded to about 100 m before use.
+ */
+export const comparePlan = <ThrowOnError extends boolean = false>(
+  options: Options<ComparePlanData, ThrowOnError>,
+): RequestResult<ComparePlanResponses, ComparePlanErrors, ThrowOnError> =>
+  (options.client ?? client).post<ComparePlanResponses, ComparePlanErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/planner/compare',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
   });
 
 /**

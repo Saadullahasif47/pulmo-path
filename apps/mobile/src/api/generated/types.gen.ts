@@ -5,6 +5,40 @@ export type ClientOptions = {
 };
 
 /**
+ * Activity
+ *
+ * Activity categories mapped to the EPA Exposure Factors Handbook levels (spec Section 4).
+ */
+export type Activity = 'rest' | 'light' | 'moderate' | 'vigorous';
+
+/**
+ * AirSourceOut
+ */
+export type AirSourceOut = {
+  /**
+   * Attribution
+   */
+  attribution: string | null;
+  /**
+   * Distance Km
+   */
+  distance_km: number;
+  kind: SourceKind;
+  /**
+   * Model
+   */
+  model: string;
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Point Name
+   */
+  point_name: string | null;
+};
+
+/**
  * CaregiverLink
  */
 export type CaregiverLink = {
@@ -25,6 +59,24 @@ export type CaregiverLink = {
    */
   permissions: ('view_alerts' | 'view_status')[];
 };
+
+/**
+ * Certainty
+ *
+ * Certainty states of Section 5.3; "high" and "moderate" need validated limits first.
+ */
+export type Certainty = 'high' | 'moderate' | 'limited' | 'abstain';
+
+/**
+ * CertaintyReason
+ */
+export type CertaintyReason =
+  | 'data_stale'
+  | 'planned_has_no_index'
+  | 'no_signed_profile'
+  | 'forecast_error_not_assessed'
+  | 'no_data_nearby'
+  | 'source_suspect';
 
 /**
  * ClinicPatient
@@ -285,6 +337,13 @@ export type HealthResponse = {
 };
 
 /**
+ * Limitation
+ *
+ * What every comparison is not (Section 5.1 item 4); the app words them per language.
+ */
+export type Limitation = 'relative_comparison_not_a_dose' | 'not_a_personal_measurement';
+
+/**
  * Me
  */
 export type Me = {
@@ -312,6 +371,48 @@ export type Me = {
    * Session Mfa Verified
    */
   session_mfa_verified: boolean;
+};
+
+/**
+ * NoIndexReason
+ */
+export type NoIndexReason = 'missing_interval' | 'indoor_not_measured' | 'data_stale';
+
+/**
+ * NoRelativeReason
+ */
+export type NoRelativeReason =
+  'option_has_no_index' | 'planned_has_no_index' | 'planned_is_zero' | 'not_comparable';
+
+/**
+ * OptionKind
+ */
+export type OptionKind = 'planned' | 'later' | 'shorter' | 'lighter' | 'stay_in';
+
+/**
+ * OptionOut
+ */
+export type OptionOut = {
+  activity: Activity | null;
+  /**
+   * Duration Min
+   */
+  duration_min: number | null;
+  /**
+   * Exposure Index
+   */
+  exposure_index: number | null;
+  kind: OptionKind;
+  no_index_reason: NoIndexReason | null;
+  no_relative_reason: NoRelativeReason | null;
+  /**
+   * Relative To Planned
+   */
+  relative_to_planned: number | null;
+  /**
+   * Start
+   */
+  start: string | null;
 };
 
 /**
@@ -380,6 +481,65 @@ export type PasswordSignIn = {
 };
 
 /**
+ * PlanComparison
+ *
+ * Options in display order; none is highlighted or called safe (AQ-001 pending G2).
+ */
+export type PlanComparison = {
+  certainty: Certainty;
+  /**
+   * Certainty Reasons
+   */
+  certainty_reasons: CertaintyReason[];
+  /**
+   * Data As Of
+   */
+  data_as_of: string | null;
+  /**
+   * Limitations
+   */
+  limitations: Limitation[];
+  /**
+   * Method Version
+   */
+  method_version: string;
+  /**
+   * Options
+   */
+  options: OptionOut[];
+  /**
+   * Planner Version
+   */
+  planner_version: string;
+  source: AirSourceOut | null;
+};
+
+/**
+ * PlanRequest
+ *
+ * A planned outdoor activity. The location is rounded to about 100 m and never stored.
+ */
+export type PlanRequest = {
+  activity: Activity;
+  /**
+   * Duration Min
+   */
+  duration_min: number;
+  /**
+   * Latitude
+   */
+  latitude: number;
+  /**
+   * Longitude
+   */
+  longitude: number;
+  /**
+   * Start
+   */
+  start: string;
+};
+
+/**
  * ReadinessResponse
  */
 export type ReadinessResponse = {
@@ -404,6 +564,11 @@ export type RefreshRequest = {
    */
   refresh_token: string;
 };
+
+/**
+ * SourceKind
+ */
+export type SourceKind = 'observation' | 'forecast';
 
 /**
  * TokenPair
@@ -1026,6 +1191,31 @@ export type RevokeShareResponses = {
 };
 
 export type RevokeShareResponse = RevokeShareResponses[keyof RevokeShareResponses];
+
+export type ComparePlanData = {
+  body: PlanRequest;
+  path?: never;
+  query?: never;
+  url: '/api/v1/planner/compare';
+};
+
+export type ComparePlanErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ComparePlanError = ComparePlanErrors[keyof ComparePlanErrors];
+
+export type ComparePlanResponses = {
+  /**
+   * Successful Response
+   */
+  200: PlanComparison;
+};
+
+export type ComparePlanResponse = ComparePlanResponses[keyof ComparePlanResponses];
 
 export type ReadyData = {
   body?: never;
