@@ -64,9 +64,9 @@ never passed, so CI lists every pending case.
 | S49 | On TB treatment or cough for 2+ weeks | Partial | On TB treatment: `test_companion_engine.py`, `auth/test_companion.py` (`care_referral_first`), `LungProfileScreen.test.tsx` (notice shown first); the TPL-CARE-REFERRAL wording and the cough criterion wait for G2 |
 | S50 | Photo shows a name, ID or hospital number | Partial | `test_research_upload.py` (all metadata dropped: EXIF with GPS and phone model, appended data; pixels re-encoded); text burnt into the pixels needs the phone's crop step and a second PHI scan (later) |
 | S51 | X-ray older than the clinician-set limit | Pending | Stage 3; rule VUL-002 drafted |
-| S52 | Engine E: never-smoker | Partial | `test_research_schema.py` (no score when not applicable); wording Stage 3 |
-| S53 | Engine E: applicable user | Pending | Stage 3 (Research Lab) |
-| S54 | Engine E: hookah, biomass or occupational dust | Pending | Stage 3 |
+| S52 | Engine E: never-smoker | Partial | `test_research_schema.py` (no score when not applicable); `test_lungcancer_risk.py` (never-smokers get `not_applicable_never_smoker` from every model); app wording with the Research Lab screen |
+| S53 | Engine E: applicable user | Pending | Both models locked until verified (`test_lungcancer_risk.py`: no number from an unverified model); band cut-points and the label come with the Research Lab screen |
+| S54 | Engine E: hookah, biomass or occupational dust | Partial | `test_lungcancer_risk.py` (flagged "not captured" with every result); app wording with the Research Lab screen |
 | S55 | Engine F output shown | Pending | Stretch (Engine F) |
 | S56 | Engine F input is not a CT series | Pending | Stretch (Engine F) |
 | S57 | Engine T page opened | Pending | Stage 4 |

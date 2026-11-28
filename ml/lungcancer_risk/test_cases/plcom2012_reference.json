@@ -1,0 +1,22 @@
+{
+  "source": "resplab/PLCOm2012, README.md and man/plcom2012.Rd (GPL-3), read 2026-11-28",
+  "note": "The reference implementation's documented example: a 62-year-old White former smoker.",
+  "cases": [
+    {
+      "inputs": {
+        "age": 62,
+        "race": "white",
+        "education": 4,
+        "bmi": 27,
+        "copd": 0,
+        "cancer_hist": 0,
+        "family_hist_lung_cancer": 0,
+        "smoking_status": 0,
+        "smoking_intensity": 80,
+        "duration_smoking": 27,
+        "smoking_quit_time": 10
+      },
+      "expected_prob": 0.01750922
+    }
+  ]
+}
