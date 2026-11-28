@@ -59,7 +59,7 @@ never passed, so CI lists every pending case.
 | S44 | Model inside the abstention band | Pending | Stage 2/3; template TPL-LUNG-CHECK-ABSTAIN drafted |
 | S45 | Research screen-positive | Pending | Stage 3; template drafted |
 | S46 | Zone map displayed | Pending | Stage 3 |
-| S47 | Tier computed with placeholder rules | Pending | Stage 3; template TPL-PLACEHOLDER-RULES drafted |
+| S47 | Tier computed with placeholder rules | Partial | No tier is computed yet; the planner shows certainty "limited" with the reason that doctor-approved rules are pending (`PlannerScreen.test.tsx`); template TPL-PLACEHOLDER-RULES drafted |
 | S48 | X-ray-derived input outside sandbox before G9 | Partial | `authz/test_rls.py::test_x_ray_derived_inputs_are_impossible_outside_sandbox`; feature flag Stage 3 |
 | S49 | On TB treatment or cough for 2+ weeks | Pending | Stage 3; rule REF-001 drafted |
 | S50 | Photo shows a name, ID or hospital number | Pending | Stage 3 (crop/blur step) |
