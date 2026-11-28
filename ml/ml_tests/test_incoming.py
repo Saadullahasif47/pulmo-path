@@ -33,7 +33,8 @@ def _zip(
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("manifest.json", json.dumps(manifest))
         for name, data in {**files, **(extra or {})}.items():
-            archive.writestr(f"runs/{name}" if not name.startswith("../") else name, data)
+            kept = name.startswith(("../", "quality/"))
+            archive.writestr(name if kept else f"runs/{name}", data)
     return path
 
 
@@ -100,3 +101,28 @@ def test_the_command_reports_runs_and_what_is_missing(
     printed = capsys.readouterr().out
     assert "1 runs, 3 files verified (code engine-x-code-v0.6" in printed
     assert "still missing: densenet121-crop-42," in printed
+    assert "quality measures: none (code before v0.8)" in printed
+
+
+def test_v08_zips_bring_training_embeddings_and_quality_measures(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    files = {
+        **_run_files(),
+        f"{RUN}/train.npz": b"training-split embeddings",
+        "quality/selection.tsv": b"image\tblur\tglare\tmask_ok\tmask_reason\n",
+    }
+    out = tmp_path / "in"
+    archive = _zip(tmp_path / "r.zip", files, [RUN])
+
+    assert cli.main(["check-incoming", "--zip", str(archive), "--out", str(out)]) == 0
+
+    assert (out / RUN / "train.npz").read_bytes() == b"training-split embeddings"
+    assert (out / "quality" / "selection.tsv").read_bytes().startswith(b"image\tblur")
+    assert "quality measures: quality/selection.tsv" in capsys.readouterr().out
+
+
+def test_quality_files_must_be_the_known_one(tmp_path: Path) -> None:
+    files = {**_run_files(), "quality/../../evil.tsv": b"x"}
+    with pytest.raises(ValueError, match="unexpected file name"):
+        check_and_extract(_zip(tmp_path / "r.zip", files, [RUN]), tmp_path / "incoming")

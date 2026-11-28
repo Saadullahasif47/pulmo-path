@@ -20,6 +20,7 @@ import pytest
 
 import xray.train
 from xray.analysis.incoming import check_and_extract
+from xray.quality import measures
 from xray.train import cli
 
 NOTEBOOK = Path(__file__).resolve().parents[1] / "notebooks" / "engine_x_kaggle.ipynb"
@@ -98,6 +99,8 @@ class FakeKaggle:
         elif name == "cls-predict":
             out.parent.mkdir(parents=True, exist_ok=True)
             np.savez(out, x=np.zeros(1))
+        elif name == "quality-measures":
+            _write(out, measures.render([]))
         else:
             raise AssertionError(f"unexpected step {name}")
 
@@ -216,21 +219,31 @@ def test_first_session_then_a_resumed_session(
     resumed = _run_notebook(tmp_path / "s2", inputs, second, monkeypatch)
 
     assert resumed["RESUMED"] is True
-    # Only classifiers, every protocol run in order (the fake runs take no time).
-    assert second.steps == ["cls-train", "cls-predict", "cls-predict"] * 22
-    assert second.trained == PROTOCOL_ORDER
-    # Section 6: one zip of every run's scores, which check-incoming accepts (no weights inside).
-    packed = check_and_extract(
-        tmp_path / "s2" / "working" / "results" / "lungguard_runs.zip", tmp_path / "incoming"
+    # Only classifiers, every protocol run in order (the fake runs take no time); then section
+    # 5b: the selection images' quality measures and the 5 DenseNet-121 crop runs' training split.
+    assert (
+        second.steps
+        == ["cls-train", "cls-predict", "cls-predict"] * 22
+        + ["quality-measures"]
+        + ["cls-predict"] * 5
     )
-    assert packed.runs == sorted(PROTOCOL_ORDER) and packed.files == 66 and packed.missing == []
+    assert second.trained == PROTOCOL_ORDER
+    work2 = tmp_path / "s2" / "working"
+    assert sorted(p.parent.name for p in (work2 / "runs").glob("*/train.npz")) == sorted(
+        PROTOCOL_ORDER[:5]
+    )
+    # Section 6: one zip of every run's scores, which check-incoming accepts (no weights inside).
+    packed = check_and_extract(work2 / "results" / "lungguard_runs.zip", tmp_path / "incoming")
+    assert packed.runs == sorted(PROTOCOL_ORDER) and packed.missing == []
+    assert packed.files == 66 + 5 + 1 and packed.quality == ["quality/selection.tsv"]
+    assert (tmp_path / "incoming" / "quality" / "selection.tsv").is_file()
     assert not list((tmp_path / "incoming").rglob("model.pt"))
     assert str(resumed["TBX11K"]).startswith(str(tmp_path / "s2" / "scratch"))
     run = tmp_path / "s2" / "working" / "runs" / "densenet121-crop-13"
     assert (run / "calibration.npz").is_file()
     assert (tmp_path / "s2" / "working" / "carry" / "manifest.json").is_file()
 
-    # Next session: only the newest version is attached; a finished run is never retrained.
+    # Next session: only the newest version is attached; nothing is trained or measured twice.
     (inputs / "notebooks" / "v1").rename(tmp_path / "old-version-detached")
     save_and_attach("s2", "v2")
     third = FakeKaggle()
@@ -269,6 +282,8 @@ def test_each_session_trains_only_the_runs_that_fit_in_the_time_budget(
 
     assert second.trained == PROTOCOL_ORDER[:6]
     assert namespace["TIME_BUDGET_H"] == 11.0
+    # 9.6 h used: section 5b still fits (measures, and the 5 finished DenseNet-121 crop runs).
+    assert second.steps[-6:] == ["quality-measures"] + ["cls-predict"] * 5
 
     # The next session picks up exactly where this one stopped.
     (inputs / "notebooks" / "v1").rename(tmp_path / "v1-detached")
@@ -278,3 +293,27 @@ def test_each_session_trains_only_the_runs_that_fit_in_the_time_budget(
     _run_notebook(tmp_path / "s3", inputs, third, monkeypatch, timed=True)
 
     assert third.trained == PROTOCOL_ORDER[6:12]
+
+
+def test_quality_gate_inputs_wait_when_the_session_is_nearly_over(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    inputs = tmp_path / "input"
+    _nih(inputs)
+    _run_notebook(tmp_path / "s1", inputs, FakeKaggle(), monkeypatch)
+    (inputs / "notebooks" / "v1").mkdir(parents=True)
+    os.replace(tmp_path / "s1" / "working", inputs / "notebooks" / "v1" / "lungguard")
+
+    late = FakeKaggle(hours_per_run=1.6)
+    late.clock = 10.0  # the first run's estimate (2.3 h) no longer fits: nothing is trained
+
+    _run_notebook(tmp_path / "s2", inputs, late, monkeypatch, timed=True)
+    assert late.steps == ["quality-measures"]  # 10.0 h < 11.5 h; no run is finished yet
+
+    later = FakeKaggle()
+    later.clock = 11.6
+    (inputs / "notebooks" / "v1").rename(tmp_path / "v1-detached")
+    (inputs / "notebooks" / "v2").mkdir(parents=True)
+    os.replace(tmp_path / "s2" / "working", inputs / "notebooks" / "v2" / "lungguard")
+    _run_notebook(tmp_path / "s3", inputs, later, monkeypatch, timed=True)
+    assert later.steps == []

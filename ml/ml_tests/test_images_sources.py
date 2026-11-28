@@ -146,7 +146,7 @@ def test_the_kaggle_notebook_runs_the_reviewed_code_and_holds_no_secret() -> Non
     )
     source = "".join("".join(cell["source"]) for cell in notebook["cells"])
 
-    assert 'CODE_TAG = "engine-x-code-v0.6"' in source
+    assert 'CODE_TAG = "engine-x-code-v0.8"' in source
     assert 'get_secret("GITHUB_TOKEN")' in source
     assert "ghp_" not in source and "github_pat_" not in source
     assert "internal_test" not in source  # scored only after thresholds are frozen

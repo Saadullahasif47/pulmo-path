@@ -14,6 +14,8 @@
                  unpack it; lists the protocol runs still missing.
 6. ``report``    the paper's results tables and SVG figures from one configuration
                  (``xray.analysis.report``).
+7. ``freeze-gate`` the quality and out-of-distribution gate thresholds (ML-4), frozen before
+                 any external image is scored (``xray.analysis.gate_fit``).
 
 Plain NumPy: no PyTorch and no GPU needed (ADR-004).
 """
@@ -24,7 +26,7 @@ from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
 
-from xray.analysis import incoming, power, shortcut
+from xray.analysis import gate_fit, incoming, power, shortcut
 from xray.analysis import report as paper_report
 from xray.analysis.evaluate import evaluate, site_recalibrated
 from xray.analysis.freeze import FrozenPoint, freeze, sha256_text
@@ -39,7 +41,7 @@ def _averaged(paths: Sequence[str]) -> Scores:
 
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+    path.write_text(text, encoding="utf-8", newline="\n")
 
 
 def _json(value: object) -> str:
@@ -90,6 +92,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--zip", required=True, help="lungguard_runs.zip from the notebook's section 6")
     p.add_argument("--out", required=True, help="for example ml/results_incoming")
 
+    p = steps.add_parser("freeze-gate")
+    p.add_argument("--measures", required=True, help="quality/selection.tsv")
+    p.add_argument("--selection", nargs="+", required=True, help="5 DenseNet crop selection.npz")
+    p.add_argument(
+        "--fit-on", nargs="+", required=True, help="5 files whose embeddings fit the model"
+    )
+    p.add_argument(
+        "--fit-on-name", required=True, help="which split --fit-on is (see the decision log)"
+    )
+    p.add_argument("--out", required=True)
+
     p = steps.add_parser("report")
     p.add_argument("--config", required=True, help="frozen points, per-set seed files, rq1")
     p.add_argument("--out", required=True, help="folder for results_tables.md and figures/")
@@ -120,6 +133,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         print("runs:", ", ".join(found.runs) or "none")
         print("still missing:", ", ".join(found.missing) or "none")
+        print("quality measures:", ", ".join(found.quality) or "none (code before v0.8)")
+    elif args.step == "freeze-gate":
+        gate = gate_fit.freeze_gate(
+            Path(args.measures).read_text(encoding="utf-8"),
+            [gate_fit.load_embeddings(Path(f)) for f in args.selection],
+            [gate_fit.load_embeddings(Path(f)) for f in args.fit_on],
+            str(args.fit_on_name),
+        )
+        text = gate.to_json()
+        _write(out, text)
+        print(f"gate frozen; SHA-256 {sha256_text(text)}")
     elif args.step == "report":
         built = paper_report.build_report(Path(args.config))
         paper_report.write_report(built, out)

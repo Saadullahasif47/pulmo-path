@@ -100,6 +100,8 @@ classifier was trained, for the supervisor to see and change if needed:
   (NAEPP EPR-3 yellow zone) stands.
 - Paper 2: the non-inferiority margin for the advice-burden co-primary outcome, before the
   replay is run (DEC-14).
+- Supervisor: which embeddings fit the quality gate's out-of-distribution model (2026-11-29
+  entry), before the gate is frozen and before any external image is scored.
 
 ## 2026-11-28 — DenseNet-121 memory on the Kaggle T4 (implementation, no protocol change)
 
@@ -130,3 +132,49 @@ internal test, Shenzhen and Montgomery, but not how the 300 are shared between t
 - **Alternative:** 100 per set (equal), which weights Montgomery more heavily than its size.
 - **To decide:** Saad or the supervisor approves one rule; it is then recorded as a dated
   protocol amendment before any photo is taken.
+
+## 2026-11-29 — quality gate: how it is measured and fitted (ML-4)
+
+Protocol Section 4 item 8 and Amendment 1 item 5 fix the gate's rules: blur fails below the 1st
+percentile of the variance of the Laplacian, glare above the 99th percentile of the share of
+saturated pixels, out-of-distribution above the 99th percentile of the Mahalanobis distance of
+the embedding (validation covariance plus a ridge of 0.001 times its mean variance), and a failed
+lung-mask check fails the gate. Thresholds come from the model-selection split and are frozen
+before any external image is scored. Writing the code needed two details.
+
+**1. Where blur and glare are measured (implementation detail, fixed now).** On the grayscale
+image (0 to 1) resized so that its longer side is 512 pixels, the model's input size, with the
+same resize as the model but **without** the letterbox padding. The padding adds flat black
+borders to every image: they would raise the blur measure (the border edge looks like detail) and
+lower the glare share by an amount that depends only on the image's shape. Tested in
+`ml/ml_tests/test_gate_fit.py`; code `ml/xray/quality/measures.py`. Images that failed the
+lung-mask check are measured and kept in the file, but left out of the threshold fit (they fail
+the gate anyway).
+
+**2. Which embeddings fit the out-of-distribution model (needs the supervisor).** "Validation
+covariance" read literally means the model-selection split: 580 images, fewer after the lung-mask
+check, while a DenseNet-121 embedding has 1,024 numbers. With fewer images than dimensions the
+covariance is singular; the ridge makes it invertible, but then every selection image sits at
+almost the same distance from the mean (the distance mostly measures the ridge, not the data),
+so a 99th percentile taken on those same images says little, and new images are pushed far out.
+The code refuses to fit on fewer images than dimensions instead of producing such a threshold.
+
+- **Recommendation:** fit the mean and covariance on the **training** split's embeddings (5,215
+  images, more than 1,024) and set the 99th-percentile threshold on the **selection** split, which
+  the fit has not seen, so the threshold is an honest held-out percentile. The rule, ridge and
+  percentile stay as written.
+- **Alternatives:** (a) reduce the embedding to fewer dimensions first (for example principal
+  components), which needs a number of components nobody has fixed; (b) fit on selection with a
+  much larger ridge, which needs a new ridge value. Both add a number the protocol does not have.
+- **Per seed:** the five DenseNet-121 lung-crop seeds' embeddings live in different spaces, so
+  each seed gets its own mean and covariance and the five distances are averaged per image
+  (Amendment 3 item 2: the deployed model is the mean of the five seeds).
+- **What is built:** `python -m xray.analysis.cli freeze-gate` takes the measures file, the five
+  selection score files and the five files to fit on, and records which split was used
+  (`--fit-on-name`) and every input's SHA-256 in the frozen JSON. Notebook code tag
+  `engine-x-code-v0.8` keeps both options open: it measures the selection images once and has
+  each finished DenseNet-121 crop run also score the training split (`train.npz`), so no extra
+  Kaggle session is needed whichever is chosen. Training, data, splits and the lung model do not
+  change, so a version saved with v0.6 resumes with v0.8.
+- **To decide:** the supervisor approves the fit split; it is then recorded as a dated protocol
+  amendment before the gate is frozen.

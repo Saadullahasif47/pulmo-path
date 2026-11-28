@@ -476,6 +476,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", required=True)
     p.set_defaults(run=cmd_photo_kit)
 
+    p = steps.add_parser("quality-measures", help="blur and glare per image of one split")
+    p.add_argument("--split-file", required=True)
+    p.add_argument("--records", required=True, help="records.json from seg-predict (mask status)")
+    p.add_argument("--root", required=True)
+    p.add_argument("--split", required=True)
+    p.add_argument("--out", required=True, help="a .tsv file")
+    p.set_defaults(run=cmd_quality_measures)
+
     p = steps.add_parser("cls-predict")
     p.add_argument("--model", required=True)
     p.add_argument("--split-file", required=True)
@@ -582,6 +590,35 @@ def cmd_photo_kit(args: argparse.Namespace) -> int:
         roots = {"internal_test": Path(args.tbx11k_root), "shenzhen": nlm, "montgomery": nlm}
     found = photo_kit.write_kit(selected, Path(args.out), digests, roots)
     print(json.dumps({"images": found["images"], "counts": found["counts"]}))
+    return 0
+
+
+def cmd_quality_measures(args: argparse.Namespace) -> int:
+    """Every image of the split, mask failures included (they fail the gate on their own)."""
+    from xray.quality import measures
+
+    root = Path(args.root)
+    by_path = {r["path"]: r for r in json.loads(Path(args.records).read_text("utf-8"))["records"]}
+    rows = []
+    for line in Path(args.split_file).read_text(encoding="utf-8").splitlines()[1:]:
+        name, _, _, path = line.split("\t")
+        if name != args.split:
+            continue
+        record = by_path.get(path)
+        if record is None:
+            raise SystemExit(f"{path} has no record: run seg-predict first")
+        blur, glare = measures.measure(root / path)
+        rows.append(
+            measures.Measures(
+                path, blur, glare, bool(record["mask_ok"]), str(record.get("mask_reason") or "")
+            )
+        )
+    if not rows:
+        raise SystemExit(f"no {args.split} images in {args.split_file}")
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(measures.render(rows), encoding="utf-8", newline="\n")
+    print(f"{len(rows)} {args.split} images measured")
     return 0
 
 
