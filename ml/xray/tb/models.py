@@ -25,7 +25,11 @@ def _features(name: Backbone, pretrained: bool) -> tuple[nn.Module, int, bool]:
     """(feature extractor, feature width, needs ReLU after features)."""
     if name == "densenet121":
         weights = models.DenseNet121_Weights.IMAGENET1K_V1 if pretrained else None
-        return models.densenet121(weights=weights).features, 1024, True
+        # memory_efficient recomputes each dense layer's concatenation in the backward pass
+        # instead of storing it: the same outputs and gradients, far less GPU memory, so the
+        # protocol's batch 32 at 512 px fits a 16 GB T4 (2026-11-28 decision log).
+        model = models.densenet121(weights=weights, memory_efficient=True)
+        return model.features, 1024, True
     if name == "efficientnet_b0":
         weights_e = models.EfficientNet_B0_Weights.IMAGENET1K_V1 if pretrained else None
         return models.efficientnet_b0(weights=weights_e).features, 1280, False

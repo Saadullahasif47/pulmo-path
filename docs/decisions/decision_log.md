@@ -100,3 +100,20 @@ classifier was trained, for the supervisor to see and change if needed:
   (NAEPP EPR-3 yellow zone) stands.
 - Paper 2: the non-inferiority margin for the advice-burden co-primary outcome, before the
   replay is run (DEC-14).
+
+## 2026-11-28 — DenseNet-121 memory on the Kaggle T4 (implementation, no protocol change)
+
+The first classifier run (DenseNet-121, crop, seed 13) stopped with CUDA out of memory on a 16 GB
+T4: the protocol's batch 32 at 512 px does not fit at full precision with stored activations.
+
+- **Change:** torchvision's `memory_efficient=True` for DenseNet-121, which recomputes each dense
+  layer's concatenation in the backward pass instead of storing it, and the CUDA allocator setting
+  `expandable_segments:True`. Code tag `engine-x-code-v0.6`.
+- **Why it is not a protocol change:** the same network, weights, batch size, image size,
+  optimiser and precision; outputs and gradients are identical (test
+  `test_memory_efficient_densenet_computes_exactly_what_the_plain_one_does`). Only memory use
+  and run time change.
+- **Not chosen:** a smaller batch, a smaller image, two GPUs splitting the batch (changes the
+  batch-norm statistics) or mixed precision (changes the numbers): each would need an amendment.
+- Data, splits, records and the lung model from version 1 (`engine-x-code-v0.5`) are unchanged and
+  are reused.

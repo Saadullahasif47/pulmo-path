@@ -139,3 +139,39 @@ def test_seeding_makes_runs_repeatable_and_the_environment_is_recorded() -> None
 
     assert torch.equal(first, torch.rand(3))
     assert {"python", "torch", "torchvision", "numpy", "cuda", "device"} <= set(loops.environment())
+
+
+def test_memory_efficient_densenet_computes_exactly_what_the_plain_one_does() -> None:
+    from torchvision import models
+
+    torch.manual_seed(0)
+    efficient = TbClassifier("densenet121", pretrained=False).train()
+    plain_features = models.densenet121(weights=None, memory_efficient=False).features
+    plain_features.load_state_dict(efficient.features.state_dict())
+    plain = TbClassifier("densenet121", pretrained=False).train()
+    plain.features = plain_features
+    plain.load_state_dict(efficient.state_dict())
+    images = torch.rand(2, 3, SIZE, SIZE)
+
+    outputs = [model(images) for model in (efficient, plain)]
+    for out in outputs:
+        (out.tb_logit.sum() + out.zone_logits.sum()).backward()
+
+    assert torch.allclose(outputs[0].tb_logit, outputs[1].tb_logit, atol=1e-6)
+    assert torch.allclose(outputs[0].zone_logits, outputs[1].zone_logits, atol=1e-6)
+    for a, b in zip(efficient.parameters(), plain.parameters(), strict=True):
+        assert a.grad is not None and b.grad is not None
+        assert torch.allclose(a.grad, b.grad, atol=1e-5)
+    assert any(getattr(m, "memory_efficient", False) for m in efficient.modules())
+
+
+def test_the_cli_turns_on_the_expandable_cuda_allocator(monkeypatch: pytest.MonkeyPatch) -> None:
+    from xray.train import cli
+
+    monkeypatch.delenv("PYTORCH_CUDA_ALLOC_CONF", raising=False)
+    with pytest.raises(SystemExit):
+        cli.main(["--help"])
+
+    import os
+
+    assert os.environ["PYTORCH_CUDA_ALLOC_CONF"] == "expandable_segments:True"

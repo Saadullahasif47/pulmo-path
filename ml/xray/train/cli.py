@@ -18,6 +18,7 @@ PyTorch is imported only inside the training steps (ADR-004).
 
 import argparse
 import json
+import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -485,6 +486,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    # Every step loads PyTorch lazily, after this: the CUDA allocator then grows segments
+    # instead of fragmenting memory. Allocation only; no effect on any computed value.
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
     args = build_parser().parse_args(argv)
     return int(args.run(args))
 
