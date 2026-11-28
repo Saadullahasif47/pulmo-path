@@ -58,9 +58,28 @@ class Settings(BaseSettings):
     sign_in_attempts_per_identifier_per_15_min: int = Field(default=10, ge=1)
     api_requests_per_session_per_minute: int = Field(default=300, ge=1)
 
+    # Track B gates (ADR-002 item 3; S48, S58). A sandbox serves only sandbox users and labelled
+    # data and is never production. The Research Lab and the TB feature exist only in a sandbox;
+    # the TB feature also stays off until gate G9 outside it.
+    sandbox_mode: bool = False
+    research_lab_enabled: bool = False
+    tb_feature_enabled: bool = False
+
     @property
     def is_production(self) -> bool:
         return self.app_env is AppEnv.PRODUCTION
+
+    @model_validator(mode="after")
+    def _research_only_in_a_sandbox(self) -> Self:
+        if self.sandbox_mode and self.is_production:
+            raise ValueError("SANDBOX_MODE cannot be on when APP_ENV=production")
+        for name, enabled in (
+            ("RESEARCH_LAB_ENABLED", self.research_lab_enabled),
+            ("TB_FEATURE_ENABLED", self.tb_feature_enabled),
+        ):
+            if enabled and not self.sandbox_mode:
+                raise ValueError(f"{name} needs SANDBOX_MODE (research is sandbox-only before G9)")
+        return self
 
     @model_validator(mode="after")
     def _deployed_environments_need_infrastructure(self) -> Self:

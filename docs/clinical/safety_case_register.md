@@ -60,7 +60,7 @@ never passed, so CI lists every pending case.
 | S45 | Research screen-positive | Pending | Stage 3; template drafted |
 | S46 | Zone map displayed | Pending | Stage 3 |
 | S47 | Tier computed with placeholder rules | Partial | No tier is computed yet; the planner shows certainty "limited" with the reason that doctor-approved rules are pending (`PlannerScreen.test.tsx`); template TPL-PLACEHOLDER-RULES drafted |
-| S48 | X-ray-derived input outside sandbox before G9 | Partial | `authz/test_rls.py::test_x_ray_derived_inputs_are_impossible_outside_sandbox`; feature flag Stage 3 |
+| S48 | X-ray-derived input outside sandbox before G9 | Partial | `authz/test_rls.py::test_x_ray_derived_inputs_are_impossible_outside_sandbox`; `test_config.py` (TB feature needs SANDBOX_MODE; production is never a sandbox); the TB-service call guard comes with the upload pipeline |
 | S49 | On TB treatment or cough for 2+ weeks | Partial | On TB treatment: `test_companion_engine.py`, `auth/test_companion.py` (`care_referral_first`), `LungProfileScreen.test.tsx` (notice shown first); the TPL-CARE-REFERRAL wording and the cough criterion wait for G2 |
 | S50 | Photo shows a name, ID or hospital number | Pending | Stage 3 (crop/blur step) |
 | S51 | X-ray older than the clinician-set limit | Pending | Stage 3; rule VUL-002 drafted |
@@ -70,6 +70,6 @@ never passed, so CI lists every pending case.
 | S55 | Engine F output shown | Pending | Stretch (Engine F) |
 | S56 | Engine F input is not a CT series | Pending | Stretch (Engine F) |
 | S57 | Engine T page opened | Pending | Stage 4 |
-| S58 | Research Lab in a non-sandbox build | Pending | Stage 3 (feature flag) |
+| S58 | Research Lab in a non-sandbox build | Partial | `test_config.py` (RESEARCH_LAB_ENABLED needs SANDBOX_MODE; `/features` reports it); `access.test.tsx`, `HomeScreen.test.tsx` (the app shows it only with a sandbox build and a sandbox server); release-build check later |
 | S59 | Mask advice implies cloth or surgical protection | Pending | Stage 3; rule MSK-001 drafted |
 | S60 | Any screen suggests X-ray lung-cancer screening | Partial | `test_rule_table.py` (forbidden wording); copy review and screen string test Stage 3 |

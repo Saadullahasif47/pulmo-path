@@ -148,6 +148,13 @@ const en = {
   'peakFlow.noZones':
     'Zones are not shown yet. They come from your own action plan, set by your doctor.',
   'error.clock': "The phone's clock looks wrong. Check the date and time, then try again.",
+  'home.researchLab': 'Research Lab (sandbox)',
+  'research.title': 'Research Lab',
+  'research.notice':
+    'Research only, in a test setting. Nothing here is a diagnosis, and nothing here changes your smog advice.',
+  'research.lungCheck': 'Lung Check (chest X-ray research)',
+  'research.lungCheckUnavailable':
+    'Lung Check is not available yet. The research model has not been released.',
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -281,6 +288,12 @@ const ur: Messages = {
   'peakFlow.noZones':
     'زونز ابھی نہیں دکھائے جاتے۔ یہ آپ کے ڈاکٹر کے بنائے ہوئے آپ کے اپنے ایکشن پلان سے آتے ہیں۔',
   'error.clock': 'فون کی گھڑی غلط لگ رہی ہے۔ تاریخ اور وقت چیک کر کے دوبارہ کوشش کریں۔',
+  'home.researchLab': 'ریسرچ لیب (سینڈ باکس)',
+  'research.title': 'ریسرچ لیب',
+  'research.notice':
+    'صرف تحقیق کے لیے، آزمائشی ماحول میں۔ یہاں کچھ بھی تشخیص نہیں ہے، اور یہاں کی کوئی چیز آپ کے اسموگ کے مشورے کو نہیں بدلتی۔',
+  'research.lungCheck': 'لنگ چیک (سینے کے ایکسرے پر تحقیق)',
+  'research.lungCheckUnavailable': 'لنگ چیک ابھی دستیاب نہیں۔ تحقیقی ماڈل ابھی جاری نہیں کیا گیا۔',
 };
 
 const urLatn: Messages = {
@@ -417,6 +430,13 @@ const urLatn: Messages = {
     'Zones abhi nahin dikhaye jate. Yeh aap ke doctor ke banaye hue aap ke apne action plan se aate hain.',
   'error.clock':
     'Phone ki ghari ghalat lag rahi hai. Tareekh aur waqt check kar ke dobara koshish karein.',
+  'home.researchLab': 'Research Lab (sandbox)',
+  'research.title': 'Research Lab',
+  'research.notice':
+    'Sirf tehqeeq ke liye, aazmaishi mahol mein. Yahan kuch bhi tashkhees nahin hai, aur yahan ki koi cheez aap ke smog ke mashware ko nahin badalti.',
+  'research.lungCheck': 'Lung Check (seene ke X-ray par tehqeeq)',
+  'research.lungCheckUnavailable':
+    'Lung Check abhi dastiyab nahin. Tehqeeqi model abhi jari nahin kiya gaya.',
 };
 
 export const MESSAGES: Record<Locale, Messages> = {

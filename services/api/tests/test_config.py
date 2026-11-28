@@ -83,3 +83,44 @@ def test_docs_and_schema_are_not_served_in_production() -> None:
     with TestClient(create_app(_deployed_settings(AppEnv.PRODUCTION))) as client:
         assert client.get("/api/v1/openapi.json").status_code == 404
         assert client.get("/api/v1/docs").status_code == 404
+
+
+@pytest.mark.safety_case("S58")
+@pytest.mark.parametrize("flag", ["research_lab_enabled", "tb_feature_enabled"])
+def test_research_features_exist_only_in_a_sandbox(flag: str) -> None:
+    with pytest.raises(ValidationError, match="SANDBOX_MODE"):
+        Settings.model_validate({flag: True})
+
+    assert getattr(Settings.model_validate({flag: True, "sandbox_mode": True}), flag) is True
+
+
+@pytest.mark.safety_case("S48")
+def test_production_is_never_a_sandbox() -> None:
+    with pytest.raises(ValidationError, match="SANDBOX_MODE"):
+        Settings.model_validate(
+            {**_deployed_settings(AppEnv.PRODUCTION).model_dump(), "sandbox_mode": True}
+        )
+
+
+@pytest.mark.safety_case("S58")
+@pytest.mark.parametrize(
+    ("values", "expected"),
+    [
+        ({}, {"sandbox": False, "research_lab": False, "lung_check": False}),
+        (
+            {"sandbox_mode": True, "research_lab_enabled": True},
+            {"sandbox": True, "research_lab": True, "lung_check": False},
+        ),
+        (
+            {"sandbox_mode": True, "research_lab_enabled": True, "tb_feature_enabled": True},
+            {"sandbox": True, "research_lab": True, "lung_check": True},
+        ),
+    ],
+)
+def test_the_app_is_told_which_research_features_exist(
+    values: dict[str, bool], expected: dict[str, bool]
+) -> None:
+    settings = Settings.model_validate({"app_env": AppEnv.DEVELOPMENT, **values})
+
+    with TestClient(create_app(settings)) as client:
+        assert client.get("/api/v1/features").json() == expected

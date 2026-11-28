@@ -555,6 +555,30 @@
         "title": "DeviceSession",
         "type": "object"
       },
+      "Features": {
+        "description": "What this server offers, for the app to show or hide screens (no sign-in needed).\n\n``research_lab`` and ``lung_check`` can be true only on a sandbox server (S48, S58); the app\nalso needs its own sandbox build to show them.",
+        "properties": {
+          "lung_check": {
+            "title": "Lung Check",
+            "type": "boolean"
+          },
+          "research_lab": {
+            "title": "Research Lab",
+            "type": "boolean"
+          },
+          "sandbox": {
+            "title": "Sandbox",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sandbox",
+          "research_lab",
+          "lung_check"
+        ],
+        "title": "Features",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1778,6 +1802,27 @@
         "summary": "Documents",
         "tags": [
           "consent"
+        ]
+      }
+    },
+    "/api/v1/features": {
+      "get": {
+        "operationId": "features",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Features"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Features",
+        "tags": [
+          "health"
         ]
       }
     },

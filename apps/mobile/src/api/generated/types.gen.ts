@@ -317,6 +317,29 @@ export type DeviceSession = {
 };
 
 /**
+ * Features
+ *
+ * What this server offers, for the app to show or hide screens (no sign-in needed).
+ *
+ * ``research_lab`` and ``lung_check`` can be true only on a sandbox server (S48, S58); the app
+ * also needs its own sandbox build to show them.
+ */
+export type Features = {
+  /**
+   * Lung Check
+   */
+  lung_check: boolean;
+  /**
+   * Research Lab
+   */
+  research_lab: boolean;
+  /**
+   * Sandbox
+   */
+  sandbox: boolean;
+};
+
+/**
  * HTTPValidationError
  */
 export type HttpValidationError = {
@@ -1007,6 +1030,22 @@ export type DocumentsResponses = {
 };
 
 export type DocumentsResponse = DocumentsResponses[keyof DocumentsResponses];
+
+export type FeaturesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v1/features';
+};
+
+export type FeaturesResponses = {
+  /**
+   * Successful Response
+   */
+  200: Features;
+};
+
+export type FeaturesResponse = FeaturesResponses[keyof FeaturesResponses];
 
 export type HealthData = {
   body?: never;
