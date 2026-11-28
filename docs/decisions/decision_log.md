@@ -102,6 +102,8 @@ classifier was trained, for the supervisor to see and change if needed:
   replay is run (DEC-14).
 - Supervisor: which embeddings fit the quality gate's out-of-distribution model (2026-11-29
   entry), before the gate is frozen and before any external image is scored.
+- Supervisor: which images the radiologist reads for the zone pilot and RQ3 (2026-11-29
+  entry, LungGuard-Zone), before any reading.
 
 ## 2026-11-28 — DenseNet-121 memory on the Kaggle T4 (implementation, no protocol change)
 
@@ -178,3 +180,25 @@ The code refuses to fit on fewer images than dimensions instead of producing suc
   change, so a version saved with v0.6 resumes with v0.8.
 - **To decide:** the supervisor approves the fit split; it is then recorded as a dated protocol
   amendment before the gate is frozen.
+
+## 2026-11-29 — LungGuard-Zone reading images (proposed, needs approval before reading)
+
+Amendment 3 item 6 fixes a 40-image radiologist pilot, which only checks the weak-label zone
+rule, and an RQ3 reading of at least 150 different images, blind to the model's output. It does
+not fix which images.
+
+- **Proposal:** both parts from the TBX11K internal test, only images that passed the lung-mask
+  check (the zones are defined on the mask), drawn at seed 2027 within two strata. The pilot
+  (30 with any TB category, 10 without TB) is drawn first; the main reading (100 with TB, 50
+  without) is drawn from the rest, so the parts share no image. TB images are enriched because a
+  zone is rarely involved otherwise, and kappa says little for a zone with almost no positives.
+  Images without TB stay in so that the reader cannot assume disease. Implemented in
+  `ml/xray/data/zone_reading.py`; the kit's manifest is marked draft until approved.
+- **Alternative:** proportional to the internal test's own TB share (about one image in three),
+  which matches the test population but leaves fewer involved zones.
+- **The radiologist marks active TB only**, per zone, matching the zone head's target (active-TB
+  boxes); healed changes alone are 0 (reading guide `ml/papers/paper1/zone_reading_guide.md`).
+  A separate inactive channel is not read, so the reading stays short. Adding it is possible if
+  the supervisor wants it.
+- **To decide:** the supervisor approves the image rule and the counts. They are then recorded
+  as a dated protocol amendment before any reading.
