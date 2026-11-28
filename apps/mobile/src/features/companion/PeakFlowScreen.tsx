@@ -8,12 +8,18 @@ import { Body, Button, Screen, Title } from '../../design-system/components';
 import { colors, MIN_TOUCH, spacing, type } from '../../design-system/tokens';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { Locale, MessageKey } from '../../i18n/messages';
+import { secureKeyValueStore } from '../../storage/secureKeyValueStore';
+import { type FlushReport, Outbox, type SendResult } from '../../sync/outbox';
 
 // Physical bounds of the schema (peak_flow_logs.pef_l_min), not a clinical plausibility range.
 export const MIN_PEF = 50;
 export const MAX_PEF = 900;
 
-type Pending = { client_event_id: string; measured_at: string; pef_l_min: number };
+export type PeakFlowEntry = { client_event_id: string; measured_at: string; pef_l_min: number };
+
+export function peakFlowOutbox(): Outbox<PeakFlowEntry> {
+  return new Outbox<PeakFlowEntry>(secureKeyValueStore, 'peak-flow');
+}
 
 function when(iso: string, locale: Locale): string {
   return new Intl.DateTimeFormat(locale, {
@@ -25,72 +31,81 @@ function when(iso: string, locale: Locale): string {
 }
 
 /**
- * Records peak-flow readings. Each reading gets its own client event ID when entered, so a
- * retry after a lost connection is stored once (S24). Zones come only from the patient's own
- * clinician-set action plan (AP-001, pending), so none are shown.
+ * Records peak-flow readings. Each reading is kept in the encrypted on-phone outbox first, then
+ * sent; without a connection it waits and is sent later, oldest first, with its own client event
+ * ID, so it is stored once (S24). Zones come only from the patient's own clinician-set action
+ * plan (AP-001, pending), so none are shown.
  */
 export function PeakFlowScreen({
   onEmergency,
   now = () => new Date(),
   newId = randomUUID,
+  outbox: providedOutbox,
 }: {
   onEmergency: () => void;
   now?: () => Date;
   newId?: () => string;
+  outbox?: Outbox<PeakFlowEntry>;
 }) {
   const { t, locale } = useI18n();
+  const [outbox] = useState(() => providedOutbox ?? peakFlowOutbox());
   const [text, setText] = useState('');
-  const [pending, setPending] = useState<Pending | null>(null);
   const [readings, setReadings] = useState<PeakFlowReading[]>([]);
+  const [waiting, setWaiting] = useState(0);
   const [message, setMessage] = useState<{ key: MessageKey; tone?: 'error' } | null>(null);
 
-  const reload = useCallback(async () => {
-    const result = await call(() => peakFlow({ query: { limit: 30 } }));
-    if (result.ok) setReadings(result.data);
-  }, []);
+  // Send what is waiting, then show the server's list. Returns the flush report.
+  const sync = useCallback(async (): Promise<FlushReport & { rejectedCode: string | null }> => {
+    let rejectedCode: string | null = null;
+    const report = await outbox.flush(async (entry): Promise<SendResult> => {
+      const result = await call(() => addPeakFlow({ body: entry }));
+      if (result.ok) return 'sent';
+      if (result.code === 'network') return 'retry_later';
+      rejectedCode = result.code;
+      return 'rejected';
+    });
+    const listed = await call(() => peakFlow({ query: { limit: 30 } }));
+    return { ...report, rejectedCode, ...(listed.ok ? { listed: listed.data } : {}) };
+  }, [outbox]);
+
+  const show = useCallback(
+    (report: FlushReport & { rejectedCode: string | null; listed?: PeakFlowReading[] }) => {
+      if (report.listed) setReadings(report.listed);
+      setWaiting(report.waiting);
+      if (report.rejectedCode !== null) {
+        const key =
+          report.rejectedCode === 'measured_in_future' ? 'error.clock' : 'peakFlow.dropped';
+        setMessage({ key, tone: 'error' });
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     let active = true;
-    void call(() => peakFlow({ query: { limit: 30 } })).then((result) => {
-      if (active && result.ok) setReadings(result.data);
+    void sync().then((report) => {
+      if (active) show(report);
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [sync, show]);
 
-  const send = async (entry: Pending) => {
-    const result = await call(() => addPeakFlow({ body: entry }));
-    if (!result.ok) {
-      const key: MessageKey =
-        result.code === 'network'
-          ? 'error.network'
-          : result.code === 'measured_in_future'
-            ? 'error.clock'
-            : 'error.generic';
-      setMessage({ key, tone: 'error' });
-      if (result.code !== 'network') setPending(null); // only a lost connection is retried
-      return;
-    }
-    setPending(null);
-    setText('');
-    setMessage({ key: 'peakFlow.saved' });
-    await reload();
-  };
-
-  const save = () => {
+  const save = async () => {
     const value = Number(text.trim());
     if (!/^\d+$/.test(text.trim()) || value < MIN_PEF || value > MAX_PEF) {
       setMessage({ key: 'peakFlow.invalid', tone: 'error' });
       return;
     }
-    // A retry of the same unsent reading keeps its ID; a new reading gets a new one.
-    const entry =
-      pending !== null && pending.pef_l_min === value
-        ? pending
-        : { client_event_id: newId(), measured_at: now().toISOString(), pef_l_min: value };
-    setPending(entry);
-    void send(entry);
+    const entry = { client_event_id: newId(), measured_at: now().toISOString(), pef_l_min: value };
+    if ((await outbox.add(entry)) === 'full') {
+      setMessage({ key: 'peakFlow.outboxFull', tone: 'error' });
+      return;
+    }
+    setText('');
+    const report = await sync();
+    setMessage(report.waiting > 0 ? { key: 'peakFlow.savedOffline' } : { key: 'peakFlow.saved' });
+    show(report);
   };
 
   return (
@@ -106,7 +121,8 @@ export function PeakFlowScreen({
         onChangeText={setText}
         style={styles.input}
       />
-      <Button label={t('peakFlow.save')} onPress={save} />
+      <Button label={t('peakFlow.save')} onPress={() => void save()} />
+      {waiting > 0 ? <Body tone="muted">{t('peakFlow.waiting', { count: waiting })}</Body> : null}
       {message ? <Body tone={message.tone}>{t(message.key)}</Body> : null}
       <Body tone="muted">{t('peakFlow.noZones')}</Body>
       <Title>{t('peakFlow.recent')}</Title>

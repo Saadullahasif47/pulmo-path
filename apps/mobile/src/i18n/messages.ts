@@ -155,6 +155,11 @@ const en = {
   'research.lungCheck': 'Lung Check (chest X-ray research)',
   'research.lungCheckUnavailable':
     'Lung Check is not available yet. The research model has not been released.',
+  'peakFlow.savedOffline': 'Saved on this phone. It will be sent when the internet is back.',
+  'peakFlow.waiting': 'Readings waiting to be sent: {count}',
+  'peakFlow.dropped':
+    'The server could not store one reading, so it was removed. Please enter it again.',
+  'peakFlow.outboxFull': 'Too many readings are waiting to be sent. Connect to the internet first.',
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -294,6 +299,11 @@ const ur: Messages = {
     'صرف تحقیق کے لیے، آزمائشی ماحول میں۔ یہاں کچھ بھی تشخیص نہیں ہے، اور یہاں کی کوئی چیز آپ کے اسموگ کے مشورے کو نہیں بدلتی۔',
   'research.lungCheck': 'لنگ چیک (سینے کے ایکسرے پر تحقیق)',
   'research.lungCheckUnavailable': 'لنگ چیک ابھی دستیاب نہیں۔ تحقیقی ماڈل ابھی جاری نہیں کیا گیا۔',
+  'peakFlow.savedOffline': 'اس فون پر محفوظ ہو گئی۔ انٹرنیٹ واپس آنے پر بھیج دی جائے گی۔',
+  'peakFlow.waiting': 'بھیجنے کے لیے منتظر ریڈنگز: {count}',
+  'peakFlow.dropped':
+    'سرور ایک ریڈنگ محفوظ نہیں کر سکا، اس لیے اسے ہٹا دیا گیا۔ براہ کرم اسے دوبارہ درج کریں۔',
+  'peakFlow.outboxFull': 'بھیجنے کے لیے بہت زیادہ ریڈنگز منتظر ہیں۔ پہلے انٹرنیٹ سے جڑیں۔',
 };
 
 const urLatn: Messages = {
@@ -437,6 +447,12 @@ const urLatn: Messages = {
   'research.lungCheck': 'Lung Check (seene ke X-ray par tehqeeq)',
   'research.lungCheckUnavailable':
     'Lung Check abhi dastiyab nahin. Tehqeeqi model abhi jari nahin kiya gaya.',
+  'peakFlow.savedOffline': 'Is phone par mehfooz ho gayi. Internet wapas aane par bhej di jayegi.',
+  'peakFlow.waiting': 'Bhejne ke liye muntazir readings: {count}',
+  'peakFlow.dropped':
+    'Server ek reading mehfooz nahin kar saka, is liye ise hata diya gaya. Barah-e-karam ise dobara darj karein.',
+  'peakFlow.outboxFull':
+    'Bhejne ke liye bohat zyada readings muntazir hain. Pehle internet se juren.',
 };
 
 export const MESSAGES: Record<Locale, Messages> = {
