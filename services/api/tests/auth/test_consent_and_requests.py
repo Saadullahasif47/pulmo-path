@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from tests.auth.conftest import DEVICE, AuthWorld, new_phone
+from tests.auth.conftest import ADULT, DEVICE, AuthWorld, new_phone
 from tests.auth.test_authorization import Account, _consent, _sign_in
 
 pytestmark = pytest.mark.integration
@@ -120,7 +120,7 @@ def test_a_deletion_request_ends_every_session_and_blocks_sign_in(auth_world: Au
     client.post(f"{API}/auth/otp/request", json={"phone": phone})
     tokens = client.post(
         f"{API}/auth/otp/verify",
-        json={"phone": phone, "code": auth_world.sms.sent[phone], "device": DEVICE},
+        json={"phone": phone, "code": auth_world.sms.sent[phone], "device": DEVICE, **ADULT},
     ).json()
     headers = {"Authorization": f"Bearer {tokens['access_token']}"}
     user_id = client.get(f"{API}/me", headers=headers).json()["id"]
@@ -137,7 +137,7 @@ def test_a_deletion_request_ends_every_session_and_blocks_sign_in(auth_world: Au
     client.post(f"{API}/auth/otp/request", json={"phone": phone})
     again = client.post(
         f"{API}/auth/otp/verify",
-        json={"phone": phone, "code": auth_world.sms.sent[phone], "device": DEVICE},
+        json={"phone": phone, "code": auth_world.sms.sent[phone], "device": DEVICE, **ADULT},
     )
     assert (again.status_code, again.json()["code"]) == (403, "account_unavailable")
     status = auth_world.owner_scalar("SELECT status FROM users WHERE id = :u", u=user_id)

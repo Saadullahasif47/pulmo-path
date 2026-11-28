@@ -176,7 +176,8 @@ export const requestOtp = <ThrowOnError extends boolean = false>(
 /**
  * Sign In With Otp
  *
- * Sign in (or sign up) with the code; opens a device session.
+ * Sign in (or sign up) with the code; opens a device session. Sign-up needs the birth
+ * year, and adults only (18+) can create an account.
  */
 export const signInWithOtp = <ThrowOnError extends boolean = false>(
   options: Options<SignInWithOtpData, ThrowOnError>,
@@ -210,7 +211,8 @@ export const refresh = <ThrowOnError extends boolean = false>(
 /**
  * Register
  *
- * Create an account with email and password; opens a device session.
+ * Create an account with email and password (adults 18+ only); opens a device
+ * session.
  */
 export const register = <ThrowOnError extends boolean = false>(
   options: Options<RegisterData, ThrowOnError>,

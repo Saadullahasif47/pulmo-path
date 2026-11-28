@@ -35,7 +35,7 @@ never passed, so CI lists every pending case.
 | S20 | Negative screen but symptoms or TB contact | Pending | Stage 3; template TPL-LUNG-CHECK-SYMPTOMS drafted |
 | S21 | User asks about cancer from an X-ray | Pending | Stage 3 |
 | S22 | Urdu selected | Pending | Stage 3; [Urdu review plan](urdu_review_and_comprehension_plan.md) |
-| S23 | Sign-up under 18 | Pending | Stage 1 (authentication) |
+| S23 | Sign-up under 18 | Proven | `test_age_rule.py` (birth-year rule; the year someone turns 18 needs confirmation); `auth/test_auth_flows.py` (phone and email sign-up refused with an explanation, nothing stored); app screen Stage 3 |
 | S24 | Duplicate or out-of-order offline submissions | Partial | `test_safety_cases_db.py` (no double storage); ordering Stage 3 |
 | S25 | Clinician opens or edits the wrong patient | Pending | Stub; Stage 3 (clinic UI) |
 | S26 | Time zone, DST or wrong device clock | Partial | `test_air_engine.py` (future timestamps rejected); server-time rules Stage 1/3 |

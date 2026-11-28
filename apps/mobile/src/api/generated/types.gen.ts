@@ -440,9 +440,17 @@ export type OtpRequestAccepted = {
  */
 export type OtpSignIn = {
   /**
+   * Birth Year
+   */
+  birth_year?: number | null;
+  /**
    * Code
    */
   code: string;
+  /**
+   * Confirms Adult
+   */
+  confirms_adult?: boolean;
   device: DeviceInfo;
   /**
    * Phone
@@ -454,6 +462,14 @@ export type OtpSignIn = {
  * PasswordRegistration
  */
 export type PasswordRegistration = {
+  /**
+   * Birth Year
+   */
+  birth_year: number;
+  /**
+   * Confirms Adult
+   */
+  confirms_adult?: boolean;
   device: DeviceInfo;
   /**
    * Email

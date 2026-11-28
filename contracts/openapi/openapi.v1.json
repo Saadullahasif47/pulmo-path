@@ -803,10 +803,28 @@
       "OtpSignIn": {
         "additionalProperties": false,
         "properties": {
+          "birth_year": {
+            "anyOf": [
+              {
+                "maximum": 2100.0,
+                "minimum": 1900.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birth Year"
+          },
           "code": {
             "pattern": "^\\d{6}$",
             "title": "Code",
             "type": "string"
+          },
+          "confirms_adult": {
+            "default": false,
+            "title": "Confirms Adult",
+            "type": "boolean"
           },
           "device": {
             "$ref": "#/components/schemas/DeviceInfo"
@@ -828,6 +846,17 @@
       "PasswordRegistration": {
         "additionalProperties": false,
         "properties": {
+          "birth_year": {
+            "maximum": 2100.0,
+            "minimum": 1900.0,
+            "title": "Birth Year",
+            "type": "integer"
+          },
+          "confirms_adult": {
+            "default": false,
+            "title": "Confirms Adult",
+            "type": "boolean"
+          },
           "device": {
             "$ref": "#/components/schemas/DeviceInfo"
           },
@@ -847,7 +876,8 @@
         "required": [
           "email",
           "password",
-          "device"
+          "device",
+          "birth_year"
         ],
         "title": "PasswordRegistration",
         "type": "object"
@@ -1342,7 +1372,7 @@
     },
     "/api/v1/auth/otp/verify": {
       "post": {
-        "description": "Sign in (or sign up) with the code; opens a device session.",
+        "description": "Sign in (or sign up) with the code; opens a device session. Sign-up needs the birth\nyear, and adults only (18+) can create an account.",
         "operationId": "sign_in_with_otp",
         "requestBody": {
           "content": {
@@ -1426,7 +1456,7 @@
     },
     "/api/v1/auth/register": {
       "post": {
-        "description": "Create an account with email and password; opens a device session.",
+        "description": "Create an account with email and password (adults 18+ only); opens a device\nsession.",
         "operationId": "register",
         "requestBody": {
           "content": {

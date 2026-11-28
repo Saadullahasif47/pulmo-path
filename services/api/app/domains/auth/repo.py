@@ -40,33 +40,49 @@ class EmailTakenError(Exception):
     pass
 
 
-async def upsert_user_by_phone(connection: AsyncConnection, phone: str) -> UserRecord:
+async def phone_user_birth_year(connection: AsyncConnection, phone: str) -> int | None:
+    """The stored birth year of the account with this number; None if unknown or no account."""
+    row = (
+        await connection.execute(
+            text("SELECT birth_year FROM users WHERE phone_e164 = :phone"), {"phone": phone}
+        )
+    ).first()
+    return None if row is None or row.birth_year is None else int(row.birth_year)
+
+
+async def upsert_user_by_phone(
+    connection: AsyncConnection, phone: str, birth_year: int | None
+) -> UserRecord:
+    """Create the account or mark the number verified; a stored birth year is never changed."""
     row = (
         await connection.execute(
             text(
-                "INSERT INTO users (phone_e164, phone_verified_at) VALUES (:phone, NOW()) "
+                "INSERT INTO users (phone_e164, phone_verified_at, birth_year) "
+                "VALUES (:phone, NOW(), :birth_year) "
                 "ON CONFLICT (phone_e164) DO UPDATE "
-                "SET phone_verified_at = COALESCE(users.phone_verified_at, NOW()) "
+                "SET phone_verified_at = COALESCE(users.phone_verified_at, NOW()), "
+                "birth_year = COALESCE(users.birth_year, EXCLUDED.birth_year) "
                 "RETURNING id, status, password_hash"
             ),
-            {"phone": phone},
+            {"phone": phone, "birth_year": birth_year},
         )
     ).one()
     return UserRecord(row.id, row.status, row.password_hash)
 
 
 async def create_user_with_password(
-    connection: AsyncConnection, email: str, password_hash: str
+    connection: AsyncConnection, email: str, password_hash: str, birth_year: int
 ) -> UserRecord:
     try:
         async with connection.begin_nested():
             row = (
                 await connection.execute(
                     text(
-                        "INSERT INTO users (email, password_hash) VALUES (:email, :hash) "
+                        "INSERT INTO users (email, password_hash, birth_year) "
+                        "VALUES (:email, :hash, :birth_year) "
                         "RETURNING id, status, password_hash"
                     ),
-                    {"email": email, "hash": password_hash},
+                    {"email": email, "hash": password_hash, "birth_year": birth_year},
                 )
             ).one()
     except IntegrityError as error:

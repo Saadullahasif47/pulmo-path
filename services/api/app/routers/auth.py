@@ -29,16 +29,32 @@ async def request_otp(
 
 @router.post("/otp/verify")
 async def sign_in_with_otp(body: OtpSignIn, request: Request, service: AuthServiceDep) -> TokenPair:
-    """Sign in (or sign up) with the code; opens a device session."""
-    return await service.sign_in_with_otp(body.phone, body.code, body.device, client_ip(request))
+    """Sign in (or sign up) with the code; opens a device session. Sign-up needs the birth
+    year, and adults only (18+) can create an account."""
+    return await service.sign_in_with_otp(
+        body.phone,
+        body.code,
+        body.device,
+        client_ip(request),
+        birth_year=body.birth_year,
+        confirms_adult=body.confirms_adult,
+    )
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 async def register(
     body: PasswordRegistration, request: Request, service: AuthServiceDep
 ) -> TokenPair:
-    """Create an account with email and password; opens a device session."""
-    return await service.register(body.email, body.password, body.device, client_ip(request))
+    """Create an account with email and password (adults 18+ only); opens a device
+    session."""
+    return await service.register(
+        body.email,
+        body.password,
+        body.device,
+        client_ip(request),
+        birth_year=body.birth_year,
+        confirms_adult=body.confirms_adult,
+    )
 
 
 @router.post("/login")
