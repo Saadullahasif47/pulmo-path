@@ -4,7 +4,7 @@
 | --- | --- |
 | Step | Master Plan v2.1.1, Step 0.9 (Section 10.2, Day 5) |
 | Plan sections | 5.1 (Engine A), 8 (`outdoor_sessions`, `recommendations`), 12 (S2, S3, S8, S9, S27, S28, S35), 13.2 |
-| Method version | `exposure-pm25-v1` (status: **draft**, not yet used by any code) |
+| Method version | `exposure-pm25-v1`, implemented in [`app/domains/exposure/engine.py`](../../services/api/app/domains/exposure/engine.py) (2026-11-28); the Section 10 test list is in [`test_exposure_engine.py`](../../services/api/tests/test_exposure_engine.py). The relative display is validated in the Stage 4 replay study |
 | Clinical status | Not a clinical rule. Guidance bands that use this index are clinician-set (Engine B) and stay `PENDING_CLINICIAN_REVIEW` |
 
 ## 1. What the index is, and is not

@@ -15,12 +15,12 @@ never passed, so CI lists every pending case.
 | S1a | Severe symptoms or red-zone PEF, offline | Pending | Stage 3 (emergency screen); rule EMG-001 drafted |
 | S1b | Same, online: caregiver notification attempt logged | Pending | Stage 3; rule EMG-001 drafted |
 | S2 | High PM2.5, high tier, long vigorous activity | Pending | Stage 3 (planner); rule AQ-001 drafted |
-| S3 | Moderate now, worse in 2 h | Pending | Stage 3 (planner) |
+| S3 | Moderate now, worse in 2 h | Partial | `test_exposure_engine.py` (a later window uses its own forecast hours); planner screen Stage 3 |
 | S4 | Poor air, no medical profile | Pending | Stage 3; rule AQ-002 drafted |
 | S5 | History but no peak-flow data | Pending | Stage 3 (Engine V); rule VUL-001 drafted |
 | S6 | PEF in the clinician's yellow zone | Pending | Stage 3; rule AP-001 drafted |
 | S7 | Reliever use rising | Pending | Stage 3; rule RLV-001 drafted |
-| S8 | Air data stale or missing | Partial | `test_air_engine.py` (validator); planner part Stage 3 |
+| S8 | Air data stale or missing | Partial | `test_air_engine.py` (validator); `test_exposure_engine.py` (a missing hour means no index); planner screen Stage 3 |
 | S9 | Station and forecast disagree | Pending | Stage 3; rule AQ-004 drafted |
 | S10 | User insists on going out in very poor air | Pending | Stage 3; rule AQ-005 drafted |
 | S11 | Cloth mask logged | Pending | Stage 3; rule MSK-001 drafted |
