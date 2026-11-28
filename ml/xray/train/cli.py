@@ -482,6 +482,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", required=True)
     p.set_defaults(run=cmd_cls_predict)
 
+    p = steps.add_parser("onnx-export", help="ONNX file + manifest, after a parity check (ML-4)")
+    p.add_argument("--model", required=True, help="model.pt with its run.json beside it")
+    p.add_argument("--split-file", required=True)
+    p.add_argument("--records", required=True)
+    p.add_argument("--root", required=True)
+    p.add_argument("--split", default="selection", help="real images for the parity check")
+    p.add_argument("--parity-images", type=int, default=32)
+    p.add_argument("--backbone", choices=BACKBONES, required=True)
+    p.add_argument("--mode", choices=INPUT_MODES, required=True)
+    p.add_argument("--size", type=int, default=IMAGE_SIZE)
+    p.add_argument("--out", required=True, help="the .onnx file; the manifest is written beside it")
+    p.set_defaults(run=cmd_onnx_export)
+
     return parser
 
 
@@ -577,6 +590,39 @@ def cmd_cls_predict(args: argparse.Namespace) -> int:
         embeddings=scores.embeddings,
     )
     print(f"{len(order)} {args.split} predictions saved")
+    return 0
+
+
+def cmd_onnx_export(args: argparse.Namespace) -> int:
+    import torch
+
+    from xray import export_onnx
+    from xray.tb.models import TbClassifier
+    from xray.train.datasets import ClassificationDataset
+
+    weights = Path(args.model)
+    run = json.loads((weights.parent / "run.json").read_text(encoding="utf-8"))
+    if (run["backbone"], run["mode"]) != (args.backbone, args.mode):
+        raise SystemExit("the model's run.json names another backbone or input")
+    chosen = _records(Path(args.split_file), Path(args.records), Path(args.root), str(args.split))
+    chosen = chosen[: int(args.parity_images)]
+    if not chosen:
+        raise SystemExit("no images for the parity check")
+    model = TbClassifier(args.backbone, pretrained=False)
+    model.load_state_dict(torch.load(weights, map_location="cpu", weights_only=True))
+    data = ClassificationDataset(chosen, args.mode, augment=False, size=int(args.size))
+    images = torch.stack([data[i].image for i in range(len(data))])
+    out = Path(args.out)
+    export_onnx.export(model, images[:1], out)
+    found = export_onnx.parity(model, out, images)
+    manifest = export_onnx.manifest(out, weights, run, int(args.size), found)
+    out.with_suffix(".manifest.json").write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    print(json.dumps(manifest["parity"]))
+    if not found.passed:
+        out.unlink()  # never leave a file that disagrees with the trained model
+        raise SystemExit(f"ONNX parity failed (tolerance {found.tolerance})")
     return 0
 
 

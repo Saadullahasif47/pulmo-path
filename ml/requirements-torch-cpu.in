@@ -8,3 +8,8 @@
 # the CPU build.
 torch @ https://download.pytorch.org/whl/cpu/torch-2.14.1%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl
 torchvision @ https://download.pytorch.org/whl/cpu/torchvision-0.29.1%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl
+# ONNX export and its parity check (xray.export_onnx, ML-4); onnxscript is the exporter PyTorch
+# uses by default. Resolved from PyPI under the same exclude-newer date.
+onnx
+onnxscript
+onnxruntime

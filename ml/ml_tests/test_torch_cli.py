@@ -135,6 +135,80 @@ def test_classifier_training_and_prediction_steps(tmp_path: Path) -> None:
         )
 
 
+def test_the_onnx_export_matches_pytorch_and_writes_a_manifest(tmp_path: Path) -> None:
+    pytest.importorskip("onnxruntime")
+    root = tmp_path / "imgs"
+    paths = _images(root, 8)
+    lines = [SPLIT_HEADER] + [
+        "\t".join(("train" if i < 4 else "selection", str(i % 2), "0" * 64, p))
+        for i, p in enumerate(paths)
+    ]
+    records = [
+        {
+            "path": p,
+            "category": "tb_active" if i % 2 else "healthy",
+            "mask_ok": True,
+            "crop": [5, 5, 90, 75],
+            "zones": {"RU": i % 2, "RM": 0, "RL": 0, "LU": 0, "LM": 0, "LL": 0},
+        }
+        for i, p in enumerate(paths)
+    ]
+    (tmp_path / "splits.tsv").write_text("\n".join(lines) + "\n")
+    (tmp_path / "records.json").write_text(json.dumps({"records": records}))
+    common = ["--split-file", str(tmp_path / "splits.tsv")]
+    common += ["--records", str(tmp_path / "records.json"), "--root", str(root)]
+    common += ["--backbone", "mobilenet_v3_large", "--mode", "crop", "--size", "64"]
+    train = ["cls-train", *common, "--seed", "13", "--out", str(tmp_path / "run")]
+    train += ["--epochs", "1"]
+    assert cli.main([*train, "--workers", "0", "--no-pretrained"]) == 0
+    onnx = tmp_path / "export" / "model.onnx"
+
+    exported = cli.main(
+        ["onnx-export", *common, "--model", str(tmp_path / "run" / "model.pt"), "--out", str(onnx)]
+    )
+
+    assert exported == 0 and onnx.is_file()
+    manifest = json.loads((tmp_path / "export" / "model.manifest.json").read_text())
+    assert manifest["parity"]["passed"] is True and manifest["parity"]["images"] == 4
+    assert manifest["input"]["shape"] == ["batch", 3, 64, 64]
+    assert manifest["model_version"].startswith("mobilenet_v3_large-crop-13-")
+    assert len(manifest["onnx_sha256"]) == 64 and manifest["protocol"] == "paper1-protocol-v1.4"
+    with pytest.raises(SystemExit, match="another backbone or input"):
+        cli.main(
+            [
+                "onnx-export",
+                *common[:-3],
+                "full",
+                *common[-2:],
+                "--model",
+                str(tmp_path / "run" / "model.pt"),
+                "--out",
+                str(onnx),
+            ]
+        )
+
+
+def test_an_export_that_disagrees_with_pytorch_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("onnxruntime")
+    import torch
+
+    from xray import export_onnx
+    from xray.tb.models import TbClassifier
+
+    model = TbClassifier("mobilenet_v3_large", pretrained=False)
+    images = torch.rand(2, 3, 64, 64)
+    path = tmp_path / "m.onnx"
+    export_onnx.export(model, images[:1], path)
+
+    assert export_onnx.parity(model, path, images).passed
+    with torch.no_grad():
+        model.tb_head.bias.add_(1.0)  # the PyTorch model changes after export
+    broken = export_onnx.parity(model, path, images)
+    assert not broken.passed and broken.max_abs_tb_logit == pytest.approx(1.0, abs=1e-4)
+
+
 def test_segmentation_training_and_mask_prediction_steps(tmp_path: Path) -> None:
     lines = ["split\timage\tmask"]
     for i in range(3):
