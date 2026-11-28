@@ -467,6 +467,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-pretrained", action="store_true", help="tests only")
     p.set_defaults(run=cmd_cls_train)
 
+    p = steps.add_parser("photo-kit", help="LungGuard-Photo capture kit for RQ2 (Section 7)")
+    p.add_argument("--split-file", required=True, help="TBX11K splits.tsv (internal_test rows)")
+    p.add_argument("--shenzhen", required=True, help="shenzhen.tsv from external-split")
+    p.add_argument("--montgomery", required=True, help="montgomery.tsv from external-split")
+    p.add_argument("--tbx11k-root", help="TBX11K imgs folder: copy the sources for display")
+    p.add_argument("--nlm-root", help="NLM download folder: copy the sources for display")
+    p.add_argument("--out", required=True)
+    p.set_defaults(run=cmd_photo_kit)
+
     p = steps.add_parser("cls-predict")
     p.add_argument("--model", required=True)
     p.add_argument("--split-file", required=True)
@@ -551,6 +560,28 @@ def cmd_cls_train(args: argparse.Namespace) -> int:
             "environment": loops.environment(),
         },
     )
+    return 0
+
+
+def cmd_photo_kit(args: argparse.Namespace) -> int:
+    from xray.data import photo_kit
+
+    files = {
+        "internal_test": Path(args.split_file),
+        "shenzhen": Path(args.shenzhen),
+        "montgomery": Path(args.montgomery),
+    }
+    by_set = {name: photo_kit.read_split(path, name) for name, path in files.items()}
+    selected = photo_kit.sample(by_set)
+    digests = {name: manifest.sha256_file(path) for name, path in files.items()}
+    roots = None
+    if args.tbx11k_root or args.nlm_root:
+        if not (args.tbx11k_root and args.nlm_root):
+            raise SystemExit("copying the sources needs both --tbx11k-root and --nlm-root")
+        nlm = Path(args.nlm_root)
+        roots = {"internal_test": Path(args.tbx11k_root), "shenzhen": nlm, "montgomery": nlm}
+    found = photo_kit.write_kit(selected, Path(args.out), digests, roots)
+    print(json.dumps({"images": found["images"], "counts": found["counts"]}))
     return 0
 
 

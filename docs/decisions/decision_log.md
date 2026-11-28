@@ -117,3 +117,16 @@ T4: the protocol's batch 32 at 512 px does not fit at full precision with stored
   batch-norm statistics) or mixed precision (changes the numbers): each would need an amendment.
 - Data, splits, records and the lung model from version 1 (`engine-x-code-v0.5`) are unchanged and
   are reused.
+
+## 2026-11-28 — LungGuard-Photo allocation (proposed, needs approval before capture)
+
+Protocol Section 7 fixes 300 source images at seed 2027, stratified by label, from the TBX11K
+internal test, Shenzhen and Montgomery, but not how the 300 are shared between the three sets.
+
+- **Proposal:** proportional to each set's image count after duplicate removal, then to each
+  label within the set, by largest remainders: 153 internal test (56 TB, 97 normal), 122
+  Shenzhen (62 TB, 60 normal), 25 Montgomery (11 TB, 14 normal). Implemented in
+  `ml/xray/data/photo_kit.py`; the kit's manifest is marked draft until approved.
+- **Alternative:** 100 per set (equal), which weights Montgomery more heavily than its size.
+- **To decide:** Saad or the supervisor approves one rule; it is then recorded as a dated
+  protocol amendment before any photo is taken.
