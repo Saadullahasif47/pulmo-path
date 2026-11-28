@@ -72,6 +72,7 @@ def create_app(
         lifespan=lifespan,
         generate_unique_id_function=operation_id,
     )
+    app.state.settings = settings
     app.state.readiness_checks = list(
         readiness_checks if readiness_checks is not None else infrastructure.readiness_checks()
     )

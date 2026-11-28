@@ -6,6 +6,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from app.core.config import Settings
 from app.core.readiness import CheckStatus, ReadinessCheck, run_checks
 
 router = APIRouter(tags=["health"])
@@ -13,6 +14,18 @@ router = APIRouter(tags=["health"])
 
 class HealthResponse(BaseModel):
     status: Literal["ok"]
+
+
+class Features(BaseModel):
+    """What this server offers, for the app to show or hide screens (no sign-in needed).
+
+    ``research_lab`` and ``lung_check`` can be true only on a sandbox server (S48, S58); the app
+    also needs its own sandbox build to show them.
+    """
+
+    sandbox: bool
+    research_lab: bool
+    lung_check: bool
 
 
 class ReadinessResponse(BaseModel):
@@ -24,6 +37,16 @@ class ReadinessResponse(BaseModel):
 async def health() -> HealthResponse:
     """Liveness: the process is up and serving requests."""
     return HealthResponse(status="ok")
+
+
+@router.get("/features")
+async def features(request: Request) -> Features:
+    settings: Settings = request.app.state.settings
+    return Features(
+        sandbox=settings.sandbox_mode,
+        research_lab=settings.research_lab_enabled,
+        lung_check=settings.research_lab_enabled and settings.tb_feature_enabled,
+    )
 
 
 @router.get(

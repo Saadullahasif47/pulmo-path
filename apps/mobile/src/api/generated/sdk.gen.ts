@@ -20,6 +20,8 @@ import type {
   DocumentsData,
   DocumentsErrors,
   DocumentsResponses,
+  FeaturesData,
+  FeaturesResponses,
   HealthData,
   HealthResponses,
   LungProfileData,
@@ -261,6 +263,17 @@ export const documents = <ThrowOnError extends boolean = false>(
 ): RequestResult<DocumentsResponses, DocumentsErrors, ThrowOnError> =>
   (options?.client ?? client).get<DocumentsResponses, DocumentsErrors, ThrowOnError>({
     url: '/api/v1/consents/documents',
+    ...options,
+  });
+
+/**
+ * Features
+ */
+export const features = <ThrowOnError extends boolean = false>(
+  options?: Options<FeaturesData, ThrowOnError>,
+): RequestResult<FeaturesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<FeaturesResponses, unknown, ThrowOnError>({
+    url: '/api/v1/features',
     ...options,
   });
 

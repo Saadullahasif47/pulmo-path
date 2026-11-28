@@ -26,4 +26,15 @@ describe('HomeScreen', () => {
     expect(onEmergency).toHaveBeenCalledTimes(1);
     expect(onSignOut).toHaveBeenCalledTimes(1);
   });
+
+  it('shows the Research Lab only when access was granted (S58)', async () => {
+    const en = MESSAGES['en-PK'];
+    const props = { onOpen: jest.fn(), onEmergency: jest.fn(), onSignOut: jest.fn() };
+    const view = await renderScreen(<HomeScreen {...props} />);
+    expect(screen.queryByRole('button', { name: en['home.researchLab'] })).toBeNull();
+    await view.unmount();
+
+    await renderScreen(<HomeScreen {...props} researchLab />);
+    expect(screen.getByRole('button', { name: en['home.researchLab'] })).toBeTruthy();
+  });
 });
