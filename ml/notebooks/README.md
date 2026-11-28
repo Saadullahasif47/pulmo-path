@@ -2,7 +2,7 @@
 
 The notebook [`engine_x_kaggle.ipynb`](engine_x_kaggle.ipynb) runs Stage 2 ML-1 and ML-2 on
 Kaggle's free GPU, using **public datasets only** (plan Section 10.4). It clones the reviewed code
-at the tag `engine-x-code-v0.6` and runs `python -m xray.train.cli` step by step. Every result
+at the tag `engine-x-code-v0.8` and runs `python -m xray.train.cli` step by step. Every result
 file records the protocol tag (`paper1-protocol-v1.4`) and the software versions.
 
 ## One-time setup (Saad)
@@ -52,7 +52,9 @@ version holds only the results and two data archives in `carry/` (about 8 GB, un
 
 A version saved with an older code tag can be resumed with a newer one when the decision log says
 the data steps did not change (for example `engine-x-code-v0.5` to `v0.6`, which only lowers the
-classifier's GPU memory); the notebook prints a note when the tags differ.
+classifier's GPU memory, or `v0.6` to `v0.8`, which adds section 5b's quality gate inputs); the
+notebook prints a note when the tags differ. To move to a newer notebook, *File*, *Import
+Notebook* with the new `engine_x_kaggle.ipynb`, then attach the latest saved version as usual.
 
 1. Open the notebook, then *Add Input*, *Your Work*, and pick this notebook's **latest**
    version. Remove the older one: attach only one version.

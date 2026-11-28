@@ -26,6 +26,19 @@ Score files from the Kaggle notebook (`runs/*/*.npz`, `run.json`) arrive in
    ```
 
    The command prints the file's SHA-256.
+
+   **Freeze the quality gate** the same way, once the supervisor has chosen the split that fits
+   the out-of-distribution model (decision log, 2026-11-29; recommended: `train`). It needs a zip
+   from code v0.8 or later (`quality/selection.tsv` and each DenseNet-121 crop run's
+   `train.npz`):
+
+   ```sh
+   uv run --locked python -m xray.analysis.cli freeze-gate \
+     --measures ml/results_incoming/quality/selection.tsv \
+     --selection ml/results_incoming/densenet121-crop-*/selection.npz \
+     --fit-on ml/results_incoming/densenet121-crop-*/train.npz --fit-on-name train \
+     --out ml/results/frozen/quality_gate.json
+   ```
 2. **Commit the frozen files** (`ml/results/frozen/`, with their SHA-256 in the commit message)
    in their own pull request *before* any internal or external test set is scored. The commit
    date proves the order (protocol Sections 5-6).
