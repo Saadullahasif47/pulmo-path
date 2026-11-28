@@ -38,6 +38,12 @@ plugins = ["pydantic.mypy"]
 module = ["torchvision", "torchvision.*"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+# ONNX Runtime ships no type information. It is used only in xray.export_onnx to run an exported
+# model for the parity check; its outputs are converted to typed NumPy arrays at once.
+module = ["onnxruntime", "onnxruntime.*"]
+ignore_missing_imports = true
+
 [tool.pydantic-mypy]
 init_forbid_extra = true
 init_typed = true
