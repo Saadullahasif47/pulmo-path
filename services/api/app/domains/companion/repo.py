@@ -11,8 +11,6 @@ from sqlalchemy import text
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-_READING_COLUMNS = "id, client_event_id, measured_at, received_at, pef_l_min, pct_personal_best"
-
 
 async def lung_profile(connection: AsyncConnection, user_id: uuid.UUID) -> RowMapping | None:
     row = (
@@ -70,7 +68,9 @@ async def insert_peak_flow(
             text(
                 "INSERT INTO peak_flow_logs (user_id, client_event_id, measured_at, pef_l_min, "
                 "pct_personal_best) VALUES (:uid, :event, :measured_at, :pef, :pct) "
-                f"ON CONFLICT (user_id, client_event_id) DO NOTHING RETURNING {_READING_COLUMNS}"
+                "ON CONFLICT (user_id, client_event_id) DO NOTHING "
+                "RETURNING id, client_event_id, measured_at, received_at, pef_l_min, "
+                "pct_personal_best"
             ),
             {
                 "uid": user_id,
@@ -90,7 +90,8 @@ async def peak_flow_by_event(
     row = (
         await connection.execute(
             text(
-                f"SELECT {_READING_COLUMNS} FROM peak_flow_logs "
+                "SELECT id, client_event_id, measured_at, received_at, pef_l_min, "
+                "pct_personal_best FROM peak_flow_logs "
                 "WHERE user_id = :uid AND client_event_id = :event"
             ),
             {"uid": user_id, "event": client_event_id},
@@ -105,7 +106,8 @@ async def recent_peak_flow(
     """Newest first by when the reading was measured, not when it arrived (S24)."""
     rows = await connection.execute(
         text(
-            f"SELECT {_READING_COLUMNS} FROM peak_flow_logs WHERE user_id = :uid "
+            "SELECT id, client_event_id, measured_at, received_at, pef_l_min, "
+            "pct_personal_best FROM peak_flow_logs WHERE user_id = :uid "
             "ORDER BY measured_at DESC, received_at DESC LIMIT :limit"
         ),
         {"uid": user_id, "limit": limit},
