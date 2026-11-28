@@ -39,6 +39,8 @@ Score files from the Kaggle notebook (`runs/*/*.npz`, `run.json`) arrive in
      --fit-on ml/results_incoming/densenet121-crop-*/train.npz --fit-on-name train \
      --out ml/results/frozen/quality_gate.json
    ```
+
+   It prints the gate file's SHA-256.
 2. **Commit the frozen files** (`ml/results/frozen/`, with their SHA-256 in the commit message)
    in their own pull request *before* any internal or external test set is scored. The commit
    date proves the order (protocol Sections 5-6).
