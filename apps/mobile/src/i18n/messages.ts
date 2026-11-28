@@ -160,6 +160,26 @@ const en = {
   'peakFlow.dropped':
     'The server could not store one reading, so it was removed. Please enter it again.',
   'peakFlow.outboxFull': 'Too many readings are waiting to be sent. Connect to the internet first.',
+  'lungCheck.title': 'Lung Check (research)',
+  'lungCheck.permissionNeeded': 'Lung Check needs the camera to photograph a chest X-ray.',
+  'lungCheck.allowCamera': 'Allow camera',
+  'lungCheck.cameraDenied': 'Camera access was not given. You can allow it in the phone settings.',
+  'lungCheck.guide':
+    'Fit the whole X-ray inside the frame. Avoid glare and reflections, and hold the phone straight.',
+  'lungCheck.take': 'Take photo',
+  'lungCheck.retake': 'Retake',
+  'lungCheck.send': 'Send photo',
+  'lungCheck.sending': 'Sending...',
+  'lungCheck.previewLabel': 'The photo you took',
+  'lungCheck.received':
+    'Photo received. Results need the released research model, which is not available yet.',
+  'lungCheck.another': 'Take another photo',
+  'lungCheck.consentUnavailable':
+    'The X-ray consent text is not published yet, so Lung Check cannot be used.',
+  'lungCheck.consentDeclined': 'Without your consent the photo is not sent.',
+  'lungCheck.photoTooLarge': 'The photo is too large. Please take it again.',
+  'lungCheck.photoTooSmall': 'The photo is too small. Move closer and take it again.',
+  'lungCheck.photoUnreadable': 'The photo could not be read. Please take it again.',
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -304,6 +324,25 @@ const ur: Messages = {
   'peakFlow.dropped':
     'سرور ایک ریڈنگ محفوظ نہیں کر سکا، اس لیے اسے ہٹا دیا گیا۔ براہ کرم اسے دوبارہ درج کریں۔',
   'peakFlow.outboxFull': 'بھیجنے کے لیے بہت زیادہ ریڈنگز منتظر ہیں۔ پہلے انٹرنیٹ سے جڑیں۔',
+  'lungCheck.title': 'لنگ چیک (تحقیق)',
+  'lungCheck.permissionNeeded': 'لنگ چیک کو سینے کے ایکسرے کی تصویر لینے کے لیے کیمرے کی ضرورت ہے۔',
+  'lungCheck.allowCamera': 'کیمرے کی اجازت دیں',
+  'lungCheck.cameraDenied': 'کیمرے کی اجازت نہیں دی گئی۔ آپ فون کی سیٹنگز میں اجازت دے سکتے ہیں۔',
+  'lungCheck.guide': 'پورا ایکسرے فریم کے اندر رکھیں۔ چمک اور عکس سے بچیں، اور فون سیدھا رکھیں۔',
+  'lungCheck.take': 'تصویر لیں',
+  'lungCheck.retake': 'دوبارہ لیں',
+  'lungCheck.send': 'تصویر بھیجیں',
+  'lungCheck.sending': 'بھیجی جا رہی ہے...',
+  'lungCheck.previewLabel': 'آپ کی لی ہوئی تصویر',
+  'lungCheck.received':
+    'تصویر موصول ہو گئی۔ نتائج کے لیے تحقیقی ماڈل کا جاری ہونا ضروری ہے، جو ابھی دستیاب نہیں۔',
+  'lungCheck.another': 'ایک اور تصویر لیں',
+  'lungCheck.consentUnavailable':
+    'ایکسرے کی رضامندی کا متن ابھی شائع نہیں ہوا، اس لیے لنگ چیک استعمال نہیں ہو سکتا۔',
+  'lungCheck.consentDeclined': 'آپ کی رضامندی کے بغیر تصویر نہیں بھیجی جاتی۔',
+  'lungCheck.photoTooLarge': 'تصویر بہت بڑی ہے۔ براہ کرم دوبارہ لیں۔',
+  'lungCheck.photoTooSmall': 'تصویر بہت چھوٹی ہے۔ قریب ہو کر دوبارہ لیں۔',
+  'lungCheck.photoUnreadable': 'تصویر پڑھی نہیں جا سکی۔ براہ کرم دوبارہ لیں۔',
 };
 
 const urLatn: Messages = {
@@ -453,6 +492,28 @@ const urLatn: Messages = {
     'Server ek reading mehfooz nahin kar saka, is liye ise hata diya gaya. Barah-e-karam ise dobara darj karein.',
   'peakFlow.outboxFull':
     'Bhejne ke liye bohat zyada readings muntazir hain. Pehle internet se juren.',
+  'lungCheck.title': 'Lung Check (tehqeeq)',
+  'lungCheck.permissionNeeded':
+    'Lung Check ko seene ke X-ray ki tasveer lene ke liye camera ki zaroorat hai.',
+  'lungCheck.allowCamera': 'Camera ki ijazat dein',
+  'lungCheck.cameraDenied':
+    'Camera ki ijazat nahin di gayi. Aap phone ki settings mein ijazat de sakte hain.',
+  'lungCheck.guide':
+    'Poora X-ray frame ke andar rakhein. Chamak aur aks se bachein, aur phone seedha rakhein.',
+  'lungCheck.take': 'Tasveer lein',
+  'lungCheck.retake': 'Dobara lein',
+  'lungCheck.send': 'Tasveer bhejein',
+  'lungCheck.sending': 'Bheji ja rahi hai...',
+  'lungCheck.previewLabel': 'Aap ki li hui tasveer',
+  'lungCheck.received':
+    'Tasveer mausool ho gayi. Nataij ke liye tehqeeqi model ka jari hona zaroori hai, jo abhi dastiyab nahin.',
+  'lungCheck.another': 'Ek aur tasveer lein',
+  'lungCheck.consentUnavailable':
+    'X-ray ki razamandi ka matan abhi shaya nahin hua, is liye Lung Check istemal nahin ho sakta.',
+  'lungCheck.consentDeclined': 'Aap ki razamandi ke baghair tasveer nahin bheji jati.',
+  'lungCheck.photoTooLarge': 'Tasveer bohat bari hai. Barah-e-karam dobara lein.',
+  'lungCheck.photoTooSmall': 'Tasveer bohat choti hai. Qareeb ho kar dobara lein.',
+  'lungCheck.photoUnreadable': 'Tasveer parhi nahin ja saki. Barah-e-karam dobara lein.',
 };
 
 export const MESSAGES: Record<Locale, Messages> = {

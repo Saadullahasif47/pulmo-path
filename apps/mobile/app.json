@@ -15,6 +15,13 @@
         {
           "locationWhenInUsePermission": "LungGuard uses your location, rounded to about 100 m, to find the nearest air-quality forecast when you plan an outdoor activity. It is not stored."
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "LungGuard uses the camera only in the Research Lab, to photograph a chest X-ray you choose. The photo is cleaned of location and device data before it is stored.",
+          "recordAudioAndroid": false
+        }
       ]
     ],
     "extra": {
@@ -25,7 +32,8 @@
       "blockedPermissions": [
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE"
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO"
       ]
     }
   }
