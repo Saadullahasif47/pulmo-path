@@ -8,10 +8,18 @@ type I18n = {
   rtl: boolean;
   isDraftTranslation: boolean;
   setLocale: (locale: Locale) => void;
-  t: (key: MessageKey) => string;
+  t: (key: MessageKey, values?: Record<string, string | number>) => string;
 };
 
 const I18nContext = createContext<I18n | null>(null);
+
+/** Put values into a whole translated sentence ("In {hours} h"); never joins sentences. */
+export function fill(text: string, values?: Record<string, string | number>): string {
+  if (values === undefined) return text;
+  return text.replace(/\{(\w+)\}/g, (match, name: string) =>
+    name in values ? String(values[name]) : match,
+  );
+}
 
 /** The device language if the app has it; otherwise Urdu, the product default (schema). */
 export function deviceLocale(): Locale {
@@ -36,7 +44,7 @@ export function I18nProvider({
       rtl: isRtl(locale),
       isDraftTranslation: TRANSLATION_STATUS[locale] === 'draft_pending_review',
       setLocale,
-      t: (key) => MESSAGES[locale][key],
+      t: (key, values) => fill(MESSAGES[locale][key], values),
     }),
     [locale],
   );
