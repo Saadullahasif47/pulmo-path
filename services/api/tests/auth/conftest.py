@@ -64,6 +64,8 @@ def new_email() -> str:
 
 
 DEVICE = {"label": "Test phone", "platform": "android"}
+# Sign-up needs a birth year (S23); a fixed adult year for every test account.
+ADULT: dict[str, object] = {"birth_year": 1990}
 
 
 @pytest.fixture

@@ -23,6 +23,8 @@ Password = Annotated[
 ]
 OtpCode = Annotated[str, StringConstraints(pattern=r"^\d{6}$")]
 Platform = Literal["android", "ios", "web"]
+# Checked against the current year by the age rule (app.domains.auth.age, S23).
+BirthYear = Annotated[int, Field(ge=1900, le=2100)]
 
 
 class _Strict(BaseModel):
@@ -46,12 +48,20 @@ class OtpSignIn(_Strict):
     phone: PhoneNumber
     code: OtpCode
     device: DeviceInfo
+    # Required the first time a number signs in (sign-up), ignored afterwards (S23).
+    birth_year: BirthYear | None = None
+    confirms_adult: bool = False
 
 
 class PasswordRegistration(_Strict):
     email: Email
     password: Password
     device: DeviceInfo
+    # Required (422 birth_year_required); optional in the schema so older clients get a clear
+    # error instead of a contract break.
+    birth_year: BirthYear | None = None
+    # Needed only when the person turns 18 this year (S23).
+    confirms_adult: bool = False
 
 
 class PasswordSignIn(_Strict):

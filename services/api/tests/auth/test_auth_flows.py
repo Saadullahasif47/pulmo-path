@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 import pytest
 
 from app.core.security import totp
-from tests.auth.conftest import DEVICE, AuthWorld, new_email, new_phone
+from tests.auth.conftest import ADULT, DEVICE, AuthWorld, new_email, new_phone
 
 pytestmark = pytest.mark.integration
 
@@ -18,7 +18,7 @@ def _otp_sign_in(world: AuthWorld, phone: str) -> dict[str, str]:
     assert world.client.post(f"{API}/auth/otp/request", json={"phone": phone}).status_code == 202
     response = world.client.post(
         f"{API}/auth/otp/verify",
-        json={"phone": phone, "code": world.sms.sent[phone], "device": DEVICE},
+        json={"phone": phone, "code": world.sms.sent[phone], "device": DEVICE, **ADULT},
     )
     assert response.status_code == 200, response.text
     tokens: dict[str, str] = response.json()
@@ -41,13 +41,13 @@ def test_phone_sign_in_works_once_per_code_and_opens_a_session(auth_world: AuthW
     wrong = "000000" if code != "000000" else "111111"
 
     bad = client.post(
-        f"{API}/auth/otp/verify", json={"phone": phone, "code": wrong, "device": DEVICE}
+        f"{API}/auth/otp/verify", json={"phone": phone, "code": wrong, "device": DEVICE, **ADULT}
     )
     good = client.post(
-        f"{API}/auth/otp/verify", json={"phone": phone, "code": code, "device": DEVICE}
+        f"{API}/auth/otp/verify", json={"phone": phone, "code": code, "device": DEVICE, **ADULT}
     )
     again = client.post(
-        f"{API}/auth/otp/verify", json={"phone": phone, "code": code, "device": DEVICE}
+        f"{API}/auth/otp/verify", json={"phone": phone, "code": code, "device": DEVICE, **ADULT}
     )
 
     assert _code(bad.json()) == "invalid_code"
@@ -87,8 +87,8 @@ def test_password_sign_in_never_reveals_whether_an_account_exists(auth_world: Au
     email = new_email()
     body = {"email": email.upper(), "password": "long enough password", "device": DEVICE}
 
-    created = client.post(f"{API}/auth/register", json=body)
-    duplicate = client.post(f"{API}/auth/register", json=body)
+    created = client.post(f"{API}/auth/register", json={**body, **ADULT})
+    duplicate = client.post(f"{API}/auth/register", json={**body, **ADULT})
     wrong = client.post(f"{API}/auth/login", json={**body, "password": "a wrong password"})
     unknown = client.post(f"{API}/auth/login", json={**body, "email": new_email()})
     right = client.post(f"{API}/auth/login", json=body)
@@ -105,7 +105,7 @@ def test_short_passwords_and_malformed_phones_are_refused(auth_world: AuthWorld)
     client = auth_world.client
     short = client.post(
         f"{API}/auth/register",
-        json={"email": new_email(), "password": "tiny-pw", "device": DEVICE},
+        json={"email": new_email(), "password": "tiny-pw", "device": DEVICE, **ADULT},
     )
     phone = client.post(f"{API}/auth/otp/request", json={"phone": "03001234567"})
 
@@ -209,3 +209,105 @@ def test_a_deleted_account_fails_closed(auth_world: AuthWorld) -> None:
 
     assert _code(me.json()) == "session_inactive"
     assert _code(refresh.json()) == "invalid_refresh_token"
+
+
+@pytest.mark.safety_case("S23")
+def test_sign_up_under_18_is_refused_with_an_explanation_and_nothing_is_stored(
+    auth_world: AuthWorld,
+) -> None:
+    client = auth_world.client
+    year = datetime.now(UTC).year
+    phone, email = new_phone(), new_email()
+    assert client.post(f"{API}/auth/otp/request", json={"phone": phone}).status_code == 202
+    code = auth_world.sms.sent[phone]
+
+    child = client.post(
+        f"{API}/auth/otp/verify",
+        json={"phone": phone, "code": code, "device": DEVICE, "birth_year": year - 15},
+    )
+    registered = client.post(
+        f"{API}/auth/register",
+        json={
+            "email": email,
+            "password": "long enough password",
+            "device": DEVICE,
+            "birth_year": year - 17,
+            "confirms_adult": True,
+        },
+    )
+
+    for response in (child, registered):
+        assert (response.status_code, _code(response.json())) == (403, "under_18")
+        assert "18" in response.json()["message"]
+    stored = auth_world.owner_scalar(
+        "SELECT count(*) FROM users WHERE phone_e164 = :phone OR email = :email",
+        phone=phone,
+        email=email,
+    )
+    assert stored == 0
+    # The refusal did not use up the code: an adult entering a birth year can still sign up.
+    adult = client.post(
+        f"{API}/auth/otp/verify", json={"phone": phone, "code": code, "device": DEVICE, **ADULT}
+    )
+    assert adult.status_code == 200
+
+
+@pytest.mark.safety_case("S23")
+def test_sign_up_needs_a_birth_year_and_the_boundary_year_needs_confirmation(
+    auth_world: AuthWorld,
+) -> None:
+    client = auth_world.client
+    year = datetime.now(UTC).year
+    phone = new_phone()
+    assert client.post(f"{API}/auth/otp/request", json={"phone": phone}).status_code == 202
+
+    no_year = client.post(
+        f"{API}/auth/otp/verify",
+        json={"phone": phone, "code": auth_world.sms.sent[phone], "device": DEVICE},
+    )
+    boundary = client.post(
+        f"{API}/auth/register",
+        json={
+            "email": new_email(),
+            "password": "long enough password",
+            "device": DEVICE,
+            "birth_year": year - 18,
+        },
+    )
+    confirmed = client.post(
+        f"{API}/auth/register",
+        json={
+            "email": new_email(),
+            "password": "long enough password",
+            "device": DEVICE,
+            "birth_year": year - 18,
+            "confirms_adult": True,
+        },
+    )
+
+    no_year_email = client.post(
+        f"{API}/auth/register",
+        json={"email": new_email(), "password": "long enough password", "device": DEVICE},
+    )
+    assert (no_year.status_code, _code(no_year.json())) == (422, "birth_year_required")
+    assert (no_year_email.status_code, _code(no_year_email.json())) == (422, "birth_year_required")
+    assert (boundary.status_code, _code(boundary.json())) == (422, "adult_confirmation_needed")
+    assert confirmed.status_code == 201
+
+
+def test_a_returning_phone_user_signs_in_without_the_birth_year(auth_world: AuthWorld) -> None:
+    client = auth_world.client
+    phone = new_phone()
+    _otp_sign_in(auth_world, phone)
+    assert client.post(f"{API}/auth/otp/request", json={"phone": phone}).status_code == 202
+
+    again = client.post(
+        f"{API}/auth/otp/verify",
+        json={"phone": phone, "code": auth_world.sms.sent[phone], "device": DEVICE},
+    )
+
+    assert again.status_code == 200
+    stored = auth_world.owner_scalar(
+        "SELECT birth_year FROM users WHERE phone_e164 = :phone", phone=phone
+    )
+    assert stored == ADULT["birth_year"]

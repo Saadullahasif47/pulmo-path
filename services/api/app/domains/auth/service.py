@@ -27,6 +27,7 @@ from app.core.security.tokens import (
     new_refresh_token,
 )
 from app.domains.auth import repo
+from app.domains.auth.age import AgeDecision, check_age
 from app.domains.auth.otp import OtpStore, new_code
 from app.domains.auth.schemas import (
     DataRequest,
@@ -51,6 +52,31 @@ def _unauthenticated(code: str = "unauthenticated") -> AppError:
 
 def _rate_limited() -> AppError:
     return AppError("rate_limited", "Too many requests. Please try again later.", status_code=429)
+
+
+def _birth_year_required() -> AppError:
+    return AppError(
+        "birth_year_required", "Enter your birth year to create an account.", status_code=422
+    )
+
+
+def _require_adult(birth_year: int, confirms_adult: bool) -> None:
+    """S23: refuse sign-up under 18 with an explanation; nothing is stored for a refusal."""
+    decision = check_age(birth_year, confirms_adult, datetime.now(UTC).year)
+    if decision is AgeDecision.UNDER_18:
+        raise AppError(
+            "under_18",
+            "LungGuard is for adults aged 18 and over, so an account cannot be created.",
+            status_code=403,
+        )
+    if decision is AgeDecision.CONFIRMATION_NEEDED:
+        raise AppError(
+            "adult_confirmation_needed",
+            "Please confirm that you are 18 or older.",
+            status_code=422,
+        )
+    if decision is AgeDecision.INVALID_YEAR:
+        raise AppError("invalid_birth_year", "Enter a valid birth year.", status_code=422)
 
 
 class AuthService:
@@ -103,13 +129,23 @@ class AuthService:
         await self._sms.send_code(phone, code)
 
     async def sign_in_with_otp(
-        self, phone: str, code: str, device: DeviceInfo, ip: str | None
+        self,
+        phone: str,
+        code: str,
+        device: DeviceInfo,
+        ip: str | None,
+        birth_year: int | None = None,
+        confirms_adult: bool = False,
     ) -> TokenPair:
         await self._limit_sign_in(phone, ip)
+        if birth_year is not None:  # checked before the code is used, so a refusal costs nothing
+            _require_adult(birth_year, confirms_adult)
         if not await self._otp.consume(phone, code):
             raise _unauthenticated("invalid_code")
         async with transaction(self._engine) as connection:
-            user = await repo.upsert_user_by_phone(connection, phone)
+            if birth_year is None and await repo.phone_user_birth_year(connection, phone) is None:
+                raise _birth_year_required()
+            user = await repo.upsert_user_by_phone(connection, phone, birth_year)
             if user.status != "active":
                 raise AppError(
                     "account_unavailable", "This account cannot sign in.", status_code=403
@@ -117,13 +153,24 @@ class AuthService:
             return await self._open_session(connection, user.id, device)
 
     async def register(
-        self, email: str, password: str, device: DeviceInfo, ip: str | None
+        self,
+        email: str,
+        password: str,
+        device: DeviceInfo,
+        ip: str | None,
+        birth_year: int | None,
+        confirms_adult: bool = False,
     ) -> TokenPair:
         await self._limit_sign_in(email, ip)
+        if birth_year is None:
+            raise _birth_year_required()
+        _require_adult(birth_year, confirms_adult)
         password_hash = passwords.hash_password(password)
         async with transaction(self._engine) as connection:
             try:
-                user = await repo.create_user_with_password(connection, email, password_hash)
+                user = await repo.create_user_with_password(
+                    connection, email, password_hash, birth_year
+                )
             except repo.EmailTakenError as error:
                 raise AppError(
                     "email_taken", "An account with this email already exists.", status_code=409

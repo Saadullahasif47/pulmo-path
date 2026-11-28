@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 import pytest
 
 from app.core.security import totp
-from tests.auth.conftest import DEVICE, AuthWorld, new_phone
+from tests.auth.conftest import ADULT, DEVICE, AuthWorld, new_phone
 
 pytestmark = pytest.mark.integration
 
@@ -27,7 +27,7 @@ def _sign_in(world: AuthWorld) -> Account:
     world.client.post(f"{API}/auth/otp/request", json={"phone": phone})
     tokens = world.client.post(
         f"{API}/auth/otp/verify",
-        json={"phone": phone, "code": world.sms.sent[phone], "device": DEVICE},
+        json={"phone": phone, "code": world.sms.sent[phone], "device": DEVICE, **ADULT},
     ).json()
     headers = {"Authorization": f"Bearer {tokens['access_token']}"}
     user_id = world.client.get(f"{API}/me", headers=headers).json()["id"]
