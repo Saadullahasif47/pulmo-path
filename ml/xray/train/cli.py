@@ -476,6 +476,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", required=True)
     p.set_defaults(run=cmd_photo_kit)
 
+    p = steps.add_parser("zone-reading-kit", help="radiologist zone reading kit for RQ3")
+    p.add_argument("--split-file", required=True, help="TBX11K splits.tsv (internal_test rows)")
+    p.add_argument("--records", required=True, help="records.json from seg-predict")
+    p.add_argument("--root", help="TBX11K imgs folder: copy the images for display")
+    p.add_argument("--out", required=True)
+    p.set_defaults(run=cmd_zone_reading_kit)
+
     p = steps.add_parser("quality-measures", help="blur and glare per image of one split")
     p.add_argument("--split-file", required=True)
     p.add_argument("--records", required=True, help="records.json from seg-predict (mask status)")
@@ -590,6 +597,25 @@ def cmd_photo_kit(args: argparse.Namespace) -> int:
         roots = {"internal_test": Path(args.tbx11k_root), "shenzhen": nlm, "montgomery": nlm}
     found = photo_kit.write_kit(selected, Path(args.out), digests, roots)
     print(json.dumps({"images": found["images"], "counts": found["counts"]}))
+    return 0
+
+
+def cmd_zone_reading_kit(args: argparse.Namespace) -> int:
+    from xray.data import zone_reading
+
+    split_file, records_file = Path(args.split_file), Path(args.records)
+    by_path = {r["path"]: r for r in json.loads(records_file.read_text("utf-8"))["records"]}
+    pool = zone_reading.candidates(split_file.read_text(encoding="utf-8"), by_path)
+    chosen = zone_reading.sample(pool)
+    digests = {
+        "split_file": manifest.sha256_file(split_file),
+        "records": manifest.sha256_file(records_file),
+    }
+    root = Path(args.root) if args.root else None
+    found = zone_reading.write_kit(
+        chosen, Path(args.out), zone_reading.PROPOSED_COUNTS, digests, root
+    )
+    print(json.dumps({"images": found["images"], "status": found["status"]}))
     return 0
 
 

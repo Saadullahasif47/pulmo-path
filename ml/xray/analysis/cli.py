@@ -16,6 +16,8 @@
                  (``xray.analysis.report``).
 7. ``freeze-gate`` the quality and out-of-distribution gate thresholds (ML-4), frozen before
                  any external image is scored (``xray.analysis.gate_fit``).
+8. ``zone-agreement`` the radiologist's zone reading against the weak labels (pilot) or the
+                 model (main reading; RQ3, ``xray.analysis.zone_agreement``).
 
 Plain NumPy: no PyTorch and no GPU needed (ADR-004).
 """
@@ -26,9 +28,9 @@ from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
 
-from xray.analysis import gate_fit, incoming, power, shortcut
+from xray.analysis import gate_fit, incoming, power, shortcut, zone_agreement
 from xray.analysis import report as paper_report
-from xray.analysis.evaluate import evaluate, site_recalibrated
+from xray.analysis.evaluate import evaluate, site_recalibrated, zone_predictions
 from xray.analysis.freeze import FrozenPoint, freeze, sha256_text
 from xray.analysis.rq1 import PairedArms, paired_arms, rq1
 from xray.analysis.scores import Scores, average_seeds, load_scores
@@ -37,6 +39,31 @@ from xray.data.images import load_grayscale
 
 def _averaged(paths: Sequence[str]) -> Scores:
     return average_seeds([load_scores(Path(p)) for p in paths])
+
+
+def _zone_agreement(args: argparse.Namespace) -> dict[str, object]:
+    from xray.data import zone_reading
+    from xray.zones.geometry import ZONES
+
+    part: zone_reading.Part = "pilot" if args.part == "pilot" else "main"
+    key_rows = zone_reading.read_key(Path(args.key).read_text(encoding="utf-8"))
+    readings = zone_reading.read_sheet(Path(args.sheet).read_text(encoding="utf-8"), part, key_rows)
+    records = json.loads(Path(args.records).read_text(encoding="utf-8"))["records"]
+    keyed = {k.path for k in key_rows}
+    weak = {r["path"]: [int(r["zones"][z]) for z in ZONES] for r in records if r["path"] in keyed}
+    model = None
+    if part == "pilot":
+        if args.frozen or args.scores:
+            raise SystemExit("the pilot checks the weak-label rule only: no model scores")
+    else:
+        if not (args.frozen and args.scores):
+            raise SystemExit("the main reading needs --frozen and --scores")
+        frozen = FrozenPoint.from_json(Path(args.frozen).read_text(encoding="utf-8"))
+        scores = _averaged(args.scores)
+        predicted = zone_predictions(frozen, scores)
+        model = {str(i): predicted[n].tolist() for n, i in enumerate(scores.image_ids)}
+    report = zone_agreement.agreement_report(readings, weak, model)
+    return {"part": part, **report}
 
 
 def _write(path: Path, text: str) -> None:
@@ -92,6 +119,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--zip", required=True, help="lungguard_runs.zip from the notebook's section 6")
     p.add_argument("--out", required=True, help="for example ml/results_incoming")
 
+    p = steps.add_parser("zone-agreement")
+    p.add_argument("--key", required=True, help="key.csv from zone-reading-kit")
+    p.add_argument("--sheet", required=True, help="the radiologist's filled sheet")
+    p.add_argument("--part", choices=("pilot", "main"), required=True)
+    p.add_argument("--records", required=True, help="records.json (the weak zone labels)")
+    p.add_argument("--frozen", help="main reading: the frozen DenseNet-121 crop point")
+    p.add_argument("--scores", nargs="+", help="main reading: the 5 internal-test score files")
+    p.add_argument("--out", required=True)
+
     p = steps.add_parser("freeze-gate")
     p.add_argument("--measures", required=True, help="quality/selection.tsv")
     p.add_argument("--selection", nargs="+", required=True, help="5 DenseNet crop selection.npz")
@@ -134,6 +170,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("runs:", ", ".join(found.runs) or "none")
         print("still missing:", ", ".join(found.missing) or "none")
         print("quality measures:", ", ".join(found.quality) or "none (code before v0.8)")
+    elif args.step == "zone-agreement":
+        _write(out, _json(_zone_agreement(args)))
     elif args.step == "freeze-gate":
         gate = gate_fit.freeze_gate(
             Path(args.measures).read_text(encoding="utf-8"),

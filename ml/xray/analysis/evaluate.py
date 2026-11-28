@@ -77,12 +77,31 @@ def view_metrics(
     }
 
 
+def zone_probabilities(frozen: FrozenPoint, scores: Scores) -> NDArray[np.float64]:
+    """(n, 6) calibrated zone probabilities, RU..LL, with the frozen temperatures."""
+    columns = [
+        calibration.apply_temperature(scores.zone_logits[:, i], frozen.zone_temperatures[i])
+        for i in range(len(ZONES))
+    ]
+    result: NDArray[np.float64] = np.stack(columns, axis=1)
+    return result
+
+
+def zone_predictions(frozen: FrozenPoint, scores: Scores) -> NDArray[np.int8]:
+    """(n, 6) involved (1) or not (0), at the output contract's ``ZONE_INVOLVED_AT``."""
+    result: NDArray[np.int8] = (zone_probabilities(frozen, scores) >= ZONE_INVOLVED_AT).astype(
+        np.int8
+    )
+    return result
+
+
 def _zones(frozen: FrozenPoint, scores: Scores) -> dict[str, object]:
     zones: dict[str, object] = {}
     involved_true = scores.zone_labels.sum(axis=1)
+    probabilities = zone_probabilities(frozen, scores)
     involved_pred = np.zeros(scores.image_ids.size, dtype=np.int64)
     for i, zone in enumerate(ZONES):
-        zp = calibration.apply_temperature(scores.zone_logits[:, i], frozen.zone_temperatures[i])
+        zp = probabilities[:, i]
         predicted = (zp >= ZONE_INVOLVED_AT).astype(np.int8)
         involved_pred += predicted
         labels = scores.zone_labels[:, i]
