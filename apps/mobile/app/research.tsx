@@ -7,8 +7,14 @@ import { ResearchLabScreen } from '../src/features/research/ResearchLabScreen';
 export default function Research() {
   const router = useRouter();
   const { status } = useSession();
-  const { researchLab } = useResearchAccess();
+  const { researchLab, lungCheck } = useResearchAccess();
   if (status === 'signed_out') return <Redirect href="/" />;
   if (!researchLab) return <Redirect href="/home" />;
-  return <ResearchLabScreen onEmergency={() => router.push('/emergency')} />;
+  return (
+    <ResearchLabScreen
+      lungCheckAvailable={lungCheck}
+      onOpenLungCheck={() => router.push('/lung-check')}
+      onEmergency={() => router.push('/emergency')}
+    />
+  );
 }
