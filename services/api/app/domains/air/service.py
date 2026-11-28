@@ -12,17 +12,32 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.core.db import transaction
 from app.domains.air import repo
-from app.domains.air.engine import VALIDATOR_VERSION, is_stale, validate_observation
-from app.domains.air.provider import AirQualityProvider
+from app.domains.air.engine import (
+    VALIDATOR_VERSION,
+    is_stale,
+    validate_forecast,
+    validate_observation,
+)
+from app.domains.air.provider import AirQualityProvider, ForecastProvider
 from app.domains.air.schemas import (
+    ForecastRejection,
+    ForecastReport,
     IngestionReport,
+    NearestForecast,
     RawObservation,
     Rejection,
     RejectionReason,
+    ValidatedForecast,
     ValidatedObservation,
 )
 
-__all__ = ["VALIDATOR_VERSION", "AirIngestionService", "validate_all"]
+__all__ = [
+    "VALIDATOR_VERSION",
+    "AirIngestionService",
+    "ForecastIngestionService",
+    "ForecastReader",
+    "validate_all",
+]
 
 
 def validate_all(
@@ -78,3 +93,51 @@ class AirIngestionService:
         async with transaction(engine) as connection:
             stored = await repo.store_report(connection, report, stations)
         return report, stored
+
+
+class ForecastIngestionService:
+    """Fetch the latest hourly forecast at the fixed points, validate and store it."""
+
+    def __init__(self, provider: ForecastProvider) -> None:
+        self._provider = provider
+
+    async def ingest(self, now: datetime) -> ForecastReport:
+        if now.tzinfo is None:
+            raise ValueError("now must be timezone-aware")
+        accepted: list[ValidatedForecast] = []
+        rejected: list[ForecastRejection] = []
+        for raw in await self._provider.fetch_forecast():
+            result = validate_forecast(raw, now)
+            if isinstance(result, ForecastRejection):
+                rejected.append(result)
+            else:
+                accepted.append(result)
+        return ForecastReport(
+            source=self._provider.source,
+            model=self._provider.model,
+            accepted=tuple(accepted),
+            rejected=tuple(rejected),
+            source_suspect=any(r.reason is RejectionReason.UNIT_NOT_CANONICAL for r in rejected),
+        )
+
+    async def ingest_and_store(
+        self, engine: AsyncEngine, now: datetime
+    ) -> tuple[ForecastReport, repo.StoreResult]:
+        stations = await self._provider.list_stations()
+        report = await self.ingest(now)
+        async with transaction(engine) as connection:
+            stored = await repo.store_forecast_report(connection, report, stations)
+        return report, stored
+
+
+class ForecastReader:
+    """Read side for other domains: the latest forecast near a (rounded) point."""
+
+    def __init__(self, engine: AsyncEngine) -> None:
+        self._engine = engine
+
+    async def latest_near(
+        self, latitude: float, longitude: float, max_km: float
+    ) -> NearestForecast | None:
+        async with self._engine.connect() as connection:
+            return await repo.latest_forecast_near(connection, latitude, longitude, max_km)

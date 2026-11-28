@@ -182,3 +182,5 @@ shown; S8, S35). A planned option without an index also gives `abstain`. Otherwi
 `limited`: there is no signed profile or guidance band yet (Section 5.1: general-population advice
 is "limited"), and for forecasts the forecast-error limits are not yet set (Section 7). `high` and
 `moderate` become possible only after those are validated.
+
+**Data and endpoint.** The worker stores the latest Open-Meteo forecast (CAMS global, today and tomorrow) at the fixed city points: `python -m app.workers.air_ingest --provider open-meteo --forecast`, run hourly. Open-Meteo gives no model run time, so the retrieval time is stored as `issued_at` and staleness is judged from it. `POST /api/v1/planner/compare` (signed-in users) uses the latest run at the nearest point within `AQ_MAX_STATION_KM` (default 10 km); with none, or with a source marked suspect (S27), it abstains and returns no options. Every response lists its limitations (`relative_comparison_not_a_dose`, `not_a_personal_measurement`) for the app to show in the user's language.

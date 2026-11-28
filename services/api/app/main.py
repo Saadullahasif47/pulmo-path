@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
+from datetime import timedelta
 
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
@@ -14,11 +15,22 @@ from app.core.middleware import RequestContextMiddleware
 from app.core.ratelimit import RedisRateLimiter
 from app.core.readiness import ReadinessCheck
 from app.core.security.keys import build_keyring
+from app.domains.air.service import ForecastReader
 from app.domains.auth.otp import RedisOtpStore
 from app.domains.auth.service import AuthService, DataRequestService
 from app.domains.auth.sms import ConsoleSmsSender, SmsSender
 from app.domains.consent.service import ConsentService, SharingService
-from app.routers import auth, clinics, consents, data_requests, health, me, sharing
+from app.domains.exposure.service import PlannerService
+from app.routers import (
+    auth,
+    clinics,
+    consents,
+    data_requests,
+    health,
+    me,
+    planner,
+    sharing,
+)
 
 API_PREFIX = "/api/v1"
 
@@ -79,6 +91,11 @@ def create_app(
         app.state.sharing = SharingService(infrastructure.engine)
         app.state.consent = ConsentService(infrastructure.engine)
         app.state.data_requests = DataRequestService(infrastructure.engine)
+        app.state.planner = PlannerService(
+            ForecastReader(infrastructure.engine),
+            stale_after=timedelta(minutes=settings.aq_stale_after_min),
+            max_station_km=settings.aq_max_station_km,
+        )
     install_error_handlers(app)
     app.add_middleware(RequestContextMiddleware, settings=settings)
     app.include_router(health.router, prefix=API_PREFIX)
@@ -88,6 +105,7 @@ def create_app(
     app.include_router(clinics.router, prefix=API_PREFIX)
     app.include_router(consents.router, prefix=API_PREFIX)
     app.include_router(data_requests.router, prefix=API_PREFIX)
+    app.include_router(planner.router, prefix=API_PREFIX)
     return app
 
 

@@ -12,6 +12,8 @@ from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from types import MappingProxyType
 
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+
 from app.domains.air.schemas import Pollutant
 
 
@@ -70,6 +72,17 @@ class CertaintyReason(StrEnum):
     NO_SIGNED_PROFILE = "no_signed_profile"
     # Forecast-error limits are set from the Stage 2 analysis and the Stage 4 replay study (spec 7).
     FORECAST_ERROR_NOT_ASSESSED = "forecast_error_not_assessed"
+    # Set by the planner service: no forecast point within AQ_MAX_STATION_KM (spec 7) ...
+    NO_DATA_NEARBY = "no_data_nearby"
+    # ... or the nearest source sent values in an unexpected unit and is marked suspect (S27).
+    SOURCE_SUSPECT = "source_suspect"
+
+
+class Limitation(StrEnum):
+    """What every comparison is not (Section 5.1 item 4); the app words them per language."""
+
+    RELATIVE_NOT_A_DOSE = "relative_comparison_not_a_dose"
+    NOT_A_PERSONAL_MEASUREMENT = "not_a_personal_measurement"
 
 
 def _is_hour_start(moment: datetime) -> bool:
@@ -185,5 +198,53 @@ class Comparison:
     certainty: Certainty
     reasons: tuple[CertaintyReason, ...]
     data_as_of: datetime
+    method_version: str
+    planner_version: str
+
+
+# --- API models (Smog Planner endpoint) ---
+
+
+class PlanRequest(BaseModel):
+    """A planned outdoor activity. The location is rounded to about 100 m and never stored."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    start: AwareDatetime
+    duration_min: int = Field(ge=1, le=720)
+    activity: Activity
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+
+
+class OptionOut(BaseModel):
+    kind: OptionKind
+    start: datetime | None
+    duration_min: int | None
+    activity: Activity | None
+    exposure_index: float | None
+    no_index_reason: NoIndexReason | None
+    relative_to_planned: float | None
+    no_relative_reason: NoRelativeReason | None
+
+
+class AirSourceOut(BaseModel):
+    name: str
+    attribution: str | None
+    point_name: str | None
+    distance_km: float
+    model: str
+    kind: SourceKind
+
+
+class PlanComparison(BaseModel):
+    """Options in display order; none is highlighted or called safe (AQ-001 pending G2)."""
+
+    certainty: Certainty
+    certainty_reasons: list[CertaintyReason]
+    data_as_of: datetime | None
+    source: AirSourceOut | None
+    options: list[OptionOut]
+    limitations: list[Limitation]
     method_version: str
     planner_version: str

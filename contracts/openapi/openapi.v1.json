@@ -1,6 +1,68 @@
 {
   "components": {
     "schemas": {
+      "Activity": {
+        "description": "Activity categories mapped to the EPA Exposure Factors Handbook levels (spec Section 4).",
+        "enum": [
+          "rest",
+          "light",
+          "moderate",
+          "vigorous"
+        ],
+        "title": "Activity",
+        "type": "string"
+      },
+      "AirSourceOut": {
+        "properties": {
+          "attribution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution"
+          },
+          "distance_km": {
+            "title": "Distance Km",
+            "type": "number"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SourceKind"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "point_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Point Name"
+          }
+        },
+        "required": [
+          "name",
+          "attribution",
+          "point_name",
+          "distance_km",
+          "model",
+          "kind"
+        ],
+        "title": "AirSourceOut",
+        "type": "object"
+      },
       "CaregiverLink": {
         "properties": {
           "caregiver_id": {
@@ -38,6 +100,29 @@
         ],
         "title": "CaregiverLink",
         "type": "object"
+      },
+      "Certainty": {
+        "description": "Certainty states of Section 5.3; \"high\" and \"moderate\" need validated limits first.",
+        "enum": [
+          "high",
+          "moderate",
+          "limited",
+          "abstain"
+        ],
+        "title": "Certainty",
+        "type": "string"
+      },
+      "CertaintyReason": {
+        "enum": [
+          "data_stale",
+          "planned_has_no_index",
+          "no_signed_profile",
+          "forecast_error_not_assessed",
+          "no_data_nearby",
+          "source_suspect"
+        ],
+        "title": "CertaintyReason",
+        "type": "string"
       },
       "ClinicPatient": {
         "description": "What a clinician sees in the clinic's list: the share, not health data.",
@@ -497,6 +582,15 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "Limitation": {
+        "description": "What every comparison is not (Section 5.1 item 4); the app words them per language.",
+        "enum": [
+          "relative_comparison_not_a_dose",
+          "not_a_personal_measurement"
+        ],
+        "title": "Limitation",
+        "type": "string"
+      },
       "Me": {
         "properties": {
           "email": {
@@ -553,6 +647,130 @@
           "session_mfa_verified"
         ],
         "title": "Me",
+        "type": "object"
+      },
+      "NoIndexReason": {
+        "enum": [
+          "missing_interval",
+          "indoor_not_measured",
+          "data_stale"
+        ],
+        "title": "NoIndexReason",
+        "type": "string"
+      },
+      "NoRelativeReason": {
+        "enum": [
+          "option_has_no_index",
+          "planned_has_no_index",
+          "planned_is_zero",
+          "not_comparable"
+        ],
+        "title": "NoRelativeReason",
+        "type": "string"
+      },
+      "OptionKind": {
+        "enum": [
+          "planned",
+          "later",
+          "shorter",
+          "lighter",
+          "stay_in"
+        ],
+        "title": "OptionKind",
+        "type": "string"
+      },
+      "OptionOut": {
+        "properties": {
+          "activity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Activity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Min"
+          },
+          "exposure_index": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exposure Index"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/OptionKind"
+          },
+          "no_index_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoIndexReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "no_relative_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoRelativeReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relative_to_planned": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative To Planned"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          }
+        },
+        "required": [
+          "kind",
+          "start",
+          "duration_min",
+          "activity",
+          "exposure_index",
+          "no_index_reason",
+          "relative_to_planned",
+          "no_relative_reason"
+        ],
+        "title": "OptionOut",
         "type": "object"
       },
       "OtpRequest": {
@@ -661,6 +879,118 @@
         "title": "PasswordSignIn",
         "type": "object"
       },
+      "PlanComparison": {
+        "description": "Options in display order; none is highlighted or called safe (AQ-001 pending G2).",
+        "properties": {
+          "certainty": {
+            "$ref": "#/components/schemas/Certainty"
+          },
+          "certainty_reasons": {
+            "items": {
+              "$ref": "#/components/schemas/CertaintyReason"
+            },
+            "title": "Certainty Reasons",
+            "type": "array"
+          },
+          "data_as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data As Of"
+          },
+          "limitations": {
+            "items": {
+              "$ref": "#/components/schemas/Limitation"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "method_version": {
+            "title": "Method Version",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/OptionOut"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "planner_version": {
+            "title": "Planner Version",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AirSourceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "certainty",
+          "certainty_reasons",
+          "data_as_of",
+          "source",
+          "options",
+          "limitations",
+          "method_version",
+          "planner_version"
+        ],
+        "title": "PlanComparison",
+        "type": "object"
+      },
+      "PlanRequest": {
+        "additionalProperties": false,
+        "description": "A planned outdoor activity. The location is rounded to about 100 m and never stored.",
+        "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/Activity"
+          },
+          "duration_min": {
+            "maximum": 720.0,
+            "minimum": 1.0,
+            "title": "Duration Min",
+            "type": "integer"
+          },
+          "latitude": {
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude",
+            "type": "number"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "duration_min",
+          "activity",
+          "latitude",
+          "longitude"
+        ],
+        "title": "PlanRequest",
+        "type": "object"
+      },
       "ReadinessResponse": {
         "properties": {
           "checks": {
@@ -705,6 +1035,14 @@
         ],
         "title": "RefreshRequest",
         "type": "object"
+      },
+      "SourceKind": {
+        "enum": [
+          "observation",
+          "forecast"
+        ],
+        "title": "SourceKind",
+        "type": "string"
       },
       "TokenPair": {
         "properties": {
@@ -1694,6 +2032,53 @@
         "summary": "Revoke Share",
         "tags": [
           "sharing"
+        ]
+      }
+    },
+    "/api/v1/planner/compare": {
+      "post": {
+        "description": "Relative exposure index of the planned activity and of later, shorter, lighter and indoor\noptions, with certainty and the data source. Signed-in users only; nothing is stored, and\nthe location is rounded to about 100 m before use.",
+        "operationId": "compare_plan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanComparison"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Compare Plan",
+        "tags": [
+          "planner"
         ]
       }
     },
