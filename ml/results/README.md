@@ -36,6 +36,26 @@ Score files from the Kaggle notebook (`runs/*/*.npz`, `run.json`) arrive in
 5. **Pakistani-set checks** (DEC-22) before its results are read: `shortcut` on its split file,
    and `evaluate` on scores made with and without `cls-predict --border 0.05`.
 
+6. **Tables and figures for the paper** with `report --config report.json --out ml/results/reports`.
+   The configuration names the two frozen points (crop, full) and each set's per-seed score files,
+   plus the `rq1` output; paths are relative to the configuration file:
+
+   ```json
+   {
+     "frozen": {"crop": "frozen/densenet121-crop.json", "full": "frozen/densenet121-full.json"},
+     "sets": {
+       "internal_test": {"crop": ["..."], "full": ["..."]},
+       "shenzhen": {"crop": ["..."], "full": ["..."]},
+       "montgomery": {"crop": ["..."], "full": ["..."]}
+     },
+     "rq1": "reports/rq1.json"
+   }
+   ```
+
+   It writes `results_tables.md` (every set, input and label view at the frozen operating point,
+   and the RQ1 table), `results.json` and SVG figures (ROC, risk-coverage, reliability). Every
+   number comes from `evaluate` and `rq1`; rerunning gives identical files (Section 10.4 VERIFY).
+
 Reports go to `ml/results/reports/`, poor results included.
 
 ## Already here
