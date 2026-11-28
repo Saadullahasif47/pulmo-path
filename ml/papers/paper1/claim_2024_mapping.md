@@ -16,7 +16,7 @@ step), **n/a** (to be confirmed against the official item wording).
 | CLAIM section | What this study reports | Where | Status |
 | --- | --- | --- | --- |
 | Title and abstract | AI method, task (TB screening, zones), external testing, research-only status | Title in [Methods draft](methods_draft.md); abstract after results | pending |
-| Introduction | Clinical problem (TB burden, screening gap), why lung cropping and abstention, RQ1-RQ4 | Protocol Section 1; introduction to write | pending |
+| Introduction | Clinical problem (TB burden, screening gap), why lung cropping and abstention, RQ1-RQ4 | [Introduction draft](introduction_draft.md) | draft; citations to verify |
 | Study design | Retrospective, pre-registered, confirmatory RQ1 and secondary RQ2-RQ4 | Methods 2.1 | done |
 | Data sources | Every dataset, licence, role, download provenance (SHA-256 manifests) | Methods 2.2 | done |
 | Eligibility and exclusions | Labelled trainval only, `imgs/extra/` never used, near-duplicates and NLM matches removed, mask-check rejections | Methods 2.2, 2.5, 2.7 | done |
