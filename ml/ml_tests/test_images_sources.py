@@ -146,10 +146,15 @@ def test_the_kaggle_notebook_runs_the_reviewed_code_and_holds_no_secret() -> Non
     )
     source = "".join("".join(cell["source"]) for cell in notebook["cells"])
 
-    assert 'CODE_TAG = "engine-x-code-v0.8"' in source
+    assert 'CODE_TAG = "engine-x-code-v0.9"' in source
     assert 'get_secret("GITHUB_TOKEN")' in source
     assert "ghp_" not in source and "github_pat_" not in source
-    assert "internal_test" not in source  # scored only after thresholds are frozen
+    # The internal test is scored only by code that holds the committed frozen points (5c);
+    # the packing cell only names the file. Nowhere else.
+    for cell in notebook["cells"]:
+        text = "".join(cell["source"])
+        if cell["cell_type"] == "code" and "internal_test" in text:
+            assert "ml/results/frozen" in text or "KEEP = (" in text
     assert "!python -m " not in source  # every step runs unbuffered (-u), so progress shows live
     # Bulky data stays out of /kaggle/working (saved output is capped); sessions can resume.
     assert "{WORK}/nlm" not in source and "{WORK}/tbx11k_raw" not in source

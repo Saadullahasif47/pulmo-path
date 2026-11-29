@@ -317,3 +317,34 @@ def test_quality_gate_inputs_wait_when_the_session_is_nearly_over(
     os.replace(tmp_path / "s2" / "working", inputs / "notebooks" / "v2" / "lungguard")
     _run_notebook(tmp_path / "s3", inputs, later, monkeypatch, timed=True)
     assert later.steps == []
+
+
+def test_test_sets_are_scored_only_by_code_holding_the_frozen_points(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    inputs = tmp_path / "input"
+    _nih(inputs)
+    _run_notebook(tmp_path / "s1", inputs, FakeKaggle(), monkeypatch)
+    (inputs / "notebooks" / "v1").mkdir(parents=True)
+    os.replace(tmp_path / "s1" / "working", inputs / "notebooks" / "v1" / "lungguard")
+    trained = FakeKaggle()
+    _run_notebook(tmp_path / "s2", inputs, trained, monkeypatch)
+    assert "seg-predict" not in trained.steps  # no frozen points in this code: nothing scored
+    (inputs / "notebooks" / "v1").rename(tmp_path / "v1-detached")
+    (inputs / "notebooks" / "v2").mkdir(parents=True)
+    os.replace(tmp_path / "s2" / "working", inputs / "notebooks" / "v2" / "lungguard")
+
+    # The next session runs code whose tag contains the committed frozen points.
+    _write(
+        tmp_path / "s3" / "scratch" / "repo" / "ml" / "results" / "frozen" / "densenet121-crop.json"
+    )
+    scoring = FakeKaggle()
+    _run_notebook(tmp_path / "s3", inputs, scoring, monkeypatch)
+
+    assert scoring.steps == ["seg-predict"] * 2 + ["cls-predict"] * (22 * 3)
+    work = tmp_path / "s3" / "working"
+    for run in PROTOCOL_ORDER:
+        for name in ("internal_test", "shenzhen", "montgomery"):
+            assert (work / "runs" / run / f"{name}.npz").is_file(), (run, name)
+    packed = check_and_extract(work / "results" / "lungguard_runs.zip", tmp_path / "incoming")
+    assert packed.files == 66 + 5 + 1 + 22 * 3
