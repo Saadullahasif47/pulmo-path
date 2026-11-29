@@ -742,6 +742,124 @@ export type RefreshRequest = {
 };
 
 /**
+ * RespiratoryProfile
+ */
+export type RespiratoryProfile = {
+  /**
+   * Conditions
+   */
+  conditions: (
+    | 'asthma'
+    | 'copd'
+    | 'bronchiectasis'
+    | 'post_tb_lung_disease'
+    | 'interstitial_lung_disease'
+    | 'other_lung_disease'
+    | 'heart_disease'
+    | 'diabetes'
+  )[];
+  /**
+   * Inhalers
+   */
+  inhalers: ('reliever' | 'preventer')[];
+  /**
+   * Sensitive Group
+   */
+  sensitive_group: boolean;
+  /**
+   * Smoke Exposure
+   */
+  smoke_exposure: ('secondhand_smoke' | 'biomass_cooking')[];
+  /**
+   * Smoking
+   */
+  smoking: 'never' | 'former' | 'current' | 'unknown';
+  /**
+   * Symptoms
+   */
+  symptoms: (
+    | 'cough'
+    | 'breathlessness'
+    | 'wheeze'
+    | 'chest_tightness'
+    | 'phlegm'
+    | 'cough_2_weeks_or_more'
+    | 'coughing_blood'
+    | 'fever'
+    | 'night_sweats'
+    | 'weight_loss'
+  )[];
+  /**
+   * Symptoms Reported At
+   */
+  symptoms_reported_at: string | null;
+  /**
+   * Tb Test Advised
+   */
+  tb_test_advised: boolean;
+  /**
+   * Triggers
+   */
+  triggers: ('smoke' | 'dust' | 'cold_air' | 'exercise' | 'strong_smells' | 'pollen')[];
+  /**
+   * Updated At
+   */
+  updated_at: string | null;
+};
+
+/**
+ * RespiratoryProfileUpdate
+ *
+ * The patient's own answers; every list holds each code at most once.
+ */
+export type RespiratoryProfileUpdate = {
+  /**
+   * Conditions
+   */
+  conditions?: (
+    | 'asthma'
+    | 'copd'
+    | 'bronchiectasis'
+    | 'post_tb_lung_disease'
+    | 'interstitial_lung_disease'
+    | 'other_lung_disease'
+    | 'heart_disease'
+    | 'diabetes'
+  )[];
+  /**
+   * Inhalers
+   */
+  inhalers?: ('reliever' | 'preventer')[];
+  /**
+   * Smoke Exposure
+   */
+  smoke_exposure?: ('secondhand_smoke' | 'biomass_cooking')[];
+  /**
+   * Smoking
+   */
+  smoking?: 'never' | 'former' | 'current' | 'unknown';
+  /**
+   * Symptoms
+   */
+  symptoms?: (
+    | 'cough'
+    | 'breathlessness'
+    | 'wheeze'
+    | 'chest_tightness'
+    | 'phlegm'
+    | 'cough_2_weeks_or_more'
+    | 'coughing_blood'
+    | 'fever'
+    | 'night_sweats'
+    | 'weight_loss'
+  )[];
+  /**
+   * Triggers
+   */
+  triggers?: ('smoke' | 'dust' | 'cold_air' | 'exercise' | 'strong_smells' | 'pollen')[];
+};
+
+/**
  * SourceKind
  */
 export type SourceKind = 'observation' | 'forecast';
@@ -1413,6 +1531,50 @@ export type AddPeakFlowResponses = {
 };
 
 export type AddPeakFlowResponse = AddPeakFlowResponses[keyof AddPeakFlowResponses];
+
+export type RespiratoryProfileData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v1/me/respiratory-profile';
+};
+
+export type RespiratoryProfileResponses = {
+  /**
+   * Successful Response
+   */
+  200: RespiratoryProfile;
+};
+
+export type RespiratoryProfileResponse =
+  RespiratoryProfileResponses[keyof RespiratoryProfileResponses];
+
+export type SetRespiratoryProfileData = {
+  body: RespiratoryProfileUpdate;
+  path?: never;
+  query?: never;
+  url: '/api/v1/me/respiratory-profile';
+};
+
+export type SetRespiratoryProfileErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SetRespiratoryProfileError =
+  SetRespiratoryProfileErrors[keyof SetRespiratoryProfileErrors];
+
+export type SetRespiratoryProfileResponses = {
+  /**
+   * Successful Response
+   */
+  200: RespiratoryProfile;
+};
+
+export type SetRespiratoryProfileResponse =
+  SetRespiratoryProfileResponses[keyof SetRespiratoryProfileResponses];
 
 export type SessionsData = {
   body?: never;

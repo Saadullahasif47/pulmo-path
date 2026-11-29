@@ -10,6 +10,8 @@ import { LungProfileScreen } from './LungProfileScreen';
 jest.mock('../../api/generated', () => ({
   lungProfile: jest.fn(),
   setLungProfile: jest.fn(),
+  respiratoryProfile: jest.fn(() => Promise.resolve({ error: { code: 'not_found' } })),
+  setRespiratoryProfile: jest.fn(),
   refresh: jest.fn(),
   signOut: jest.fn(),
 }));

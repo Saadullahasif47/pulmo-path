@@ -113,3 +113,47 @@ async def recent_peak_flow(
         {"uid": user_id, "limit": limit},
     )
     return [row._mapping for row in rows]
+
+
+async def respiratory_profile(connection: AsyncConnection, user_id: uuid.UUID) -> RowMapping | None:
+    row = (
+        await connection.execute(
+            text(
+                "SELECT comorbidities, smoking_status, smoke_exposure, known_triggers, inhalers, "
+                "symptoms, symptoms_reported_at, updated_at FROM respiratory_profiles "
+                "WHERE user_id = :uid"
+            ),
+            {"uid": user_id},
+        )
+    ).first()
+    return None if row is None else row._mapping
+
+
+async def set_respiratory_profile(
+    connection: AsyncConnection,
+    user_id: uuid.UUID,
+    values: dict[str, object],
+) -> RowMapping:
+    """The patient's own answers. Asthma and COPD status follow the conditions list as
+    self-reports; the personal best and the clinician confirmation are never touched here."""
+    row = (
+        await connection.execute(
+            text(
+                "INSERT INTO respiratory_profiles (user_id, asthma_status, copd_status, "
+                "smoking_status, comorbidities, known_triggers, inhalers, smoke_exposure, "
+                "symptoms, symptoms_reported_at) "
+                "VALUES (:uid, :asthma, :copd, :smoking, :conditions, "
+                ":triggers, :inhalers, :exposure, :symptoms, :reported_at) "
+                "ON CONFLICT (user_id) DO UPDATE SET asthma_status = EXCLUDED.asthma_status, "
+                "copd_status = EXCLUDED.copd_status, smoking_status = EXCLUDED.smoking_status, "
+                "comorbidities = EXCLUDED.comorbidities, known_triggers = EXCLUDED.known_triggers, "
+                "inhalers = EXCLUDED.inhalers, smoke_exposure = EXCLUDED.smoke_exposure, "
+                "symptoms = EXCLUDED.symptoms, "
+                "symptoms_reported_at = EXCLUDED.symptoms_reported_at, updated_at = NOW() "
+                "RETURNING comorbidities, smoking_status, smoke_exposure, known_triggers, "
+                "inhalers, symptoms, symptoms_reported_at, updated_at"
+            ),
+            {"uid": user_id, **values},
+        )
+    ).one()
+    return row._mapping

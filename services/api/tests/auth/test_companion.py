@@ -127,3 +127,41 @@ def test_percent_of_personal_best_uses_the_stored_personal_best(auth_world: Auth
     saved = client.post(f"{API}/me/peak-flow", headers=account.headers, json=_reading(5, 400))
 
     assert saved.json()["reading"]["pct_personal_best"] == 80
+
+
+def test_the_respiratory_profile_is_the_patients_own_and_flags_follow_the_answers(
+    auth_world: AuthWorld,
+) -> None:
+    client = auth_world.client
+    account, other = _sign_in(auth_world), _sign_in(auth_world)
+    url = f"{API}/me/respiratory-profile"
+
+    empty = client.get(url, headers=account.headers).json()
+    saved = client.put(
+        url,
+        headers=account.headers,
+        json={
+            "conditions": ["asthma", "post_tb_lung_disease", "asthma"],
+            "smoking": "former",
+            "smoke_exposure": ["biomass_cooking"],
+            "triggers": ["smoke", "cold_air"],
+            "inhalers": ["reliever"],
+            "symptoms": ["cough", "night_sweats"],
+        },
+    )
+    cleared = client.put(url, headers=account.headers, json={"conditions": ["diabetes"]})
+
+    assert empty["conditions"] == [] and empty["smoking"] == "unknown"
+    assert empty["sensitive_group"] is False and empty["tb_test_advised"] is False
+    assert saved.status_code == 200
+    body = saved.json()
+    assert body["conditions"] == ["asthma", "post_tb_lung_disease"]  # repeated codes kept once
+    assert body["sensitive_group"] is True  # lung disease (EPA sensitive group)
+    assert body["tb_test_advised"] is True  # night sweats (WHO symptom screen)
+    assert body["symptoms_reported_at"] is not None
+    assert cleared.json()["sensitive_group"] is False and cleared.json()["symptoms"] == []
+    assert cleared.json()["symptoms_reported_at"] is None
+    assert client.get(url, headers=other.headers).json()["conditions"] == []
+    assert client.get(url).status_code == 401
+    for bad in ({"conditions": ["cancer"]}, {"inhalers": ["salbutamol 100 mcg"]}, {"dose": 2}):
+        assert client.put(url, headers=account.headers, json=bad).status_code == 422

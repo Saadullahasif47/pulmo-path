@@ -231,3 +231,20 @@ replace or extend.
   user's own doctor. No text says "safe", diagnoses, or doses.
 - **Still for the pulmonologist (G2):** confirm or replace this layer, and set the personal
   bands (AQ-001) that would let the app highlight one option for a given person.
+
+## 2026-11-29 — the full respiratory profile (Saad's decision)
+
+The lung profile now also asks, as self-reports (migration 0008, `GET/PUT /me/respiratory-profile`):
+conditions (asthma, COPD, bronchiectasis, lung damage after TB, interstitial lung disease, other
+lung disease, heart disease, diabetes), smoking, smoke at home (second-hand smoke, cooking with
+wood, dung or coal), triggers, inhaler kinds (reliever, preventer; never a dose) and current
+symptoms. Every list is limited to the app's codes by a database check.
+
+- **Sensitive group:** any lung or heart condition, the US EPA's definition (EPA-452/F-23-002).
+  Diabetes alone does not count.
+- **TB-test advice:** any WHO TB symptom (a cough for two weeks or more, coughing blood, fever,
+  night sweats, weight loss; WHO consolidated guidelines on tuberculosis, Module 2: screening,
+  2021) shows advice to get a TB test, noting that tests and treatment are free at government TB
+  centres. The app never says that a person has or does not have TB.
+- **For the pulmonologist (G2):** confirm or replace both rules and the wording; they do not
+  change the unsigned rule table.

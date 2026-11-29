@@ -1334,6 +1334,236 @@
         "title": "RefreshRequest",
         "type": "object"
       },
+      "RespiratoryProfile": {
+        "properties": {
+          "conditions": {
+            "items": {
+              "enum": [
+                "asthma",
+                "copd",
+                "bronchiectasis",
+                "post_tb_lung_disease",
+                "interstitial_lung_disease",
+                "other_lung_disease",
+                "heart_disease",
+                "diabetes"
+              ],
+              "type": "string"
+            },
+            "title": "Conditions",
+            "type": "array"
+          },
+          "inhalers": {
+            "items": {
+              "enum": [
+                "reliever",
+                "preventer"
+              ],
+              "type": "string"
+            },
+            "title": "Inhalers",
+            "type": "array"
+          },
+          "sensitive_group": {
+            "title": "Sensitive Group",
+            "type": "boolean"
+          },
+          "smoke_exposure": {
+            "items": {
+              "enum": [
+                "secondhand_smoke",
+                "biomass_cooking"
+              ],
+              "type": "string"
+            },
+            "title": "Smoke Exposure",
+            "type": "array"
+          },
+          "smoking": {
+            "enum": [
+              "never",
+              "former",
+              "current",
+              "unknown"
+            ],
+            "title": "Smoking",
+            "type": "string"
+          },
+          "symptoms": {
+            "items": {
+              "enum": [
+                "cough",
+                "breathlessness",
+                "wheeze",
+                "chest_tightness",
+                "phlegm",
+                "cough_2_weeks_or_more",
+                "coughing_blood",
+                "fever",
+                "night_sweats",
+                "weight_loss"
+              ],
+              "type": "string"
+            },
+            "title": "Symptoms",
+            "type": "array"
+          },
+          "symptoms_reported_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symptoms Reported At"
+          },
+          "tb_test_advised": {
+            "title": "Tb Test Advised",
+            "type": "boolean"
+          },
+          "triggers": {
+            "items": {
+              "enum": [
+                "smoke",
+                "dust",
+                "cold_air",
+                "exercise",
+                "strong_smells",
+                "pollen"
+              ],
+              "type": "string"
+            },
+            "title": "Triggers",
+            "type": "array"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "conditions",
+          "smoking",
+          "smoke_exposure",
+          "triggers",
+          "inhalers",
+          "symptoms",
+          "symptoms_reported_at",
+          "sensitive_group",
+          "tb_test_advised",
+          "updated_at"
+        ],
+        "title": "RespiratoryProfile",
+        "type": "object"
+      },
+      "RespiratoryProfileUpdate": {
+        "additionalProperties": false,
+        "description": "The patient's own answers; every list holds each code at most once.",
+        "properties": {
+          "conditions": {
+            "items": {
+              "enum": [
+                "asthma",
+                "copd",
+                "bronchiectasis",
+                "post_tb_lung_disease",
+                "interstitial_lung_disease",
+                "other_lung_disease",
+                "heart_disease",
+                "diabetes"
+              ],
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Conditions",
+            "type": "array"
+          },
+          "inhalers": {
+            "items": {
+              "enum": [
+                "reliever",
+                "preventer"
+              ],
+              "type": "string"
+            },
+            "maxItems": 2,
+            "title": "Inhalers",
+            "type": "array"
+          },
+          "smoke_exposure": {
+            "items": {
+              "enum": [
+                "secondhand_smoke",
+                "biomass_cooking"
+              ],
+              "type": "string"
+            },
+            "maxItems": 2,
+            "title": "Smoke Exposure",
+            "type": "array"
+          },
+          "smoking": {
+            "default": "unknown",
+            "enum": [
+              "never",
+              "former",
+              "current",
+              "unknown"
+            ],
+            "title": "Smoking",
+            "type": "string"
+          },
+          "symptoms": {
+            "items": {
+              "enum": [
+                "cough",
+                "breathlessness",
+                "wheeze",
+                "chest_tightness",
+                "phlegm",
+                "cough_2_weeks_or_more",
+                "coughing_blood",
+                "fever",
+                "night_sweats",
+                "weight_loss"
+              ],
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Symptoms",
+            "type": "array"
+          },
+          "triggers": {
+            "items": {
+              "enum": [
+                "smoke",
+                "dust",
+                "cold_air",
+                "exercise",
+                "strong_smells",
+                "pollen"
+              ],
+              "type": "string"
+            },
+            "maxItems": 6,
+            "title": "Triggers",
+            "type": "array"
+          }
+        },
+        "title": "RespiratoryProfileUpdate",
+        "type": "object"
+      },
       "SourceKind": {
         "enum": [
           "observation",
@@ -2412,6 +2642,78 @@
           }
         ],
         "summary": "Add Peak Flow",
+        "tags": [
+          "companion"
+        ]
+      }
+    },
+    "/api/v1/me/respiratory-profile": {
+      "get": {
+        "description": "Conditions, smoking, smoke exposure, triggers, inhaler kinds and current symptoms, with\n``sensitive_group`` (EPA) and ``tb_test_advised`` (WHO symptom screen).",
+        "operationId": "respiratory_profile",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespiratoryProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Respiratory Profile",
+        "tags": [
+          "companion"
+        ]
+      },
+      "put": {
+        "description": "Record the patient's own answers (self-reports; no doses are asked or stored).",
+        "operationId": "set_respiratory_profile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RespiratoryProfileUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespiratoryProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Respiratory Profile",
         "tags": [
           "companion"
         ]

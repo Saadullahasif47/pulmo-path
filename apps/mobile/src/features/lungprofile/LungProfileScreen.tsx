@@ -7,6 +7,7 @@ import { Body, Button, Screen, Title } from '../../design-system/components';
 import { spacing } from '../../design-system/tokens';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
+import { RespiratoryProfileForm } from './RespiratoryProfileForm';
 
 type TbHistory = LungProfile['tb_history'];
 
@@ -91,6 +92,7 @@ export function LungProfileScreen({ onEmergency }: { onEmergency: () => void }) 
           )}
         </Body>
       ) : null}
+      <RespiratoryProfileForm />
       <Body tone="muted">{t('profile.noTier')}</Body>
     </Screen>
   );
