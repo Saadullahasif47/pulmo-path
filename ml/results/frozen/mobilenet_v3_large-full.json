@@ -1,0 +1,32 @@
+{
+  "backbone": "mobilenet_v3_large",
+  "band_half_width": 0.0,
+  "band_lower": 0.9402236765703229,
+  "band_target_met": false,
+  "band_upper": 0.9402236765703229,
+  "calibration_coverage": 1.0,
+  "calibration_digest": "7acde157a13f3646736ad1315036a2ca72bb1b751c8f1e20d59b52c63588fe7e",
+  "calibration_fnr_upper_bound": 0.19515104091183544,
+  "calibration_images": 533,
+  "calibration_selective_error": 0.01160541586073501,
+  "calibration_selective_fnr": 0.09803921568627451,
+  "definition": "active_tb",
+  "definition_images": 517,
+  "mode": "full",
+  "protocol": "paper1-protocol-v1.4",
+  "seeds": [
+    13,
+    42,
+    2027
+  ],
+  "temperature": 0.8489629705267318,
+  "threshold": 0.9402236765703229,
+  "zone_temperatures": [
+    0.9410296656933288,
+    1.0591210612254807,
+    0.4741611093492273,
+    0.9382176404680368,
+    0.7855275538077231,
+    0.5869382721853508
+  ]
+}
