@@ -47,6 +47,8 @@ import type {
   RequestOtpResponses,
   RequestsData,
   RequestsResponses,
+  RespiratoryProfileData,
+  RespiratoryProfileResponses,
   RevokeCaregiverLinkData,
   RevokeCaregiverLinkErrors,
   RevokeCaregiverLinkResponses,
@@ -61,6 +63,9 @@ import type {
   SetLungProfileData,
   SetLungProfileErrors,
   SetLungProfileResponses,
+  SetRespiratoryProfileData,
+  SetRespiratoryProfileErrors,
+  SetRespiratoryProfileResponses,
   SharesData,
   SharesResponses,
   SignInWithOtpData,
@@ -466,6 +471,43 @@ export const addPeakFlow = <ThrowOnError extends boolean = false>(
   (options.client ?? client).post<AddPeakFlowResponses, AddPeakFlowErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/me/peak-flow',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Respiratory Profile
+ *
+ * Conditions, smoking, smoke exposure, triggers, inhaler kinds and current symptoms, with
+ * ``sensitive_group`` (EPA) and ``tb_test_advised`` (WHO symptom screen).
+ */
+export const respiratoryProfile = <ThrowOnError extends boolean = false>(
+  options?: Options<RespiratoryProfileData, ThrowOnError>,
+): RequestResult<RespiratoryProfileResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<RespiratoryProfileResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/respiratory-profile',
+    ...options,
+  });
+
+/**
+ * Set Respiratory Profile
+ *
+ * Record the patient's own answers (self-reports; no doses are asked or stored).
+ */
+export const setRespiratoryProfile = <ThrowOnError extends boolean = false>(
+  options: Options<SetRespiratoryProfileData, ThrowOnError>,
+): RequestResult<SetRespiratoryProfileResponses, SetRespiratoryProfileErrors, ThrowOnError> =>
+  (options.client ?? client).put<
+    SetRespiratoryProfileResponses,
+    SetRespiratoryProfileErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/respiratory-profile',
     ...options,
     headers: {
       'Content-Type': 'application/json',

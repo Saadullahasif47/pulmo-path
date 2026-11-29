@@ -55,3 +55,61 @@ class PeakFlowReading(BaseModel):
 class PeakFlowSaved(BaseModel):
     reading: PeakFlowReading
     status: Literal["stored", "already_stored"]
+
+
+# --- Respiratory profile (migration 0008; decision log 2026-11-29) ---
+
+Condition = Literal[
+    "asthma",
+    "copd",
+    "bronchiectasis",
+    "post_tb_lung_disease",
+    "interstitial_lung_disease",
+    "other_lung_disease",
+    "heart_disease",
+    "diabetes",
+]
+Smoking = Literal["never", "former", "current", "unknown"]
+SmokeExposure = Literal["secondhand_smoke", "biomass_cooking"]
+Trigger = Literal["smoke", "dust", "cold_air", "exercise", "strong_smells", "pollen"]
+Inhaler = Literal["reliever", "preventer"]  # the kind only; doses are never asked or stored
+Symptom = Literal[
+    "cough",
+    "breathlessness",
+    "wheeze",
+    "chest_tightness",
+    "phlegm",
+    "cough_2_weeks_or_more",
+    "coughing_blood",
+    "fever",
+    "night_sweats",
+    "weight_loss",
+]
+
+
+class RespiratoryProfileUpdate(BaseModel):
+    """The patient's own answers; every list holds each code at most once."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    conditions: list[Condition] = Field(default_factory=list, max_length=8)
+    smoking: Smoking = "unknown"
+    smoke_exposure: list[SmokeExposure] = Field(default_factory=list, max_length=2)
+    triggers: list[Trigger] = Field(default_factory=list, max_length=6)
+    inhalers: list[Inhaler] = Field(default_factory=list, max_length=2)
+    symptoms: list[Symptom] = Field(default_factory=list, max_length=10)
+
+
+class RespiratoryProfile(BaseModel):
+    conditions: list[Condition]
+    smoking: Smoking
+    smoke_exposure: list[SmokeExposure]
+    triggers: list[Trigger]
+    inhalers: list[Inhaler]
+    symptoms: list[Symptom]
+    symptoms_reported_at: datetime | None
+    # EPA's sensitive groups: people with heart or lung disease (EPA-452/F-23-002).
+    sensitive_group: bool
+    # WHO TB symptom screen: any sign means a TB test is advised (decision log, 2026-11-29).
+    tb_test_advised: bool
+    updated_at: datetime | None

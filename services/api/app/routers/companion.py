@@ -12,6 +12,8 @@ from app.domains.companion.schemas import (
     PeakFlowEntry,
     PeakFlowReading,
     PeakFlowSaved,
+    RespiratoryProfile,
+    RespiratoryProfileUpdate,
 )
 from app.domains.companion.service import MAX_RECENT_READINGS, CompanionService
 
@@ -31,6 +33,21 @@ async def set_lung_profile(
 ) -> LungProfile:
     """Record the patient's own TB history (always a self-report)."""
     return await service.set_tb_history(principal, body)
+
+
+@router.get("/respiratory-profile")
+async def respiratory_profile(principal: PrincipalDep, service: CompanionDep) -> RespiratoryProfile:
+    """Conditions, smoking, smoke exposure, triggers, inhaler kinds and current symptoms, with
+    ``sensitive_group`` (EPA) and ``tb_test_advised`` (WHO symptom screen)."""
+    return await service.respiratory_profile(principal)
+
+
+@router.put("/respiratory-profile")
+async def set_respiratory_profile(
+    body: RespiratoryProfileUpdate, principal: PrincipalDep, service: CompanionDep
+) -> RespiratoryProfile:
+    """Record the patient's own answers (self-reports; no doses are asked or stored)."""
+    return await service.set_respiratory_profile(principal, body)
 
 
 @router.post("/peak-flow", status_code=status.HTTP_201_CREATED)
