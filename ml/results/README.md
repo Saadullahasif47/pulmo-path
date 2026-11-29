@@ -48,12 +48,17 @@ Score files from the Kaggle notebook (`runs/*/*.npz`, `run.json`) arrive in
    in their own pull request *before* any internal or external test set is scored. The commit
    date proves the order (protocol Sections 5-6).
 3. **Evaluate** a frozen point on a scored set with `evaluate` (add `--recalibrate` on an
-   external set for the secondary site-recalibrated analysis). The scored sets come from the notebook's section 5c
-   (code v0.9 or later), which runs only with code holding the committed frozen points:
+   external set for the secondary site-recalibrated analysis). The scored sets come from the
+   notebook's section 5c (code v0.9 or later), which runs only with code holding the committed
+   frozen points:
 
    ```sh
-   uv run --locked python -m xray.analysis.cli evaluate      --frozen ml/results/frozen/densenet121-crop.json      --scores ml/results_incoming/densenet121-crop-*/shenzhen.npz      --set-name shenzhen --recalibrate --out ml/results/eval/densenet121-crop-shenzhen.json
+   uv run --locked python -m xray.analysis.cli evaluate \
+     --frozen ml/results/frozen/densenet121-crop.json \
+     --scores ml/results_incoming/densenet121-crop-*/shenzhen.npz \
+     --set-name shenzhen --recalibrate --out ml/results/eval/densenet121-crop-shenzhen.json
    ```
+
 4. **RQ1** with `rq1 --config rq1.json`, where the file names each site's per-seed score files:
 
    ```json
