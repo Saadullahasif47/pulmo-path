@@ -37,10 +37,13 @@ Score files from the Kaggle notebook (`runs/*/*.npz`, `run.json`) arrive in
      --measures ml/results_incoming/quality/selection.tsv \
      --selection ml/results_incoming/densenet121-crop-*/selection.npz \
      --fit-on ml/results_incoming/densenet121-crop-*/train.npz --fit-on-name train \
-     --out ml/results/frozen/quality_gate.json
+     --out ml/results/frozen/quality_gate.json \
+     --models-out ml/results/frozen/ood_models.npz
    ```
 
-   It prints the gate file's SHA-256.
+   It prints the gate file's SHA-256. `ood_models.npz` holds each seed's embedding mean and
+   precision (the deployed gate loads them; its SHA-256 is inside the gate file). It is about
+   40 MB, so it goes into the model bundle, not into git.
 2. **Commit the frozen files** (`ml/results/frozen/`, with their SHA-256 in the commit message)
    in their own pull request *before* any internal or external test set is scored. The commit
    date proves the order (protocol Sections 5-6).
