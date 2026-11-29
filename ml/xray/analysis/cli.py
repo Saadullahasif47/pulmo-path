@@ -138,6 +138,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--fit-on-name", required=True, help="which split --fit-on is (see the decision log)"
     )
     p.add_argument("--out", required=True)
+    p.add_argument("--models-out", required=True, help="per-seed embedding models (.npz)")
 
     p = steps.add_parser("report")
     p.add_argument("--config", required=True, help="frozen points, per-set seed files, rq1")
@@ -178,6 +179,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             [gate_fit.load_embeddings(Path(f)) for f in args.selection],
             [gate_fit.load_embeddings(Path(f)) for f in args.fit_on],
             str(args.fit_on_name),
+            Path(args.models_out),
         )
         text = gate.to_json()
         _write(out, text)

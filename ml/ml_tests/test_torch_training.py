@@ -17,6 +17,8 @@ from xray.train import loops  # noqa: E402 - after importorskip
 from xray.train.datasets import (  # noqa: E402 - after importorskip
     ClassificationDataset,
     SegmentationDataset,
+    normalise,
+    to_model_input,
 )
 from xray.train.protocol import BACKBONES, Backbone  # noqa: E402 - after importorskip
 from xray.train.records import Record  # noqa: E402 - after importorskip
@@ -175,3 +177,13 @@ def test_the_cli_turns_on_the_expandable_cuda_allocator(monkeypatch: pytest.Monk
     import os
 
     assert os.environ["PYTORCH_CUDA_ALLOC_CONF"] == "expandable_segments:True"
+
+
+def test_the_service_prepares_images_exactly_like_training() -> None:
+    """xray.inference.model_input (NumPy, research service) equals the training tensor."""
+    from xray.inference import model_input
+
+    rng = np.random.default_rng(3)
+    pixels = rng.random((70, 45)).astype(np.float32)
+    trained = normalise(to_model_input(pixels, 32)).numpy()[None]
+    np.testing.assert_allclose(model_input(pixels, 32), trained, rtol=0, atol=1e-6)
