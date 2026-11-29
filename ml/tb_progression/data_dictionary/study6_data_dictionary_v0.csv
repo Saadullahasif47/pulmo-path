@@ -1,0 +1,31 @@
+variable,section,role,label,type,unit,allowed_values,required,parameters,definition_or_source,status
+study_id,identity,identifier,Pseudonymous participant ID,string,,ST6-NNNNN,yes,0,Assigned at enrolment; the link to identity stays at the site only,defined
+household_id,identity,identifier,Pseudonymous household ID,string,,HH-NNNNN,yes,0,Links contacts of the same index case (clustering),defined
+index_id,identity,identifier,Pseudonymous index-case ID,string,,IX-NNNNN,yes,0,One per index case,defined
+enrolment_date,identity,date,Date of baseline visit,date,,ISO 8601,yes,0,,defined
+age_years,baseline,candidate_predictor,Age at enrolment,integer,years,0-120,yes,1,Plan Section 5.10 item 2; linear term (a spline adds parameters),defined
+sex,baseline,candidate_predictor,Sex,categorical,,female; male,yes,1,Plan Section 5.10 item 2,defined
+relationship_to_index,baseline,candidate_predictor,Relationship to the index case,categorical,,spouse_partner; parent; child; sibling; other_relative; non_relative,yes,5,Plan Section 5.10 item 2,defined
+shares_sleeping_room,baseline,candidate_predictor,Slept in the same room as the index case in the 3 months before diagnosis,categorical,,yes; no,yes,1,Exposure intensity (plan Section 5.10 item 2); the measure and recall period are to be confirmed by the pulmonologist,pending
+daily_hours_with_index,baseline,candidate_predictor,Hours per day spent in the same dwelling as the index case,decimal,hours,0-24,yes,1,Exposure intensity; measure to be confirmed by the pulmonologist,pending
+index_bacteriological_status,baseline,candidate_predictor,Index case bacteriological status at diagnosis,categorical,,smear_positive; smear_negative_bacteriologically_confirmed,yes,1,Bacteriologically confirmed index cases only (WHO definitions and reporting framework for tuberculosis; 2013 revision updated December 2014 and January 2020),defined
+prior_tb,baseline,candidate_predictor,Previous TB treatment,categorical,,yes; no,yes,1,Self-report confirmed from records where available,defined
+smoking,baseline,candidate_predictor,Tobacco smoking,categorical,,current; former; never,yes,2,Plan Section 5.10 item 2; the definition of current and former is to be confirmed,pending
+bmi,baseline,candidate_predictor,Body-mass index,decimal,kg/m2,10-70,yes,1,Measured weight and height at the baseline visit,defined
+diabetes,baseline,candidate_predictor,Diabetes,categorical,,yes; no; unknown,yes,1,Known diagnosis or testing per the site's protocol; the test is to be confirmed by the pulmonologist (unknown is not a model level),pending
+hiv_status,baseline,candidate_predictor,HIV status,categorical,,positive; negative; unknown,where_appropriate,2,Plan: HIV where appropriate; offered per national guidelines with consent,pending
+infection_test,baseline,candidate_predictor,TST or IGRA result,categorical,,positive; negative; not_done,where_available,2,Plan: TST/IGRA where available; positivity per the test manufacturer or national guideline,pending
+engine_x_score,baseline,candidate_predictor,Engine X research score on the baseline chest X-ray,decimal,probability,0-1,yes,1,Research model output only; never returned to the participant or used for care; the model version is recorded,defined
+engine_x_model_version,baseline,provenance,Immutable Engine X model version used,string,,,yes,0,Plan Section 5.6,defined
+baseline_tb_screen,baseline,eligibility,Prevalent TB found at the baseline screen,categorical,,yes; no,yes,0,Contacts with TB at baseline are referred for treatment and excluded from the incidence cohort,defined
+tpt_offered,follow_up,exposure_record,TB preventive treatment offered,categorical,,yes; no; not_eligible,yes,0,Offered per Pakistan's national TB programme guidelines; the study never withholds it,defined
+tpt_completed,follow_up,exposure_record,TB preventive treatment completed,categorical,,yes; no; not_started,yes,0,Recorded; adjustment for it is part of the analysis plan,defined
+visit_date,follow_up,date,Date of each follow-up visit,date,,ISO 8601,yes,0,Schedule to be set with the pulmonologist,pending
+symptoms_screen,follow_up,screening,TB symptom screen at the visit,categorical,,positive; negative,yes,0,WHO symptom screen questions,defined
+incident_tb,outcome,outcome,Incident bacteriologically confirmed TB,categorical,,yes; no,yes,0,Smear; culture or WHO-recommended rapid diagnostic test positive (WHO definitions) after the baseline screen and within the horizon,defined
+incident_tb_date,outcome,date,Date of diagnosis of incident TB,date,,ISO 8601,if_outcome,0,Date of the first positive specimen,defined
+outcome_horizon_months,outcome,design,Follow-up horizon for the outcome,integer,months,,yes,0,Pre-set before enrolment by the pulmonologist and supervisor,pending
+clinically_diagnosed_tb,outcome,secondary_outcome,Clinically diagnosed TB without bacteriological confirmation,categorical,,yes; no,yes,0,Secondary only (WHO definitions),defined
+death,outcome,competing_event,Death before the horizon,categorical,,yes; no,yes,0,Cause recorded where known,defined
+lost_to_follow_up,outcome,censoring,Lost to follow-up,categorical,,yes; no,yes,0,Last contact date recorded,defined
+last_contact_date,outcome,date,Date of last contact,date,,ISO 8601,yes,0,For censoring,defined

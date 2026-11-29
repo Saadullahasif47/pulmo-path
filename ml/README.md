@@ -9,7 +9,7 @@ committed here (see `.gitignore`).
 | `xray/` | Engine X: `seg/`, `quality/`, `tb/`, `zones/`, `uncertainty/`, `photo/`, `export_onnx/` |
 | `lungcancer_risk/` | Engine E: `plcom2012_norace.py`, `bach.py`, `applicability.py`, `test_cases/` |
 | `ct_nodule/` | Engine F (stretch): `luna16_fpr/`, `luna25_malignancy/` |
-| `tb_progression/` | Engine T: `protocol/`, `data_dictionary/` (no model) |
+| `tb_progression/` | Engine T: `protocol/` (Study 6 draft), `data_dictionary/`, `sample_size.py` (planning grid; no model) |
 | `exposure/` | Engine A research and replay analysis |
 | `risk/` | Optional Engine C |
 | `protocols/` | Pre-specified evaluation protocols (tagged in git before training) |
