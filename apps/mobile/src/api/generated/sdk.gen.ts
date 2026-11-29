@@ -30,6 +30,8 @@ import type {
   MeResponses,
   MyConsentsData,
   MyConsentsResponses,
+  MyXrayUploadsData,
+  MyXrayUploadsResponses,
   PeakFlowData,
   PeakFlowErrors,
   PeakFlowResponses,
@@ -599,6 +601,21 @@ export const ready = <ThrowOnError extends boolean = false>(
 ): RequestResult<ReadyResponses, ReadyErrors, ThrowOnError> =>
   (options?.client ?? client).get<ReadyResponses, ReadyErrors, ThrowOnError>({
     url: '/api/v1/ready',
+    ...options,
+  });
+
+/**
+ * My Xray Uploads
+ *
+ * The person's own Lung Check uploads, newest first (sandbox only). ``status`` is
+ * ``awaiting_model`` until the released research model scores them.
+ */
+export const myXrayUploads = <ThrowOnError extends boolean = false>(
+  options?: Options<MyXrayUploadsData, ThrowOnError>,
+): RequestResult<MyXrayUploadsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<MyXrayUploadsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/research/xray-uploads',
     ...options,
   });
 

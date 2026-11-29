@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Header, Request, status
 from app.core.dependencies import from_state
 from app.core.errors import AppError
 from app.domains.auth.dependencies import PrincipalDep
-from app.domains.research.schemas import UploadReceipt
+from app.domains.research.schemas import UploadReceipt, XrayUpload
 from app.domains.research.service import MAX_UPLOAD_BYTES, ResearchService, not_found
 
 router = APIRouter(prefix="/research", tags=["research"])
@@ -49,3 +49,10 @@ async def upload_xray(
         raise not_found()  # checked before the body is read
     data = await _read_limited(request, MAX_UPLOAD_BYTES)
     return await service.upload_xray(principal, content_type, data)
+
+
+@router.get("/xray-uploads")
+async def my_xray_uploads(principal: PrincipalDep, service: ResearchDep) -> list[XrayUpload]:
+    """The person's own Lung Check uploads, newest first (sandbox only). ``status`` is
+    ``awaiting_model`` until the released research model scores them."""
+    return await service.my_uploads(principal)

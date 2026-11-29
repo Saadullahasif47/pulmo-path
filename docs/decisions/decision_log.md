@@ -248,3 +248,23 @@ symptoms. Every list is limited to the app's codes by a database check.
   centres. The app never says that a person has or does not have TB.
 - **For the pulmonologist (G2):** confirm or replace both rules and the wording; they do not
   change the unsigned rule table.
+
+## 2026-11-29 — "My X-rays" and the Lung Check result screen (Saad's decision)
+
+- **Upload from the gallery** as well as the camera (sandbox only, X-ray consent as before); the
+  file type is kept (JPEG or PNG), and the server still sniffs, cleans and encrypts every image.
+- **Who uploaded what** (migration 0009, `research_xray_uploads`): owner-only RLS (no clinician
+  read: research data), sandbox rows only, no DELETE for the runtime role, research retention
+  class. `GET /research/xray-uploads` lists the person's own uploads; each is `awaiting_model`
+  until the released research model scores it through the TB service (ADR-002). **No result is
+  ever made up**: until then the list shows no result.
+- **Result view** built to the output contract (`xray.contract.Prediction`): the decision state,
+  what to do next, the research score, a six-zone map (patient's right lung on the left, as on
+  an X-ray; a zone counts at a calibrated 0.5 per Amendment 1) and the gate's reasons for a
+  rejected photo. Wording follows the purposes of the plan's templates (LC-001; S19, S20, S44,
+  S45): never a diagnosis; a positive or unclear result points to a confirmatory test (such as
+  GeneXpert, free at government TB centres) or a doctor's reading; symptoms need a doctor
+  whatever the result. The partner doctor may replace it (G2).
+- **Example screen:** "My X-rays" can show the result screen with made-up values, always under an
+  "EXAMPLE ONLY: this is not your result" banner, for demonstrations. It is never stored or shown
+  as anyone's result.

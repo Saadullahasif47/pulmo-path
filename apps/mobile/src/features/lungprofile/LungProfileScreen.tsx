@@ -7,6 +7,7 @@ import { Body, Button, Screen, Title } from '../../design-system/components';
 import { spacing } from '../../design-system/tokens';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
+import { xrayText } from '../lungcheck/xrayText';
 import { RespiratoryProfileForm } from './RespiratoryProfileForm';
 
 type TbHistory = LungProfile['tb_history'];
@@ -25,8 +26,16 @@ const TB_OPTIONS: { value: TbHistory; text: MessageKey }[] = [
  * (REF-001, S49); until the doctor signs its wording, a notice says where it will appear.
  * No tier is calculated until the rule table is signed (S47).
  */
-export function LungProfileScreen({ onEmergency }: { onEmergency: () => void }) {
-  const { t } = useI18n();
+export function LungProfileScreen({
+  onEmergency,
+  onAddXray,
+  onMyXrays,
+}: {
+  onEmergency: () => void;
+  onAddXray?: () => void;
+  onMyXrays?: () => void;
+}) {
+  const { t, locale } = useI18n();
   const [profile, setProfile] = useState<LungProfile | null>(null);
   const [choice, setChoice] = useState<TbHistory | null>(null);
   const [message, setMessage] = useState<{ key: MessageKey; tone?: 'error' } | null>(null);
@@ -93,6 +102,12 @@ export function LungProfileScreen({ onEmergency }: { onEmergency: () => void }) 
         </Body>
       ) : null}
       <RespiratoryProfileForm />
+      {onAddXray ? (
+        <Button label={xrayText(locale, 'addXray') ?? ''} variant="secondary" onPress={onAddXray} />
+      ) : null}
+      {onMyXrays ? (
+        <Button label={xrayText(locale, 'myXrays') ?? ''} variant="secondary" onPress={onMyXrays} />
+      ) : null}
       <Body tone="muted">{t('profile.noTier')}</Body>
     </Screen>
   );

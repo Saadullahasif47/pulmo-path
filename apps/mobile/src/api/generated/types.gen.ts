@@ -974,6 +974,71 @@ export type ValidationError = {
   type: string;
 };
 
+/**
+ * XrayResult
+ *
+ * The Engine X output contract (``xray.contract.Prediction``; plan Section 5.4 item 8).
+ *
+ * Research output only, never a diagnosis. Filled only by the released research model through
+ * the TB service (ADR-002); until then every upload is ``awaiting_model``.
+ */
+export type XrayResult = {
+  /**
+   * Calibrated Score
+   */
+  calibrated_score: number | null;
+  /**
+   * Decision State
+   */
+  decision_state:
+    'screen-positive-research' | 'screen-negative-research' | 'abstain' | 'rejected-quality';
+  /**
+   * Involved Zone Count
+   */
+  involved_zone_count: number | null;
+  /**
+   * Model Version
+   */
+  model_version: string;
+  /**
+   * Quality Reasons
+   */
+  quality_reasons: string[];
+  /**
+   * Zone Probabilities
+   */
+  zone_probabilities: {
+    [key: string]: number;
+  } | null;
+};
+
+/**
+ * XrayUpload
+ */
+export type XrayUpload = {
+  /**
+   * Height
+   */
+  height: number;
+  /**
+   * Received At
+   */
+  received_at: string;
+  result: XrayResult | null;
+  /**
+   * Status
+   */
+  status: 'awaiting_model' | 'result_ready';
+  /**
+   * Upload Id
+   */
+  upload_id: string;
+  /**
+   * Width
+   */
+  width: number;
+};
+
 export type SignInWithPasswordData = {
   body: PasswordSignIn;
   path?: never;
@@ -1721,6 +1786,24 @@ export type ReadyResponses = {
 };
 
 export type ReadyResponse = ReadyResponses[keyof ReadyResponses];
+
+export type MyXrayUploadsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v1/research/xray-uploads';
+};
+
+export type MyXrayUploadsResponses = {
+  /**
+   * Response My Xray Uploads
+   *
+   * Successful Response
+   */
+  200: XrayUpload[];
+};
+
+export type MyXrayUploadsResponse = MyXrayUploadsResponses[keyof MyXrayUploadsResponses];
 
 export type UploadXrayData = {
   body: Blob | File;

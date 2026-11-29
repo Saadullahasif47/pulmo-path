@@ -6,12 +6,14 @@ Images are cleaned (``engine.sanitize``), stored encrypted under a random ID and
 """
 
 import uuid
+from collections.abc import Mapping, Sequence
 from typing import Final, Protocol
 
 from app.core.errors import AppError
 from app.core.principal import Principal
 from app.domains.research.engine import MAX_UPLOAD_BYTES, UploadRejection, sanitize
-from app.domains.research.schemas import UploadReceipt
+from app.domains.research.repo import upload_id_of
+from app.domains.research.schemas import UploadReceipt, XrayUpload
 from app.domains.research.storage import ImageStore
 
 __all__ = ["MAX_UPLOAD_BYTES", "ConsentCheck", "ResearchService", "not_found"]
@@ -32,15 +34,28 @@ class ConsentCheck(Protocol):
     async def has_active_grant(self, principal: Principal, consent_type: str) -> bool: ...
 
 
+class UploadLog(Protocol):
+    async def record(self, principal: Principal, receipt: UploadReceipt) -> None: ...
+
+    async def mine(self, principal: Principal) -> Sequence[Mapping[str, object]]: ...
+
+
 def not_found() -> AppError:
     return AppError("not_found", "The requested resource was not found.", status_code=404)
 
 
 class ResearchService:
-    def __init__(self, enabled: bool, consents: ConsentCheck, store: ImageStore | None) -> None:
+    def __init__(
+        self,
+        enabled: bool,
+        consents: ConsentCheck,
+        store: ImageStore | None,
+        uploads: UploadLog | None = None,
+    ) -> None:
         self._enabled = enabled
         self._consents = consents
         self._store = store
+        self._uploads = uploads
 
     @property
     def enabled(self) -> bool:
@@ -67,10 +82,27 @@ class ResearchService:
             raise AppError(f"image_{result.value}", _REJECTION_TEXT[result], status_code=status)
         upload_id = uuid.uuid4()
         self._store.put(upload_id, result.png)
-        return UploadReceipt(
+        receipt = UploadReceipt(
             upload_id=upload_id,
             sha256=result.sha256,
             width=result.width,
             height=result.height,
             status="received",
         )
+        if self._uploads is not None:
+            await self._uploads.record(principal, receipt)
+        return receipt
+
+    async def my_uploads(self, principal: Principal) -> list[XrayUpload]:
+        """The person's own uploads, newest first. Every one waits for the released research
+        model (ML-4, through the TB service); no result is ever made up here."""
+        if not self._enabled:
+            raise not_found()
+        if self._uploads is None:
+            return []
+        return [
+            XrayUpload.model_validate(
+                {**row, "upload_id": upload_id_of(row), "status": "awaiting_model", "result": None}
+            )
+            for row in await self._uploads.mine(principal)
+        ]
