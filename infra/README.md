@@ -21,3 +21,16 @@ docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --wait
 
 `infra/.env` is git-ignored. CI starts the same stack with fresh random passwords on every run and
 runs the `api-integration` tests against it.
+
+## API image (Section 15.4 item 10)
+
+`services/api/Dockerfile` builds the main API from the committed `uv.lock` (no development
+tools), on base images pinned by digest, running as an unprivileged user. Build it from the
+repository root; `.dockerignore` lets only the API's files into the build:
+
+```bash
+docker build -f services/api/Dockerfile -t lungguard-api .
+```
+
+CI's `api-docker` job builds it on every pull request and smoke-tests it (DEC-02). No server is
+hosted yet; a staging server is chosen before gate G5.

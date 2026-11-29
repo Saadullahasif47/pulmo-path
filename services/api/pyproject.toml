@@ -10,6 +10,8 @@ dependencies = [
     "asyncpg>=0.30",
     "cryptography>=44.0",
     "fastapi>=0.115",
+    # Lung Check uploads are re-encoded to strip metadata (domains/research/engine.py).
+    "pillow>=11.0",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
     "pyjwt>=2.10",
