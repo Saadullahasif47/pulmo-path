@@ -519,6 +519,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", required=True, help="the .onnx file; the manifest is written beside it")
     p.set_defaults(run=cmd_onnx_export)
 
+    p = steps.add_parser("seg-onnx-export", help="the lung model as ONNX, after a parity check")
+    p.add_argument("--model", required=True, help="unet.pt from seg-train")
+    p.add_argument("--split-file", required=True)
+    p.add_argument("--root", required=True)
+    p.add_argument("--split", default="selection", help="real images for the parity check")
+    p.add_argument("--parity-images", type=int, default=16)
+    p.add_argument("--size", type=int, default=IMAGE_SIZE)
+    p.add_argument("--out", required=True, help="the .onnx file; the manifest is written beside it")
+    p.set_defaults(run=cmd_seg_onnx_export)
+
     return parser
 
 
@@ -712,6 +722,41 @@ def cmd_onnx_export(args: argparse.Namespace) -> int:
     manifest = export_onnx.manifest(out, weights, run, int(args.size), found)
     out.with_suffix(".manifest.json").write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    print(json.dumps(manifest["parity"]))
+    if not found.passed:
+        out.unlink()  # never leave a file that disagrees with the trained model
+        raise SystemExit(f"ONNX parity failed (tolerance {found.tolerance})")
+    return 0
+
+
+def cmd_seg_onnx_export(args: argparse.Namespace) -> int:
+    import torch
+
+    from xray import export_onnx
+    from xray.seg.unet import LungUNet
+    from xray.train.datasets import normalise, to_model_input
+
+    paths = [
+        line.split("\t")[3]
+        for line in Path(args.split_file).read_text(encoding="utf-8").splitlines()[1:]
+        if line.split("\t")[0] == args.split
+    ][: int(args.parity_images)]
+    if not paths:
+        raise SystemExit("no images for the parity check")
+    size = int(args.size)
+    images = torch.stack(
+        [normalise(to_model_input(load_grayscale(Path(args.root) / p), size)) for p in paths]
+    )
+    weights = Path(args.model)
+    model = LungUNet(pretrained=False)
+    model.load_state_dict(torch.load(weights, map_location="cpu", weights_only=True))
+    out = Path(args.out)
+    export_onnx.export(model, images[:1], out, export_onnx.SEG_OUTPUTS)
+    found = export_onnx.seg_parity(model, out, images)
+    manifest = export_onnx.seg_manifest(out, weights, size, found)
+    out.with_suffix(".manifest.json").write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
     )
     print(json.dumps(manifest["parity"]))
     if not found.passed:

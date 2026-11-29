@@ -42,7 +42,7 @@ from xray.uncertainty.selective import DecisionState, decide
 from xray.zones.geometry import ZONES, check_mask, lung_crop_box
 
 Runner = Callable[[NDArray[np.float32]], Mapping[str, NDArray[np.float32]]]
-SEG_OUTPUT: Final = "mask_logits"  # (1, 1, size, size)
+SEG_OUTPUT: Final = "mask_logits"  # (1, size, size); xray.export_onnx.SEG_OUTPUTS
 CLS_OUTPUTS: Final = ("tb_logit", "zone_logits", "embedding")  # xray.export_onnx.OUTPUTS
 MASK_AT: Final = 0.5  # the lung model's own cut-off (xray.train.loops.predict_masks)
 

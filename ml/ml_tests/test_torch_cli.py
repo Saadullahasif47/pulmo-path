@@ -309,3 +309,38 @@ def test_held_out_dice_is_measured_against_joined_manual_masks(tmp_path: Path) -
     assert 0.0 <= summary["mean_dice"] <= 1.0
     joined = np.asarray(Image.open(tmp_path / "eval" / "joined_masks" / "MCUCXR_0001_0.png")) > 0
     assert joined.sum() == 2 * 40 * 20
+
+
+def test_the_lung_model_exports_to_onnx_for_the_research_service(tmp_path: Path) -> None:
+    ort = pytest.importorskip("onnxruntime")
+    import torch
+
+    from xray.data.images import load_grayscale
+    from xray.inference import SEG_OUTPUT, model_input
+    from xray.seg.unet import LungUNet
+
+    root = tmp_path / "imgs"
+    paths = _images(root, 4)
+    lines = [SPLIT_HEADER] + [
+        "\t".join(("selection" if i % 2 else "train", "0", "0" * 64, p))
+        for i, p in enumerate(paths)
+    ]
+    (tmp_path / "splits.tsv").write_text("\n".join(lines) + "\n")
+    torch.manual_seed(0)
+    torch.save(LungUNet(pretrained=False).state_dict(), tmp_path / "unet.pt")
+    out = tmp_path / "export" / "segmenter.onnx"
+    argv = ["seg-onnx-export", "--model", str(tmp_path / "unet.pt")]
+    argv += ["--split-file", str(tmp_path / "splits.tsv"), "--root", str(root)]
+    argv += ["--size", "64", "--out", str(out)]
+
+    assert cli.main(argv) == 0
+
+    manifest = json.loads((tmp_path / "export" / "segmenter.manifest.json").read_text())
+    assert manifest["parity"]["passed"] is True and manifest["parity"]["images"] == 2
+    assert manifest["outputs"] == [SEG_OUTPUT]
+    assert manifest["model_version"].startswith("lungunet-resnet34-")
+    # The service feeds xray.inference.model_input and reads the output by name.
+    session = ort.InferenceSession(str(out), providers=["CPUExecutionProvider"])
+    image = model_input(load_grayscale(root / paths[1]), 64)
+    (logits,) = session.run([SEG_OUTPUT], {"image": image})
+    assert np.asarray(logits).shape == (1, 64, 64)
