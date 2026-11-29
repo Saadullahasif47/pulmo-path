@@ -24,7 +24,7 @@ step), **n/a** (to be confirmed against the official item wording).
 | De-identification | Public de-identified datasets only; no patient data | Methods 2.1, 2.13 | done |
 | Missing data | Failed masks counted as quality rejections; undocumented Pakistani reference standard | Methods 2.4, 2.7 | done |
 | Reference standard | Image class and TB boxes, TB types, rationale for "inactive (healed)" | Methods 2.2, 2.3 | done |
-| Annotation of the reference standard | TBX11K and NLM labels as published; radiologist reading for RQ3 (blind, at least 150 images, after a 40-image pilot) | Methods 2.3, 2.12 | done; RQ3 reading pending |
+| Annotation of the reference standard | TBX11K and NLM labels as published; radiologist reading for RQ3 (blind reading IDs, key kept from the reader, active TB per zone, at least 150 images after a 40-image pilot; [reading guide](zone_reading_guide.md)) | Methods 2.3, 2.12 | done; image counts await approval; RQ3 reading pending |
 | Data partitions | Sizes, stratification, seed, unit (image), no patient IDs | Methods 2.5 | done |
 | Data flow figure | 8,400 → 7,172 TBX11K images, external sets | Methods 2.5 (numbers) | figure pending |
 | Model | Architectures, heads, initialisation, seeds | Methods 2.7, 2.8 | done |
