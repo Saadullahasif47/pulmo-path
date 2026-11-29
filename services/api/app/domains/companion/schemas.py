@@ -113,3 +113,66 @@ class RespiratoryProfile(BaseModel):
     # WHO TB symptom screen: any sign means a TB test is advised (decision log, 2026-11-29).
     tb_test_advised: bool
     updated_at: datetime | None
+
+
+# --- Daily health check (migration 0010; decision log 2026-11-30) ---
+
+SymptomLevel = Annotated[int, Field(ge=0, le=3)]  # none, mild, moderate, severe
+
+
+class SymptomCheckIn(BaseModel):
+    """One check-in from the phone; ``client_event_id`` makes a retried upload harmless (S24)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    client_event_id: uuid.UUID
+    logged_at: AwareDatetime
+    wheeze: SymptomLevel
+    cough: SymptomLevel
+    breathlessness: SymptomLevel
+    chest_tightness: SymptomLevel
+    night_waking: bool
+    activity_limited: bool
+    reliever_uses: int = Field(ge=0, le=50)  # times used for symptoms; never a dose
+
+
+class SymptomEntry(BaseModel):
+    id: uuid.UUID
+    client_event_id: uuid.UUID
+    logged_at: datetime
+    wheeze: int
+    cough: int
+    breathlessness: int
+    chest_tightness: int
+    night_waking: bool
+    activity_limited: bool
+    reliever_uses: int
+    score: int  # the four symptoms added up, 0-12
+
+
+class SymptomTrend(BaseModel):
+    direction: Literal["better", "same", "worse", "not_enough_data"]
+    last_7_days_average: float | None
+    previous_7_days_average: float | None
+
+
+class AsthmaControlOut(BaseModel):
+    """GINA 2026 symptom-control questions over the past 4 weeks (cited, not copied)."""
+
+    control: Literal["well_controlled", "partly_controlled", "uncontrolled"]
+    daytime_symptoms_more_than_twice_a_week: bool
+    any_night_waking: bool
+    reliever_more_than_twice_a_week: bool
+    any_activity_limitation: bool
+    days_logged: int
+
+
+class SymptomHistory(BaseModel):
+    entries: list[SymptomEntry]  # newest first, up to 28 days
+    trend: SymptomTrend
+    asthma_control: AsthmaControlOut | None  # only for people who report asthma
+
+
+class SymptomSaved(BaseModel):
+    entry: SymptomEntry
+    status: Literal["stored", "already_stored"]

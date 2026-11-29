@@ -7,6 +7,7 @@ import { useResearchAccess } from '../src/features/research/access';
 const ROUTES = {
   planner: '/planner',
   profile: '/profile',
+  healthCheck: '/health-check',
   peakFlow: '/peak-flow',
   researchLab: '/research',
 } as const;

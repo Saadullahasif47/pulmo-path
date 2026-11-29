@@ -165,3 +165,48 @@ def test_the_respiratory_profile_is_the_patients_own_and_flags_follow_the_answer
     assert client.get(url).status_code == 401
     for bad in ({"conditions": ["cancer"]}, {"inhalers": ["salbutamol 100 mcg"]}, {"dose": 2}):
         assert client.put(url, headers=account.headers, json=bad).status_code == 422
+
+
+def _check_in(
+    minutes_ago: int, level: int = 1, event: uuid.UUID | None = None
+) -> dict[str, object]:
+    logged = datetime.now(UTC) - timedelta(minutes=minutes_ago)
+    return {
+        "client_event_id": str(event or uuid.uuid4()),
+        "logged_at": logged.isoformat(),
+        "wheeze": level,
+        "cough": level,
+        "breathlessness": 0,
+        "chest_tightness": 0,
+        "night_waking": False,
+        "activity_limited": False,
+        "reliever_uses": 1,
+    }
+
+
+@pytest.mark.safety_case("S24")
+def test_daily_health_checks_are_private_stored_once_and_summarised(
+    auth_world: AuthWorld,
+) -> None:
+    client = auth_world.client
+    account, other = _sign_in(auth_world), _sign_in(auth_world)
+    url = f"{API}/me/symptoms"
+    event = uuid.uuid4()
+
+    first = client.post(url, headers=account.headers, json=_check_in(5, 2, event))
+    again = client.post(url, headers=account.headers, json=_check_in(5, 2, event))
+    out_of_range = client.post(url, headers=account.headers, json=_check_in(5, 4))
+    future = client.post(url, headers=account.headers, json=_check_in(-60))
+    client.put(
+        f"{API}/me/respiratory-profile", headers=account.headers, json={"conditions": ["asthma"]}
+    )
+    history = client.get(url, headers=account.headers).json()
+
+    assert first.status_code == 201 and first.json()["entry"]["score"] == 4
+    assert again.status_code == 200 and again.json()["status"] == "already_stored"
+    assert out_of_range.status_code == 422 and future.status_code == 422
+    assert len(history["entries"]) == 1
+    assert history["trend"]["direction"] == "not_enough_data"
+    assert history["asthma_control"] is None  # fewer than 14 logged days
+    assert client.get(url, headers=other.headers).json()["entries"] == []
+    assert client.get(url).status_code == 401

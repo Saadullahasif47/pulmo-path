@@ -157,3 +157,58 @@ async def set_respiratory_profile(
         )
     ).one()
     return row._mapping
+
+
+async def insert_symptoms(
+    connection: AsyncConnection, user_id: uuid.UUID, values: dict[str, object]
+) -> RowMapping | None:
+    """The new row, or None when this client event was already stored (S24)."""
+    row = (
+        await connection.execute(
+            text(
+                "INSERT INTO symptom_logs (user_id, client_event_id, logged_at, wheeze, cough, "
+                "breathlessness, chest_tightness, night_waking, activity_limited, reliever_doses, "
+                "source) VALUES (:uid, :event, :logged_at, :wheeze, :cough, :breathlessness, "
+                ":chest_tightness, :night_waking, :activity_limited, :reliever, 'daily') "
+                "ON CONFLICT (user_id, client_event_id) DO NOTHING "
+                "RETURNING id, client_event_id, logged_at, wheeze, cough, breathlessness, "
+                "chest_tightness, night_waking, activity_limited, reliever_doses"
+            ),
+            {"uid": user_id, **values},
+        )
+    ).first()
+    return None if row is None else row._mapping
+
+
+async def symptoms_by_event(
+    connection: AsyncConnection, user_id: uuid.UUID, client_event_id: uuid.UUID
+) -> RowMapping:
+    return (
+        (
+            await connection.execute(
+                text(
+                    "SELECT id, client_event_id, logged_at, wheeze, cough, breathlessness, "
+                    "chest_tightness, night_waking, activity_limited, reliever_doses "
+                    "FROM symptom_logs WHERE user_id = :uid AND client_event_id = :event"
+                ),
+                {"uid": user_id, "event": client_event_id},
+            )
+        )
+        .one()
+        ._mapping
+    )
+
+
+async def recent_symptoms(
+    connection: AsyncConnection, user_id: uuid.UUID, since: datetime
+) -> list[RowMapping]:
+    result = await connection.execute(
+        text(
+            "SELECT id, client_event_id, logged_at, wheeze, cough, breathlessness, "
+            "chest_tightness, night_waking, activity_limited, reliever_doses "
+            "FROM symptom_logs WHERE user_id = :uid AND logged_at >= :since "
+            "ORDER BY logged_at DESC"
+        ),
+        {"uid": user_id, "since": since},
+    )
+    return list(result.mappings().all())

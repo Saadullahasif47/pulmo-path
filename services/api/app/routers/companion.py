@@ -14,6 +14,9 @@ from app.domains.companion.schemas import (
     PeakFlowSaved,
     RespiratoryProfile,
     RespiratoryProfileUpdate,
+    SymptomCheckIn,
+    SymptomHistory,
+    SymptomSaved,
 )
 from app.domains.companion.service import MAX_RECENT_READINGS, CompanionService
 
@@ -48,6 +51,24 @@ async def set_respiratory_profile(
 ) -> RespiratoryProfile:
     """Record the patient's own answers (self-reports; no doses are asked or stored)."""
     return await service.set_respiratory_profile(principal, body)
+
+
+@router.post("/symptoms", status_code=status.HTTP_201_CREATED)
+async def add_symptoms(
+    body: SymptomCheckIn, principal: PrincipalDep, service: CompanionDep, response: Response
+) -> SymptomSaved:
+    """Store a daily health check. The same ``client_event_id`` again stores nothing new (200)."""
+    saved = await service.add_symptoms(principal, body)
+    if saved.status == "already_stored":
+        response.status_code = status.HTTP_200_OK
+    return saved
+
+
+@router.get("/symptoms")
+async def symptom_history(principal: PrincipalDep, service: CompanionDep) -> SymptomHistory:
+    """The last 4 weeks of check-ins (newest first), the 7-day trend and, for people who report
+    asthma, the GINA symptom-control check."""
+    return await service.symptom_history(principal)
 
 
 @router.post("/peak-flow", status_code=status.HTTP_201_CREATED)
