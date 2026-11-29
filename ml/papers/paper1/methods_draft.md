@@ -2,9 +2,9 @@
 
 | Field | Value |
 | --- | --- |
-| Status | **Draft 0.1, 2026-11-28.** Methods written from the frozen protocol before any classifier result exists; Results and Discussion follow the external runs |
+| Status | **Draft 0.2, 2026-11-29** (0.1: 2026-11-28; 0.2 adds how the quality gate is measured and fitted and how the radiologist reads zones). Methods written from the frozen protocol before any classifier result exists; Results and Discussion follow the external runs |
 | Protocol | [`paper1_protocol_v1.md`](../../protocols/paper1_protocol_v1.md), tag `paper1-protocol-v1.4` (Amendments 1-4). Where this draft and the protocol differ, the protocol governs |
-| Code | `ml/xray`, run as `python -m xray.train.cli`; training code tag `engine-x-code-v0.6` |
+| Code | `ml/xray`, run as `python -m xray.train.cli`; training code tag `engine-x-code-v0.6`; quality-gate inputs `engine-x-code-v0.8` (training unchanged) |
 | Reporting | CLAIM 2024, with TRIPOD+AI items where they apply ([mapping](claim_2024_mapping.md)) |
 | Claims | Research only. Not a diagnostic device, not WHO-endorsed, not DRAP-authorised |
 
@@ -169,6 +169,21 @@ percentile; the lung-mask check of 2.7; and a view classifier (frontal, lateral,
 X-ray) trained only on registered sources. Each image ends in one of four research decision
 states: screen-positive, screen-negative, abstain (refer), or rejected for quality.
 
+Blur and glare are measured on the grayscale image (0 to 1) resized exactly as for the model
+(longer side 512 pixels) but without the letterbox padding, whose flat borders would change both
+measures. Thresholds use only the model-selection images that passed the lung-mask check
+(**[run]** 561 of 580). The out-of-distribution distance is computed separately for each of the
+five DenseNet-121 lung-crop seeds, each with its own mean and covariance, and averaged per image,
+because the seeds' embeddings are not in a common space. The frozen gate records the SHA-256 of
+every input file.
+
+**[pending: supervisor decision, decision log 2026-11-29]** The DenseNet-121 embedding has 1,024
+dimensions, more than the model-selection images, so the model-selection covariance is singular
+and the ridge alone would decide the distances. The proposed fit is the training partition's
+embeddings (5,215 images) for the mean and covariance, with the 99th-percentile threshold still
+set on the model-selection partition, which the fit has not seen. Whichever is approved is
+recorded as a dated amendment before the gate is frozen, and this paragraph will state it.
+
 ### 2.11 External testing
 
 Each external set is scored once, after all thresholds are frozen, in a logged run that records
@@ -209,6 +224,18 @@ specificity and the referral rate. Zones (RQ3): per-zone Cohen's kappa with boot
 (twice the observed agreement minus one) and prevalence per zone, on at least 150 images read
 blind to the model by a radiologist, after a 40-image pilot that only checks the zone rule; the
 mean absolute error of the 0-6 count is secondary.
+
+**Radiologist reading (Study 4).** The pilot and the main reading use different TBX11K
+internal-test images that passed the lung-mask check. Each image is shown under a shuffled
+reading ID, without its file name, label, category, boxes or any model output; the key linking
+IDs to images is kept from the reader. For each of the six zones the radiologist records 1 for
+findings of active TB and 0 otherwise (healed changes alone are 0), or marks the image unreadable;
+unreadable images are counted and excluded. The pilot is compared with the weak-label rule only.
+The main reading is compared with the model's zones (five seeds averaged, frozen zone
+temperatures, involved at a calibrated probability of at least 0.5) and, alongside, with the weak
+labels. **[pending: supervisor decision, decision log 2026-11-29]** Proposed image counts: pilot
+30 TB and 10 non-TB, main 100 TB and 50 non-TB, drawn at seed 2027, TB enriched so that every zone
+has positives.
 
 **Multiplicity.** RQ1 is the only confirmatory question. RQ2-RQ4 are secondary, Holm-adjusted
 within each family, or labelled exploratory.
