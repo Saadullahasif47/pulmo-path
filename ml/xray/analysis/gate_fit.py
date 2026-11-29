@@ -18,7 +18,7 @@ embedding files explicitly; a set with fewer images than dimensions is refused b
 
 import hashlib
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -56,18 +56,53 @@ def _by_seed(files: Sequence[Embeddings], what: str) -> dict[int, Embeddings]:
     return {f.seed: f for f in files}
 
 
+def fit_ood_models(fit_on: Sequence[Embeddings]) -> dict[int, EmbeddingModel]:
+    """Each seed's own mean and precision (the deployed gate needs exactly these)."""
+    fitted = _by_seed(fit_on, "fit")
+    return {seed: EmbeddingModel.fit(fitted[seed].values) for seed in PRIMARY_SEEDS}
+
+
 def ood_scores(fit_on: Sequence[Embeddings], score: Sequence[Embeddings]) -> NDArray[np.float64]:
     """Per image, the mean over seeds of the Mahalanobis distance under that seed's model."""
-    fitted, scored = _by_seed(fit_on, "fit"), _by_seed(score, "score")
+    return ood_distances(fit_ood_models(fit_on), score)
+
+
+def ood_distances(
+    models: Mapping[int, EmbeddingModel], score: Sequence[Embeddings]
+) -> NDArray[np.float64]:
+    scored = _by_seed(score, "score")
     first = scored[PRIMARY_SEEDS[0]].image_ids
     distances = []
     for seed in PRIMARY_SEEDS:
         if not np.array_equal(scored[seed].image_ids, first):
             raise ValueError("the seeds' score files cover different images")
-        model = EmbeddingModel.fit(fitted[seed].values)
-        distances.append(model.distance(scored[seed].values))
+        distances.append(models[seed].distance(scored[seed].values))
     result: NDArray[np.float64] = np.mean(distances, axis=0)
     return result
+
+
+def save_ood_models(models: Mapping[int, EmbeddingModel], path: Path) -> str:
+    """Write every seed's mean and precision to one ``.npz``; returns its SHA-256."""
+    seeds = sorted(models)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("wb") as handle:
+        np.savez_compressed(
+            handle,
+            seeds=np.array(seeds, dtype=np.int64),
+            means=np.stack([models[s].mean for s in seeds]),
+            precisions=np.stack([models[s].precision for s in seeds]),
+        )
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def load_ood_models(path: Path) -> dict[int, EmbeddingModel]:
+    with np.load(path, allow_pickle=False) as data:
+        means = data["means"].astype(np.float64)
+        precisions = data["precisions"].astype(np.float64)
+        return {
+            int(seed): EmbeddingModel(means[i], precisions[i])
+            for i, seed in enumerate(data["seeds"].tolist())
+        }
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,6 +116,7 @@ class FrozenGate:
     measures_sha256: str
     selection_sha256: dict[str, str]
     fit_sha256: dict[str, str]
+    ood_models_sha256: str  # the per-seed means and precisions the deployed gate loads
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), indent=2, sort_keys=True) + "\n"
@@ -91,13 +127,17 @@ def freeze_gate(
     selection: Sequence[Embeddings],
     fit_on: Sequence[Embeddings],
     fit_on_name: str,
+    models_path: Path,
 ) -> FrozenGate:
+    """Thresholds, and the per-seed embedding models written to ``models_path``."""
     rows = [r for r in measures.read(measures_text) if r.mask_ok]
     ids = sorted(r.image for r in rows)
     scored = _by_seed(selection, "selection")[PRIMARY_SEEDS[0]].image_ids.tolist()
     if ids != scored:
         raise ValueError("the measures and the selection scores cover different images")
-    ood = ood_scores(fit_on, selection)
+    models = fit_ood_models(fit_on)
+    ood = ood_distances(models, selection)
+    models_sha256 = save_ood_models(models, models_path)
     thresholds = fit_thresholds([r.blur for r in rows], [r.glare for r in rows], ood.tolist())
     return FrozenGate(
         protocol=PROTOCOL_TAG,
@@ -109,4 +149,5 @@ def freeze_gate(
         measures_sha256=hashlib.sha256(measures_text.encode("utf-8")).hexdigest(),
         selection_sha256={str(e.seed): e.sha256 for e in selection},
         fit_sha256={str(e.seed): e.sha256 for e in fit_on},
+        ood_models_sha256=models_sha256,
     )
