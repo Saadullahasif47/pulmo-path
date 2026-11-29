@@ -1,0 +1,13 @@
+# Allowlist: the API image's build context holds only what services/api/Dockerfile copies.
+# Everything else (node_modules, datasets, .env files, results, the mobile app) stays out.
+*
+!pyproject.toml
+!uv.lock
+!services/api/pyproject.toml
+!services/api/app/
+!services/api/alembic.ini
+!services/api/alembic/
+!services/tb/pyproject.toml
+!ml/pyproject.toml
+**/__pycache__
+**/*.pyc
