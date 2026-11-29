@@ -87,7 +87,7 @@ jobs:
         run: >-
           uv run --locked pytest ml/ml_tests
           --cov=xray.data --cov=xray.zones --cov=xray.metrics --cov=xray.uncertainty
-          --cov=xray.quality --cov=xray.contract --cov=xray.analysis --cov=risk --cov=studies --cov=lungcancer_risk --cov=tb_progression
+          --cov=xray.quality --cov=xray.contract --cov=xray.analysis --cov=xray.inference --cov=risk --cov=studies --cov=lungcancer_risk --cov=tb_progression
           --cov-report=term-missing
           --cov-fail-under=90
 

@@ -9,7 +9,13 @@ import pytest
 from PIL import Image
 
 from xray.analysis import cli
-from xray.analysis.gate_fit import Embeddings, freeze_gate, load_embeddings, ood_scores
+from xray.analysis.gate_fit import (
+    Embeddings,
+    freeze_gate,
+    load_embeddings,
+    load_ood_models,
+    ood_scores,
+)
 from xray.quality import measures
 from xray.quality.gate import EmbeddingModel, GateThresholds
 from xray.train import cli as train_cli
@@ -176,14 +182,15 @@ def test_fewer_embeddings_than_dimensions_is_refused_not_guessed() -> None:
 # --- freezing ---------------------------------------------------------------------------------
 
 
-def test_freeze_gate_uses_mask_passing_selection_images_only() -> None:
+def test_freeze_gate_uses_mask_passing_selection_images_only(tmp_path: Path) -> None:
     ids = _ids(30)
     failed = ("img/000.png", "img/001.png")
     kept = [i for i in ids if i not in failed]
     selection = [_embeddings(s, kept, draw=7) for s in PRIMARY_SEEDS]
     fit = [_embeddings(s, _ids(60)) for s in PRIMARY_SEEDS]
     text = _measures_text(ids, failed=failed)
-    gate = freeze_gate(text, selection, fit, "train")
+    models = tmp_path / "ood_models.npz"
+    gate = freeze_gate(text, selection, fit, "train", models)
     rows = [r for r in measures.read(text) if r.mask_ok]
     assert gate.selection_images == 28
     assert gate.blur_min == pytest.approx(np.percentile([r.blur for r in rows], 1))
@@ -192,16 +199,23 @@ def test_freeze_gate_uses_mask_passing_selection_images_only() -> None:
     assert gate.ood_fit_on == "train" and gate.protocol == PROTOCOL_TAG
     assert gate.measures_sha256 == hashlib.sha256(text.encode("utf-8")).hexdigest()
     assert gate.fit_sha256 == {str(s): f"sha-{s}" for s in PRIMARY_SEEDS}
-    # the deployed gate reads the same file
+    # the deployed gate reads the same file, and the saved models give the same distances
     thresholds = GateThresholds.from_json(gate.to_json())
     assert thresholds.ood_max == gate.ood_max
+    assert gate.ood_models_sha256 == hashlib.sha256(models.read_bytes()).hexdigest()
+    loaded = load_ood_models(models)
+    assert sorted(loaded) == sorted(PRIMARY_SEEDS)
+    again = np.mean(
+        [loaded[e.seed].distance(e.values) for e in sorted(selection, key=lambda e: e.seed)], axis=0
+    )
+    assert np.allclose(again, ood_scores(fit, selection))
 
 
-def test_freeze_gate_refuses_measures_for_other_images() -> None:
+def test_freeze_gate_refuses_measures_for_other_images(tmp_path: Path) -> None:
     selection = [_embeddings(s, _ids(20)) for s in PRIMARY_SEEDS]
     fit = [_embeddings(s, _ids(60)) for s in PRIMARY_SEEDS]
     with pytest.raises(ValueError, match="cover different images"):
-        freeze_gate(_measures_text(_ids(21)), selection, fit, "train")
+        freeze_gate(_measures_text(_ids(21)), selection, fit, "train", tmp_path / "m.npz")
 
 
 def test_freeze_gate_step_writes_the_gate_and_its_digest(
@@ -218,6 +232,7 @@ def test_freeze_gate_step_writes_the_gate_and_its_digest(
     argv = ["freeze-gate", "--measures", str(measures_file), "--selection"]
     argv += [str(p) for p in sel] + ["--fit-on"] + [str(p) for p in fit]
     argv += ["--fit-on-name", "train", "--out", str(out)]
+    argv += ["--models-out", str(tmp_path / "gate" / "ood_models.npz")]
     assert cli.main(argv) == 0
     data = out.read_bytes()
     assert b"\r" not in data
