@@ -399,3 +399,41 @@ def test_x_ray_derived_inputs_are_impossible_outside_sandbox() -> None:
         )
 
     run_rolled_back(body)
+
+
+def test_xray_uploads_are_owner_only_sandbox_and_never_deleted_by_the_app() -> None:
+    """Migration 0009: who uploaded which Lung Check image (research data; no clinician read)."""
+
+    async def body(connection: AsyncConnection) -> None:
+        world = await _build_world(connection)
+        forced = await scalar(
+            connection,
+            "SELECT relrowsecurity AND relforcerowsecurity FROM pg_class "
+            "WHERE relname = 'research_xray_uploads'",
+        )
+        assert forced is True
+        await act_as(connection, world.patient)
+        await connection.execute(
+            text(
+                "INSERT INTO research_xray_uploads (upload_id, user_id, sha256, width, height) "
+                "VALUES (gen_random_uuid(), :uid, :sha, 300, 400)"
+            ),
+            {"uid": world.patient, "sha": "a" * 64},
+        )
+        assert await scalar(connection, "SELECT count(*) FROM research_xray_uploads") == 1
+        await expect_error(connection, "DELETE FROM research_xray_uploads", "permission denied")
+
+        await act_as(connection, world.other_patient)
+        assert await scalar(connection, "SELECT count(*) FROM research_xray_uploads") == 0
+        await act_as(connection, world.clinician)
+        assert await scalar(connection, "SELECT count(*) FROM research_xray_uploads") == 0
+        await act_as(connection, world.patient)
+        await expect_error(
+            connection,
+            "INSERT INTO research_xray_uploads (upload_id, user_id, sha256, width, height, "
+            "sandbox) VALUES (gen_random_uuid(), app_current_user_id(), repeat('b', 64), 1, 1, "
+            "false)",
+            "violates check constraint",
+        )
+
+    run_rolled_back(body)

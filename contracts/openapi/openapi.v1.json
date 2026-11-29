@@ -1717,6 +1717,138 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "XrayResult": {
+        "description": "The Engine X output contract (``xray.contract.Prediction``; plan Section 5.4 item 8).\n\nResearch output only, never a diagnosis. Filled only by the released research model through\nthe TB service (ADR-002); until then every upload is ``awaiting_model``.",
+        "properties": {
+          "calibrated_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibrated Score"
+          },
+          "decision_state": {
+            "enum": [
+              "screen-positive-research",
+              "screen-negative-research",
+              "abstain",
+              "rejected-quality"
+            ],
+            "title": "Decision State",
+            "type": "string"
+          },
+          "involved_zone_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Involved Zone Count"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "quality_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quality Reasons",
+            "type": "array"
+          },
+          "zone_probabilities": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "propertyNames": {
+                  "enum": [
+                    "RU",
+                    "RM",
+                    "RL",
+                    "LU",
+                    "LM",
+                    "LL"
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Probabilities"
+          }
+        },
+        "required": [
+          "decision_state",
+          "quality_reasons",
+          "calibrated_score",
+          "zone_probabilities",
+          "involved_zone_count",
+          "model_version"
+        ],
+        "title": "XrayResult",
+        "type": "object"
+      },
+      "XrayUpload": {
+        "properties": {
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/XrayResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "awaiting_model",
+              "result_ready"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "upload_id": {
+            "format": "uuid",
+            "title": "Upload Id",
+            "type": "string"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "upload_id",
+          "received_at",
+          "width",
+          "height",
+          "status",
+          "result"
+        ],
+        "title": "XrayUpload",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -2944,6 +3076,35 @@
       }
     },
     "/api/v1/research/xray-uploads": {
+      "get": {
+        "description": "The person's own Lung Check uploads, newest first (sandbox only). ``status`` is\n``awaiting_model`` until the released research model scores them.",
+        "operationId": "my_xray_uploads",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/XrayUpload"
+                  },
+                  "title": "Response My Xray Uploads",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My Xray Uploads",
+        "tags": [
+          "research"
+        ]
+      },
       "post": {
         "description": "Upload a chest X-ray photo or image for Lung Check research (sandbox only; needs the\nX-ray processing consent). The image is cleaned of all metadata and stored encrypted.",
         "operationId": "upload_xray",

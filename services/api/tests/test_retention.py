@@ -37,6 +37,7 @@ def test_the_plan_covers_every_table_and_holds_every_seeded_class() -> None:
             ),
             "location": ("outdoor_plans", "outdoor_sessions"),
             "recommendation": ("recommendations",),
+            "research": ("research_xray_uploads",),
         }
 
     run_rolled_back(body)

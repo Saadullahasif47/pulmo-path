@@ -7,6 +7,7 @@ data (plan Section 2.4).
 import asyncio
 import io
 import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -19,6 +20,7 @@ from app.core.principal import Principal
 from app.core.security import crypto
 from app.domains.auth.dependencies import current_principal
 from app.domains.research.engine import SanitizedImage, UploadRejection, sanitize, sniff
+from app.domains.research.schemas import UploadReceipt
 from app.domains.research.service import ResearchService
 from app.integrations.research_store import EncryptedFileStore
 
@@ -209,3 +211,53 @@ def test_the_service_refuses_before_reading_when_disabled(tmp_path: Path) -> Non
     with pytest.raises(AppError) as refused:
         asyncio.run(service.upload_xray(PRINCIPAL, "image/jpeg", _image()))
     assert refused.value.code == "not_found"
+
+
+# --- "My X-rays" ---
+
+
+class MemoryLog:
+    """Stands in for the database log (migration 0009); keeps rows per person."""
+
+    def __init__(self) -> None:
+        self.rows: dict[uuid.UUID, list[dict[str, object]]] = {}
+
+    async def record(self, principal: Principal, receipt: UploadReceipt) -> None:
+        self.rows.setdefault(principal.user_id, []).insert(
+            0,
+            {
+                "upload_id": receipt.upload_id,
+                "width": receipt.width,
+                "height": receipt.height,
+                "received_at": datetime(2026, 11, 29, 12, len(self.rows), tzinfo=UTC),
+            },
+        )
+
+    async def mine(self, principal: Principal) -> list[dict[str, object]]:
+        return self.rows.get(principal.user_id, [])
+
+
+def test_uploads_are_listed_for_their_owner_and_wait_for_the_model(
+    app: FastAPI, tmp_path: Path
+) -> None:
+    log = MemoryLog()
+    app.state.research = ResearchService(
+        enabled=True, consents=Consents(True), store=EncryptedFileStore(tmp_path, KEY), uploads=log
+    )
+    app.dependency_overrides[current_principal] = lambda: PRINCIPAL
+    client = TestClient(app)
+
+    receipt = client.post(URL, content=_image(), headers={"Content-Type": "image/jpeg"}).json()
+    listed = client.get(URL)
+
+    assert listed.status_code == 200
+    (only,) = listed.json()
+    assert only["upload_id"] == receipt["upload_id"]
+    assert only["status"] == "awaiting_model" and only["result"] is None  # never made up
+    other = Principal(user_id=uuid.uuid4(), session_id=uuid.uuid4(), mfa_verified=False)
+    assert asyncio.run(app.state.research.my_uploads(other)) == []
+
+
+def test_the_list_does_not_exist_outside_a_research_sandbox(app: FastAPI, tmp_path: Path) -> None:
+    client = _client(app, tmp_path, enabled=False)
+    assert client.get(URL).status_code == 404

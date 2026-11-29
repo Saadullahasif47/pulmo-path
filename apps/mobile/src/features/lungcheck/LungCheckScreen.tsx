@@ -1,4 +1,5 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as ImagePicker from 'expo-image-picker';
 import { useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
@@ -8,6 +9,7 @@ import { Body, Button, Screen, Title } from '../../design-system/components';
 import { colors, spacing, type } from '../../design-system/tokens';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
+import { xrayText } from './xrayText';
 
 // API refusals (services/api research domain) and what the person can do about each.
 const UPLOAD_ERRORS: Record<string, MessageKey> = {
@@ -21,12 +23,32 @@ const UPLOAD_ERRORS: Record<string, MessageKey> = {
   not_found: 'research.lungCheckUnavailable',
 };
 
+type Mime = 'image/jpeg' | 'image/png';
+type Photo = { uri: string; mime: Mime };
 type Step =
   | { kind: 'camera' }
-  | { kind: 'preview'; uri: string }
-  | { kind: 'sending'; uri: string }
-  | { kind: 'consent'; uri: string; document: ConsentDocument | null }
+  | { kind: 'preview'; photo: Photo }
+  | { kind: 'sending'; photo: Photo }
+  | { kind: 'consent'; photo: Photo; document: ConsentDocument | null }
   | { kind: 'received' };
+
+/** A gallery image's declared type, if the server accepts it (it sniffs the bytes as well). */
+export function acceptedMime(mime: string | null | undefined): Mime | null {
+  if (mime === 'image/jpeg' || mime === 'image/jpg') return 'image/jpeg';
+  if (mime === 'image/png') return 'image/png';
+  return null;
+}
+
+/** Opens the phone's gallery; never asks for EXIF, so no location data comes with the image. */
+export async function pickFromGallery(): Promise<{ uri: string; mime: string | null } | null> {
+  const picked = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    quality: 1,
+    exif: false,
+  });
+  const asset = picked.canceled ? undefined : picked.assets[0];
+  return asset ? { uri: asset.uri, mime: asset.mimeType ?? null } : null;
+}
 
 /** Reads a captured photo as the raw upload body. */
 export async function fileBlob(uri: string): Promise<Blob> {
@@ -40,10 +62,14 @@ export async function fileBlob(uri: string): Promise<Blob> {
  */
 export function LungCheckScreen({
   onEmergency,
+  onOpenMyXrays,
   readFile = fileBlob,
+  pickImage = pickFromGallery,
 }: {
   onEmergency: () => void;
+  onOpenMyXrays?: () => void;
   readFile?: (uri: string) => Promise<Blob>;
+  pickImage?: () => Promise<{ uri: string; mime: string | null } | null>;
 }) {
   const { t, locale } = useI18n();
   const [permission, requestPermission] = useCameraPermissions();
@@ -56,31 +82,49 @@ export function LungCheckScreen({
     const photo = await camera.current?.takePictureAsync({ quality: 0.9, exif: false });
     if (photo?.uri) {
       setProblem(null);
-      setStep({ kind: 'preview', uri: photo.uri });
+      setStep({ kind: 'preview', photo: { uri: photo.uri, mime: 'image/jpeg' } });
     }
   };
 
-  const showConsent = async (uri: string) => {
+  const chooseFromGallery = async () => {
+    const picked = await pickImage();
+    if (picked === null) return;
+    const mime = acceptedMime(picked.mime);
+    if (mime === null) {
+      setProblem('lungCheck.photoUnreadable');
+      return;
+    }
+    setProblem(null);
+    setStep({ kind: 'preview', photo: { uri: picked.uri, mime } });
+  };
+
+  const galleryButton = (
+    <Button
+      label={xrayText(locale, 'gallery') ?? ''}
+      variant="secondary"
+      onPress={() => void chooseFromGallery()}
+    />
+  );
+
+  const showConsent = async (photo: Photo) => {
     const found = await call(() => documents({ query: { language: locale } }));
     const document = found.ok
       ? (found.data.find((d) => d.consent_type === 'xray_processing') ?? null)
       : null;
-    setStep({ kind: 'consent', uri, document });
+    setStep({ kind: 'consent', photo, document });
   };
 
-  const send = async (uri: string) => {
-    setStep({ kind: 'sending', uri });
+  const send = async (photo: Photo) => {
+    setStep({ kind: 'sending', photo });
     let body: Blob;
     try {
-      body = await readFile(uri);
+      body = await readFile(photo.uri);
     } catch {
       setProblem('lungCheck.photoUnreadable');
-      setStep({ kind: 'preview', uri });
+      setStep({ kind: 'preview', photo });
       return;
     }
-    const result = await call(() =>
-      uploadXray({ body, headers: { 'content-type': 'image/jpeg' } }),
-    );
+    const result = await call(() => uploadXray({ body, headers: { 'content-type': photo.mime } }));
     if (result.ok) {
       setProblem(null);
       setStep({ kind: 'received' });
@@ -88,14 +132,14 @@ export function LungCheckScreen({
     }
     if (result.code === 'consent_required') {
       setProblem(null);
-      await showConsent(uri);
+      await showConsent(photo);
       return;
     }
     setProblem(UPLOAD_ERRORS[result.code] ?? 'error.generic');
-    setStep({ kind: 'preview', uri });
+    setStep({ kind: 'preview', photo });
   };
 
-  const answerConsent = async (uri: string, document: ConsentDocument, granted: boolean) => {
+  const answerConsent = async (photo: Photo, document: ConsentDocument, granted: boolean) => {
     const result = await call(() =>
       decide({
         body: {
@@ -111,7 +155,7 @@ export function LungCheckScreen({
       return;
     }
     if (granted) {
-      await send(uri);
+      await send(photo);
     } else {
       setStep({ kind: 'camera' });
       setProblem('lungCheck.consentDeclined');
@@ -129,6 +173,7 @@ export function LungCheckScreen({
           ) : (
             <Body tone="error">{t('lungCheck.cameraDenied')}</Body>
           )}
+          {step.kind === 'camera' ? galleryButton : null}
         </>
       );
     }
@@ -142,6 +187,7 @@ export function LungCheckScreen({
             </View>
             <Body>{t('lungCheck.guide')}</Body>
             <Button label={t('lungCheck.take')} onPress={() => void takePhoto()} />
+            {galleryButton}
           </>
         );
       case 'preview':
@@ -149,7 +195,7 @@ export function LungCheckScreen({
         return (
           <>
             <Image
-              source={{ uri: step.uri }}
+              source={{ uri: step.photo.uri }}
               style={styles.preview}
               accessibilityLabel={t('lungCheck.previewLabel')}
             />
@@ -157,7 +203,7 @@ export function LungCheckScreen({
               <Body tone="muted">{t('lungCheck.sending')}</Body>
             ) : (
               <>
-                <Button label={t('lungCheck.send')} onPress={() => void send(step.uri)} />
+                <Button label={t('lungCheck.send')} onPress={() => void send(step.photo)} />
                 <Button
                   label={t('lungCheck.retake')}
                   variant="secondary"
@@ -179,14 +225,14 @@ export function LungCheckScreen({
             <Button
               label={t('consent.agree')}
               onPress={() => {
-                if (step.document) void answerConsent(step.uri, step.document, true);
+                if (step.document) void answerConsent(step.photo, step.document, true);
               }}
             />
             <Button
               label={t('consent.decline')}
               variant="secondary"
               onPress={() => {
-                if (step.document) void answerConsent(step.uri, step.document, false);
+                if (step.document) void answerConsent(step.photo, step.document, false);
               }}
             />
           </View>
@@ -195,6 +241,9 @@ export function LungCheckScreen({
         return (
           <>
             <Body>{t('lungCheck.received')}</Body>
+            {onOpenMyXrays ? (
+              <Button label={xrayText(locale, 'myXrays') ?? ''} onPress={onOpenMyXrays} />
+            ) : null}
             <Button
               label={t('lungCheck.another')}
               variant="secondary"

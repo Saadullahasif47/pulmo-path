@@ -160,3 +160,45 @@ describe('LungCheckScreen', () => {
     expect(screen.queryByTestId('camera')).toBeNull();
   });
 });
+
+describe('LungCheckScreen gallery', () => {
+  beforeEach(() => {
+    mockPermission.value = { granted: true, canAskAgain: true };
+    uploadXray.mockReset();
+  });
+
+  it('sends a PNG from the gallery with its own type, and links to My X-rays', async () => {
+    uploadXray.mockResolvedValue({ data: { status: 'received' } });
+    const onOpenMyXrays = jest.fn();
+    const pickImage = jest.fn(async () => ({ uri: 'file:///xray.png', mime: 'image/png' }));
+    await renderScreen(
+      <LungCheckScreen
+        onEmergency={jest.fn()}
+        onOpenMyXrays={onOpenMyXrays}
+        readFile={async () => BLOB}
+        pickImage={pickImage}
+      />,
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Choose from gallery' }));
+    await fireEvent.press(await screen.findByRole('button', { name: en['lungCheck.send'] }));
+
+    expect(uploadXray).toHaveBeenCalledWith({
+      body: BLOB,
+      headers: { 'content-type': 'image/png' },
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: 'My X-rays' }));
+    expect(onOpenMyXrays).toHaveBeenCalled();
+  });
+
+  it('offers the gallery even without camera permission, and refuses other file types', async () => {
+    mockPermission.value = { granted: false, canAskAgain: false };
+    const pickImage = jest.fn(async () => ({ uri: 'file:///x.heic', mime: 'image/heic' }));
+    await renderScreen(<LungCheckScreen onEmergency={jest.fn()} pickImage={pickImage} />);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Choose from gallery' }));
+
+    expect(await screen.findByText(en['lungCheck.photoUnreadable'])).toBeTruthy();
+    expect(uploadXray).not.toHaveBeenCalled();
+  });
+});

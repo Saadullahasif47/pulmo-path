@@ -23,6 +23,7 @@ from app.domains.auth.sms import ConsoleSmsSender, SmsSender
 from app.domains.companion.service import CompanionService
 from app.domains.consent.service import ConsentService, SharingService
 from app.domains.exposure.service import PlannerService
+from app.domains.research.repo import DatabaseUploadLog
 from app.domains.research.service import ResearchService
 from app.integrations.research_store import EncryptedFileStore
 from app.routers import (
@@ -108,6 +109,7 @@ def create_app(
             enabled=settings.research_lab_enabled and settings.tb_feature_enabled,
             consents=app.state.consent,
             store=store,
+            uploads=DatabaseUploadLog(infrastructure.engine),
         )
         app.state.planner = PlannerService(
             ForecastReader(infrastructure.engine),

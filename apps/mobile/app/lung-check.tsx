@@ -11,5 +11,10 @@ export default function LungCheck() {
   const { lungCheck } = useResearchAccess();
   if (status === 'signed_out') return <Redirect href="/" />;
   if (!lungCheck) return <Redirect href="/home" />;
-  return <LungCheckScreen onEmergency={() => router.push('/emergency')} />;
+  return (
+    <LungCheckScreen
+      onEmergency={() => router.push('/emergency')}
+      onOpenMyXrays={() => router.push('/my-xrays')}
+    />
+  );
 }
