@@ -237,6 +237,23 @@ class AirSourceOut(BaseModel):
     kind: SourceKind
 
 
+class GuidanceOut(BaseModel):
+    """Published guidance for the planned activity's air (``app.domains.exposure.guidance``).
+
+    ``aqi_category`` comes from the highest hourly forecast during the activity (``basis``), not
+    from a 24-hour average; ``sources`` name the publications every code is taken from.
+    """
+
+    aqi_category: str
+    pm25_ug_m3: float
+    basis: str
+    sensitive_groups: list[str]
+    everyone_else: list[str]
+    tips: list[str]
+    guidance_version: str
+    sources: list[str]
+
+
 class PlanComparison(BaseModel):
     """Options in display order; none is highlighted or called safe (AQ-001 pending G2)."""
 
@@ -248,3 +265,4 @@ class PlanComparison(BaseModel):
     limitations: list[Limitation]
     method_version: str
     planner_version: str
+    guidance: GuidanceOut | None = None  # absent when the comparison abstains
