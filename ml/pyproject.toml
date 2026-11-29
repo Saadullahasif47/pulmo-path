@@ -22,4 +22,4 @@ requires = ["hatchling==1.27.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["xray", "risk", "studies", "lungcancer_risk"]
+packages = ["xray", "risk", "studies", "lungcancer_risk", "tb_progression"]
