@@ -202,3 +202,32 @@ not fix which images.
   the supervisor wants it.
 - **To decide:** the supervisor approves the image rule and the counts. They are then recorded
   as a dated protocol amendment before any reading.
+
+## 2026-11-29 — published smog guidance in the Smog Planner (Saad's decision)
+
+Saad asked for the app to give concrete smog precautions now instead of waiting for the partner
+pulmonologist, using published sources found by research. The rule table (gate G2) stays
+unsigned and untouched; this is a separate, clearly sourced layer the pulmonologist can later
+replace or extend.
+
+- **What the planner now shows** (`published-guidance-v1`, `app/domains/exposure/guidance.py`):
+  the EPA AQI category for the planned hours, the actions the US EPA *Air Quality Guide for
+  Particle Pollution* (EPA-452/F-23-002, February 2023; dated copy in
+  `docs/sources/2026-11-29/`) gives for that category, for sensitive groups (people with heart or
+  lung disease, among others) and for everyone else, its asthma and heart-disease notes and its
+  exposure-reduction and indoor tips, and the WHO mask and indoor-air points (*Air pollution:
+  personal interventions and risk communication*, Q&A, 4 October 2024).
+- **Category:** EPA 2024 PM2.5 breakpoints (9.0 / 35.4 / 55.4 / 125.4 / 225.4 µg/m³, truncated
+  to 0.1), applied to the highest hourly forecast during the planned activity. The AQI is defined
+  on a 24-hour average; using the worst forecast hour is a protective reading and the app says so.
+- **Interpretations made here:** the EPA guide gives the asthma and heart notes at "unhealthy for
+  sensitive groups"; they are kept at every worse level, since the guide's actions only grow
+  stricter. The WHO mask note is shown from "unhealthy" up and says what WHO says: masks are not
+  recommended as a general measure, only a certified tight-fitting N95/KN95/FFP2 filters fine
+  particles, and they can make breathing harder with heart or lung disease.
+- **Wording:** English follows the EPA text closely. The Urdu and Roman Urdu texts are draft
+  translations pending the bilingual review, like the rest of the app. Every screen names the
+  sources and says the advice is not yet reviewed by the partner doctor and does not replace the
+  user's own doctor. No text says "safe", diagnoses, or doses.
+- **Still for the pulmonologist (G2):** confirm or replace this layer, and set the personal
+  bands (AQ-001) that would let the app highlight one option for a given person.

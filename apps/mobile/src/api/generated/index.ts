@@ -82,6 +82,7 @@ export type {
   FeaturesData,
   FeaturesResponse,
   FeaturesResponses,
+  GuidanceOut,
   HealthData,
   HealthResponse,
   HealthResponse2,

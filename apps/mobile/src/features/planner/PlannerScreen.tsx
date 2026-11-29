@@ -6,6 +6,7 @@ import {
   type Certainty,
   type CertaintyReason,
   comparePlan,
+  type GuidanceOut,
   type Limitation,
   type NoIndexReason,
   type OptionOut,
@@ -15,6 +16,7 @@ import { Body, Button, Screen, Title } from '../../design-system/components';
 import { colors, spacing, type } from '../../design-system/tokens';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { Locale, MessageKey } from '../../i18n/messages';
+import { guidanceText } from './guidance';
 import { roundedDeviceLocation } from './location';
 import {
   ACTIVITIES,
@@ -59,6 +61,47 @@ const LIMITATION_TEXT: Record<Limitation, MessageKey> = {
 export function clockTime(iso: string, locale: Locale): string {
   return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(
     new Date(iso),
+  );
+}
+
+/** Published EPA/WHO guidance for the planned hours (published-guidance-v1). */
+export function GuidanceCard({ guidance, locale }: { guidance: GuidanceOut; locale: Locale }) {
+  const text = (key: string, values?: Record<string, string | number>) =>
+    guidanceText(locale, key, values);
+  const lines = (prefix: string, codes: string[]) =>
+    codes.map((code) => text(`${prefix}.${code}`)).filter((line): line is string => line !== null);
+  const sensitive = lines('action', guidance.sensitive_groups);
+  const everyone = lines('action', guidance.everyone_else);
+  const tips = lines('tip', guidance.tips);
+  return (
+    <View style={styles.guidance} testID="guidance">
+      <Text style={styles.guidanceLevel}>
+        {text('level', {
+          category: text(`category.${guidance.aqi_category}`) ?? guidance.aqi_category,
+          value: guidance.pm25_ug_m3,
+        })}
+      </Text>
+      <Text style={styles.guidanceHeading}>{text('heading.sensitive')}</Text>
+      {sensitive.map((line) => (
+        <Body key={line}>{`• ${line}`}</Body>
+      ))}
+      <Text style={styles.guidanceHeading}>{text('heading.everyone')}</Text>
+      {everyone.length > 0 ? (
+        everyone.map((line) => <Body key={line}>{`• ${line}`}</Body>)
+      ) : (
+        <Body>{text('noneForOthers') ?? ''}</Body>
+      )}
+      {tips.length > 0 ? (
+        <>
+          <Text style={styles.guidanceHeading}>{text('heading.tips')}</Text>
+          {tips.map((line) => (
+            <Body key={line}>{`• ${line}`}</Body>
+          ))}
+        </>
+      ) : null}
+      <Body tone="muted">{text('basis') ?? ''}</Body>
+      <Body tone="muted">{text('source') ?? ''}</Body>
+    </View>
   );
 }
 
@@ -211,6 +254,7 @@ export function PlannerScreen({
       {result ? (
         <View style={styles.result}>
           <Title>{t('planner.results')}</Title>
+          {result.guidance ? <GuidanceCard guidance={result.guidance} locale={locale} /> : null}
           <Text style={styles.certainty}>{t(CERTAINTY_TEXT[result.certainty])}</Text>
           {result.certainty_reasons.map((reason) => (
             <Body key={reason} tone="muted">
@@ -259,6 +303,20 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
   },
   certainty: { fontSize: type.body, fontWeight: '700', color: colors.text },
+  guidance: {
+    gap: spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    padding: spacing.md,
+  },
+  guidanceLevel: { fontSize: type.body, fontWeight: '700', color: colors.text },
+  guidanceHeading: {
+    fontSize: type.body,
+    fontWeight: '600',
+    color: colors.text,
+    marginTop: spacing.sm,
+  },
   option: {
     borderWidth: 1,
     borderColor: colors.border,

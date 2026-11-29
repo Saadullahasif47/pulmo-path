@@ -579,6 +579,67 @@
         "title": "Features",
         "type": "object"
       },
+      "GuidanceOut": {
+        "description": "Published guidance for the planned activity's air (``app.domains.exposure.guidance``).\n\n``aqi_category`` comes from the highest hourly forecast during the activity (``basis``), not\nfrom a 24-hour average; ``sources`` name the publications every code is taken from.",
+        "properties": {
+          "aqi_category": {
+            "title": "Aqi Category",
+            "type": "string"
+          },
+          "basis": {
+            "title": "Basis",
+            "type": "string"
+          },
+          "everyone_else": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Everyone Else",
+            "type": "array"
+          },
+          "guidance_version": {
+            "title": "Guidance Version",
+            "type": "string"
+          },
+          "pm25_ug_m3": {
+            "title": "Pm25 Ug M3",
+            "type": "number"
+          },
+          "sensitive_groups": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sensitive Groups",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "tips": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tips",
+            "type": "array"
+          }
+        },
+        "required": [
+          "aqi_category",
+          "pm25_ug_m3",
+          "basis",
+          "sensitive_groups",
+          "everyone_else",
+          "tips",
+          "guidance_version",
+          "sources"
+        ],
+        "title": "GuidanceOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1130,6 +1191,16 @@
               }
             ],
             "title": "Data As Of"
+          },
+          "guidance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GuidanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "limitations": {
             "items": {

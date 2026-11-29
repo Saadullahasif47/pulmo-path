@@ -340,6 +340,49 @@ export type Features = {
 };
 
 /**
+ * GuidanceOut
+ *
+ * Published guidance for the planned activity's air (``app.domains.exposure.guidance``).
+ *
+ * ``aqi_category`` comes from the highest hourly forecast during the activity (``basis``), not
+ * from a 24-hour average; ``sources`` name the publications every code is taken from.
+ */
+export type GuidanceOut = {
+  /**
+   * Aqi Category
+   */
+  aqi_category: string;
+  /**
+   * Basis
+   */
+  basis: string;
+  /**
+   * Everyone Else
+   */
+  everyone_else: string[];
+  /**
+   * Guidance Version
+   */
+  guidance_version: string;
+  /**
+   * Pm25 Ug M3
+   */
+  pm25_ug_m3: number;
+  /**
+   * Sensitive Groups
+   */
+  sensitive_groups: string[];
+  /**
+   * Sources
+   */
+  sources: string[];
+  /**
+   * Tips
+   */
+  tips: string[];
+};
+
+/**
  * HTTPValidationError
  */
 export type HttpValidationError = {
@@ -627,6 +670,7 @@ export type PlanComparison = {
    * Data As Of
    */
   data_as_of: string | null;
+  guidance?: GuidanceOut | null;
   /**
    * Limitations
    */

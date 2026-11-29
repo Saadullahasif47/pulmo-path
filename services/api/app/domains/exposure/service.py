@@ -11,12 +11,14 @@ from typing import Final, Protocol
 
 from app.domains.air.schemas import NearestForecast, Pollutant
 from app.domains.exposure.engine import METHOD_VERSION, PLANNER_VERSION, compare_options
+from app.domains.exposure.guidance import GUIDANCE_VERSION, SOURCES, guidance_for
 from app.domains.exposure.schemas import (
     AirSourceOut,
     Certainty,
     CertaintyReason,
     ComparedOption,
     ExposureIndex,
+    GuidanceOut,
     HourlySeries,
     Limitation,
     NoIndex,
@@ -69,6 +71,34 @@ def _source_out(nearest: NearestForecast) -> AirSourceOut:
         distance_km=round(nearest.distance_km, 1),
         model=nearest.model,
         kind=SourceKind.FORECAST,
+    )
+
+
+def _hours_overlapping(option: OutdoorOption) -> list[datetime]:
+    first = option.start.astimezone(UTC).replace(minute=0, second=0, microsecond=0)
+    hours, hour = [], first
+    while hour < option.end:
+        hours.append(hour)
+        hour += timedelta(hours=1)
+    return hours
+
+
+def _guidance(series: HourlySeries, planned: OutdoorOption) -> GuidanceOut | None:
+    """Published guidance from the forecast hours the planned activity overlaps; none if any
+    hour is missing (the comparison abstains then too)."""
+    hours = _hours_overlapping(planned)
+    if any(hour not in series.values_ug_m3 for hour in hours):
+        return None
+    found = guidance_for([series.values_ug_m3[hour] for hour in hours])
+    return GuidanceOut(
+        aqi_category=found.category.value,
+        pm25_ug_m3=found.pm25_ug_m3,
+        basis="highest_hourly_forecast_during_activity",
+        sensitive_groups=[a.value for a in found.sensitive_groups],
+        everyone_else=[a.value for a in found.everyone_else],
+        tips=[t.value for t in found.tips],
+        guidance_version=GUIDANCE_VERSION,
+        sources=list(SOURCES),
     )
 
 
@@ -130,4 +160,7 @@ class PlannerService:
             limitations=list(LIMITATIONS),
             method_version=comparison.method_version,
             planner_version=comparison.planner_version,
+            guidance=None
+            if comparison.certainty is Certainty.ABSTAIN
+            else _guidance(series, planned),
         )
