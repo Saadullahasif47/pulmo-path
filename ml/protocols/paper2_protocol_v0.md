@@ -44,6 +44,7 @@ without asking people to give up more of their planned activity than arm A does?
 
 Each city-day gets 27 planned outdoor activities, the same grid as the groundwork stability
 analysis (pre-specified 2026-11-28):
+
 - start at 07:00, 12:00 or 17:00 Pakistan time;
 - last 30, 60 or 90 minutes;
 - at light, moderate or vigorous intensity.
@@ -81,6 +82,7 @@ counts as 0 ambient outdoor exposure for that activity, and this is labelled as 
 the proxy, not as zero exposure.
 
 **Co-primary (burden constraint).** Two measures, each per person-day:
+
 - activity-hours advised away;
 - the share of days with "stay indoors" advice.
 
@@ -88,6 +90,7 @@ Arm E must be non-inferior to arm A on both, within a margin.
 **[pending]** The margin, set by the supervisor **before** the replay (DEC-14).
 
 **Secondary:**
+
 1. **Abstention correctness:** the share of scenarios where an arm abstains exactly when inputs
    are stale, missing or conflicting under the pre-set rules. **[proposed]** These conditions
    are created by perturbing copies of the replay inputs (ageing the data past the staleness
@@ -122,6 +125,7 @@ Arm E must be non-inferior to arm A on both, within a margin.
 
 Engine C was removed (DEC-17). Paper 2 reports the
 [AAMOS-00 audit](../risk/aamos00_audit.md) as a feasibility check:
+
 - event counts by definition;
 - the per-participant distribution and missingness;
 - the `pmsampsize` requirement against what is available.
