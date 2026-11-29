@@ -1,0 +1,32 @@
+{
+  "backbone": "efficientnet_b0",
+  "band_half_width": 0.025,
+  "band_lower": 0.9148395500482918,
+  "band_target_met": false,
+  "band_upper": 0.9648395500482918,
+  "calibration_coverage": 0.9941972920696325,
+  "calibration_digest": "8948464254d2d43774662be212c11190315520514308f5c2205a8e4d36504f19",
+  "calibration_fnr_upper_bound": 0.1536889988733396,
+  "calibration_images": 533,
+  "calibration_selective_error": 0.005836575875486381,
+  "calibration_selective_fnr": 0.0625,
+  "definition": "active_tb",
+  "definition_images": 517,
+  "mode": "full",
+  "protocol": "paper1-protocol-v1.4",
+  "seeds": [
+    13,
+    42,
+    2027
+  ],
+  "temperature": 0.9130090840502443,
+  "threshold": 0.9398395500482918,
+  "zone_temperatures": [
+    0.8898260948122833,
+    0.9557012216659438,
+    0.7381794974553645,
+    0.8144425759606504,
+    0.6369936262431279,
+    0.695931841121552
+  ]
+}
