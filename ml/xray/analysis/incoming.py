@@ -19,7 +19,8 @@ from typing import Final
 from xray.train.protocol import BACKBONES, PRIMARY_BACKBONE, seeds_for
 
 _SAFE_NAME: Final = re.compile(
-    r"^[a-z0-9_]+-(crop|full)-\d+/(run\.json|selection\.npz|calibration\.npz|train\.npz)$"
+    r"^[a-z0-9_]+-(crop|full)-\d+/"
+    r"(run\.json|(selection|calibration|train|internal_test|shenzhen|montgomery)\.npz)$"
     r"|^quality/selection\.tsv$"
 )
 

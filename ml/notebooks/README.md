@@ -2,7 +2,7 @@
 
 The notebook [`engine_x_kaggle.ipynb`](engine_x_kaggle.ipynb) runs Stage 2 ML-1 and ML-2 on
 Kaggle's free GPU, using **public datasets only** (plan Section 10.4). It clones the reviewed code
-at the tag `engine-x-code-v0.8` and runs `python -m xray.train.cli` step by step. Every result
+at the tag `engine-x-code-v0.9` and runs `python -m xray.train.cli` step by step. Every result
 file records the protocol tag (`paper1-protocol-v1.4`) and the software versions.
 
 ## One-time setup (Saad)
@@ -52,7 +52,8 @@ version holds only the results and two data archives in `carry/` (about 8 GB, un
 
 A version saved with an older code tag can be resumed with a newer one when the decision log says
 the data steps did not change (for example `engine-x-code-v0.5` to `v0.6`, which only lowers the
-classifier's GPU memory, or `v0.6` to `v0.8`, which adds section 5b's quality gate inputs); the
+classifier's GPU memory, or `v0.6` to `v0.8`, which adds section 5b's quality gate inputs, or `v0.8` to `v0.9`, which
+adds section 5c's test-set scoring); the
 notebook prints a note when the tags differ. To move to a newer notebook, *File*, *Import
 Notebook* with the new `engine_x_kaggle.ipynb`, then attach the latest saved version as usual.
 
@@ -84,3 +85,13 @@ inside the notebook ([results guide](../results/README.md)).
 - Score the internal test or any external set. Those run once, after the protocol's thresholds
   are frozen (protocol Sections 5-6).
 - Commit model weights: they stay in the Kaggle outputs.
+
+## Test sets (section 5c, code v0.9)
+
+Once every classifier run is finished and the code version contains the committed frozen
+operating points (`ml/results/frozen/`, PR "Freeze the six Paper 1 operating points"), section 5c
+finds the lungs in the Shenzhen and Montgomery images once and scores every run on the TBX11K
+internal test and both external sets. With an older code tag it prints that the test sets wait
+and does nothing, so the order (freeze, commit, then score) is enforced by the code itself. The
+next `lungguard_runs.zip` then also holds each run's `internal_test.npz`, `shenzhen.npz` and
+`montgomery.npz`.
