@@ -39,6 +39,38 @@ export type AirSourceOut = {
 };
 
 /**
+ * AsthmaControlOut
+ *
+ * GINA 2026 symptom-control questions over the past 4 weeks (cited, not copied).
+ */
+export type AsthmaControlOut = {
+  /**
+   * Any Activity Limitation
+   */
+  any_activity_limitation: boolean;
+  /**
+   * Any Night Waking
+   */
+  any_night_waking: boolean;
+  /**
+   * Control
+   */
+  control: 'well_controlled' | 'partly_controlled' | 'uncontrolled';
+  /**
+   * Days Logged
+   */
+  days_logged: number;
+  /**
+   * Daytime Symptoms More Than Twice A Week
+   */
+  daytime_symptoms_more_than_twice_a_week: boolean;
+  /**
+   * Reliever More Than Twice A Week
+   */
+  reliever_more_than_twice_a_week: boolean;
+};
+
+/**
  * CaregiverLink
  */
 export type CaregiverLink = {
@@ -863,6 +895,141 @@ export type RespiratoryProfileUpdate = {
  * SourceKind
  */
 export type SourceKind = 'observation' | 'forecast';
+
+/**
+ * SymptomCheckIn
+ *
+ * One check-in from the phone; ``client_event_id`` makes a retried upload harmless (S24).
+ */
+export type SymptomCheckIn = {
+  /**
+   * Activity Limited
+   */
+  activity_limited: boolean;
+  /**
+   * Breathlessness
+   */
+  breathlessness: number;
+  /**
+   * Chest Tightness
+   */
+  chest_tightness: number;
+  /**
+   * Client Event Id
+   */
+  client_event_id: string;
+  /**
+   * Cough
+   */
+  cough: number;
+  /**
+   * Logged At
+   */
+  logged_at: string;
+  /**
+   * Night Waking
+   */
+  night_waking: boolean;
+  /**
+   * Reliever Uses
+   */
+  reliever_uses: number;
+  /**
+   * Wheeze
+   */
+  wheeze: number;
+};
+
+/**
+ * SymptomEntry
+ */
+export type SymptomEntry = {
+  /**
+   * Activity Limited
+   */
+  activity_limited: boolean;
+  /**
+   * Breathlessness
+   */
+  breathlessness: number;
+  /**
+   * Chest Tightness
+   */
+  chest_tightness: number;
+  /**
+   * Client Event Id
+   */
+  client_event_id: string;
+  /**
+   * Cough
+   */
+  cough: number;
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Logged At
+   */
+  logged_at: string;
+  /**
+   * Night Waking
+   */
+  night_waking: boolean;
+  /**
+   * Reliever Uses
+   */
+  reliever_uses: number;
+  /**
+   * Score
+   */
+  score: number;
+  /**
+   * Wheeze
+   */
+  wheeze: number;
+};
+
+/**
+ * SymptomHistory
+ */
+export type SymptomHistory = {
+  asthma_control: AsthmaControlOut | null;
+  /**
+   * Entries
+   */
+  entries: SymptomEntry[];
+  trend: SymptomTrend;
+};
+
+/**
+ * SymptomSaved
+ */
+export type SymptomSaved = {
+  entry: SymptomEntry;
+  /**
+   * Status
+   */
+  status: 'stored' | 'already_stored';
+};
+
+/**
+ * SymptomTrend
+ */
+export type SymptomTrend = {
+  /**
+   * Direction
+   */
+  direction: 'better' | 'same' | 'worse' | 'not_enough_data';
+  /**
+   * Last 7 Days Average
+   */
+  last_7_days_average: number | null;
+  /**
+   * Previous 7 Days Average
+   */
+  previous_7_days_average: number | null;
+};
 
 /**
  * TokenPair
@@ -1736,6 +1903,47 @@ export type RevokeShareResponses = {
 };
 
 export type RevokeShareResponse = RevokeShareResponses[keyof RevokeShareResponses];
+
+export type SymptomHistoryData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v1/me/symptoms';
+};
+
+export type SymptomHistoryResponses = {
+  /**
+   * Successful Response
+   */
+  200: SymptomHistory;
+};
+
+export type SymptomHistoryResponse = SymptomHistoryResponses[keyof SymptomHistoryResponses];
+
+export type AddSymptomsData = {
+  body: SymptomCheckIn;
+  path?: never;
+  query?: never;
+  url: '/api/v1/me/symptoms';
+};
+
+export type AddSymptomsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type AddSymptomsError = AddSymptomsErrors[keyof AddSymptomsErrors];
+
+export type AddSymptomsResponses = {
+  /**
+   * Successful Response
+   */
+  201: SymptomSaved;
+};
+
+export type AddSymptomsResponse = AddSymptomsResponses[keyof AddSymptomsResponses];
 
 export type ComparePlanData = {
   body: PlanRequest;

@@ -63,6 +63,50 @@
         "title": "AirSourceOut",
         "type": "object"
       },
+      "AsthmaControlOut": {
+        "description": "GINA 2026 symptom-control questions over the past 4 weeks (cited, not copied).",
+        "properties": {
+          "any_activity_limitation": {
+            "title": "Any Activity Limitation",
+            "type": "boolean"
+          },
+          "any_night_waking": {
+            "title": "Any Night Waking",
+            "type": "boolean"
+          },
+          "control": {
+            "enum": [
+              "well_controlled",
+              "partly_controlled",
+              "uncontrolled"
+            ],
+            "title": "Control",
+            "type": "string"
+          },
+          "days_logged": {
+            "title": "Days Logged",
+            "type": "integer"
+          },
+          "daytime_symptoms_more_than_twice_a_week": {
+            "title": "Daytime Symptoms More Than Twice A Week",
+            "type": "boolean"
+          },
+          "reliever_more_than_twice_a_week": {
+            "title": "Reliever More Than Twice A Week",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "control",
+          "daytime_symptoms_more_than_twice_a_week",
+          "any_night_waking",
+          "reliever_more_than_twice_a_week",
+          "any_activity_limitation",
+          "days_logged"
+        ],
+        "title": "AsthmaControlOut",
+        "type": "object"
+      },
       "CaregiverLink": {
         "properties": {
           "caregiver_id": {
@@ -1572,6 +1616,234 @@
         "title": "SourceKind",
         "type": "string"
       },
+      "SymptomCheckIn": {
+        "additionalProperties": false,
+        "description": "One check-in from the phone; ``client_event_id`` makes a retried upload harmless (S24).",
+        "properties": {
+          "activity_limited": {
+            "title": "Activity Limited",
+            "type": "boolean"
+          },
+          "breathlessness": {
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Breathlessness",
+            "type": "integer"
+          },
+          "chest_tightness": {
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Chest Tightness",
+            "type": "integer"
+          },
+          "client_event_id": {
+            "format": "uuid",
+            "title": "Client Event Id",
+            "type": "string"
+          },
+          "cough": {
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Cough",
+            "type": "integer"
+          },
+          "logged_at": {
+            "format": "date-time",
+            "title": "Logged At",
+            "type": "string"
+          },
+          "night_waking": {
+            "title": "Night Waking",
+            "type": "boolean"
+          },
+          "reliever_uses": {
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Reliever Uses",
+            "type": "integer"
+          },
+          "wheeze": {
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Wheeze",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "client_event_id",
+          "logged_at",
+          "wheeze",
+          "cough",
+          "breathlessness",
+          "chest_tightness",
+          "night_waking",
+          "activity_limited",
+          "reliever_uses"
+        ],
+        "title": "SymptomCheckIn",
+        "type": "object"
+      },
+      "SymptomEntry": {
+        "properties": {
+          "activity_limited": {
+            "title": "Activity Limited",
+            "type": "boolean"
+          },
+          "breathlessness": {
+            "title": "Breathlessness",
+            "type": "integer"
+          },
+          "chest_tightness": {
+            "title": "Chest Tightness",
+            "type": "integer"
+          },
+          "client_event_id": {
+            "format": "uuid",
+            "title": "Client Event Id",
+            "type": "string"
+          },
+          "cough": {
+            "title": "Cough",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "logged_at": {
+            "format": "date-time",
+            "title": "Logged At",
+            "type": "string"
+          },
+          "night_waking": {
+            "title": "Night Waking",
+            "type": "boolean"
+          },
+          "reliever_uses": {
+            "title": "Reliever Uses",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "wheeze": {
+            "title": "Wheeze",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "client_event_id",
+          "logged_at",
+          "wheeze",
+          "cough",
+          "breathlessness",
+          "chest_tightness",
+          "night_waking",
+          "activity_limited",
+          "reliever_uses",
+          "score"
+        ],
+        "title": "SymptomEntry",
+        "type": "object"
+      },
+      "SymptomHistory": {
+        "properties": {
+          "asthma_control": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AsthmaControlOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/SymptomEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "trend": {
+            "$ref": "#/components/schemas/SymptomTrend"
+          }
+        },
+        "required": [
+          "entries",
+          "trend",
+          "asthma_control"
+        ],
+        "title": "SymptomHistory",
+        "type": "object"
+      },
+      "SymptomSaved": {
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/SymptomEntry"
+          },
+          "status": {
+            "enum": [
+              "stored",
+              "already_stored"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entry",
+          "status"
+        ],
+        "title": "SymptomSaved",
+        "type": "object"
+      },
+      "SymptomTrend": {
+        "properties": {
+          "direction": {
+            "enum": [
+              "better",
+              "same",
+              "worse",
+              "not_enough_data"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "last_7_days_average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last 7 Days Average"
+          },
+          "previous_7_days_average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous 7 Days Average"
+          }
+        },
+        "required": [
+          "direction",
+          "last_7_days_average",
+          "previous_7_days_average"
+        ],
+        "title": "SymptomTrend",
+        "type": "object"
+      },
       "TokenPair": {
         "properties": {
           "access_token": {
@@ -2993,6 +3265,78 @@
         "summary": "Revoke Share",
         "tags": [
           "sharing"
+        ]
+      }
+    },
+    "/api/v1/me/symptoms": {
+      "get": {
+        "description": "The last 4 weeks of check-ins (newest first), the 7-day trend and, for people who report\nasthma, the GINA symptom-control check.",
+        "operationId": "symptom_history",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SymptomHistory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Symptom History",
+        "tags": [
+          "companion"
+        ]
+      },
+      "post": {
+        "description": "Store a daily health check. The same ``client_event_id`` again stores nothing new (200).",
+        "operationId": "add_symptoms",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SymptomCheckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SymptomSaved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add Symptoms",
+        "tags": [
+          "companion"
         ]
       }
     },

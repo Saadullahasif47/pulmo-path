@@ -1,7 +1,7 @@
 """Public interface of the companion domain: the patient's lung profile and peak-flow log."""
 
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Final, Literal
 
 from pydantic import TypeAdapter
@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from app.core.db import transaction
 from app.core.errors import AppError
 from app.core.principal import Principal
-from app.domains.companion import repo
+from app.domains.companion import health_check, repo
 from app.domains.companion.engine import (
     care_referral_first,
     is_in_the_future,
@@ -20,6 +20,7 @@ from app.domains.companion.engine import (
     tb_test_advised,
 )
 from app.domains.companion.schemas import (
+    AsthmaControlOut,
     LungProfile,
     LungProfileUpdate,
     PeakFlowEntry,
@@ -27,6 +28,11 @@ from app.domains.companion.schemas import (
     PeakFlowSaved,
     RespiratoryProfile,
     RespiratoryProfileUpdate,
+    SymptomCheckIn,
+    SymptomEntry,
+    SymptomHistory,
+    SymptomSaved,
+    SymptomTrend,
     TbHistory,
 )
 
@@ -91,6 +97,42 @@ def _respiratory(row: RowMapping | None) -> RespiratoryProfile:
     )
 
 
+def _symptom_entry(row: RowMapping) -> SymptomEntry:
+    levels = [row["wheeze"], row["cough"], row["breathlessness"], row["chest_tightness"]]
+    return SymptomEntry(
+        id=row["id"],
+        client_event_id=row["client_event_id"],
+        logged_at=row["logged_at"],
+        wheeze=row["wheeze"],
+        cough=row["cough"],
+        breathlessness=row["breathlessness"],
+        chest_tightness=row["chest_tightness"],
+        night_waking=row["night_waking"],
+        activity_limited=row["activity_limited"],
+        reliever_uses=row["reliever_doses"],
+        score=sum(levels),
+    )
+
+
+def _days(entries: list[SymptomEntry]) -> list[health_check.Day]:
+    """One day per calendar day (UTC+5, Pakistan); the latest check-in of a day stands."""
+    pakistan = timedelta(hours=5)
+    latest: dict[date, SymptomEntry] = {}
+    for entry in sorted(entries, key=lambda e: e.logged_at):
+        latest[(entry.logged_at.astimezone(UTC) + pakistan).date()] = entry
+    return [
+        health_check.Day(
+            on=on,
+            score=entry.score,
+            any_daytime_symptom=entry.score > 0,
+            night_waking=entry.night_waking,
+            activity_limited=entry.activity_limited,
+            reliever_uses=entry.reliever_uses,
+        )
+        for on, entry in latest.items()
+    ]
+
+
 class CompanionService:
     def __init__(self, engine: AsyncEngine, clock: Callable[[], datetime] = _utc_now) -> None:
         self._engine = engine
@@ -130,6 +172,66 @@ class CompanionService:
         async with transaction(self._engine, principal.user_id) as connection:
             row = await repo.set_respiratory_profile(connection, principal.user_id, values)
         return _respiratory(row)
+
+    async def add_symptoms(self, principal: Principal, check_in: SymptomCheckIn) -> SymptomSaved:
+        if is_in_the_future(check_in.logged_at, self._clock()):
+            raise AppError(
+                "logged_in_future",
+                "The check-in's time is in the future. Check the phone's clock.",
+                status_code=422,
+            )
+        values: dict[str, object] = {
+            "event": check_in.client_event_id,
+            "logged_at": check_in.logged_at,
+            "wheeze": check_in.wheeze,
+            "cough": check_in.cough,
+            "breathlessness": check_in.breathlessness,
+            "chest_tightness": check_in.chest_tightness,
+            "night_waking": check_in.night_waking,
+            "activity_limited": check_in.activity_limited,
+            "reliever": check_in.reliever_uses,
+        }
+        async with transaction(self._engine, principal.user_id) as connection:
+            row = await repo.insert_symptoms(connection, principal.user_id, values)
+            if row is None:
+                row = await repo.symptoms_by_event(
+                    connection, principal.user_id, check_in.client_event_id
+                )
+                return SymptomSaved(entry=_symptom_entry(row), status="already_stored")
+        return SymptomSaved(entry=_symptom_entry(row), status="stored")
+
+    async def symptom_history(self, principal: Principal) -> SymptomHistory:
+        now = self._clock()
+        since = now - timedelta(days=health_check.WINDOW_DAYS)
+        async with transaction(self._engine, principal.user_id) as connection:
+            rows = await repo.recent_symptoms(connection, principal.user_id, since)
+            profile = await repo.respiratory_profile(connection, principal.user_id)
+        entries = [_symptom_entry(row) for row in rows]
+        days = _days(entries)
+        today = (now.astimezone(UTC) + timedelta(hours=5)).date()
+        found = health_check.trend(days, today)
+        has_asthma = profile is not None and "asthma" in list(profile["comorbidities"])
+        control = health_check.asthma_control(days, today) if has_asthma else None
+        return SymptomHistory(
+            entries=entries,
+            trend=SymptomTrend(
+                direction=found.direction,
+                last_7_days_average=found.last_7_days_average,
+                previous_7_days_average=found.previous_7_days_average,
+            ),
+            asthma_control=AsthmaControlOut(
+                control=control.control,
+                daytime_symptoms_more_than_twice_a_week=(
+                    control.daytime_symptoms_more_than_twice_a_week
+                ),
+                any_night_waking=control.any_night_waking,
+                reliever_more_than_twice_a_week=control.reliever_more_than_twice_a_week,
+                any_activity_limitation=control.any_activity_limitation,
+                days_logged=control.days_logged,
+            )
+            if control is not None
+            else None,
+        )
 
     async def add_peak_flow(self, principal: Principal, entry: PeakFlowEntry) -> PeakFlowSaved:
         if is_in_the_future(entry.measured_at, self._clock()):

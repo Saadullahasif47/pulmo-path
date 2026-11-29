@@ -268,3 +268,22 @@ symptoms. Every list is limited to the app's codes by a database check.
 - **Example screen:** "My X-rays" can show the result screen with made-up values, always under an
   "EXAMPLE ONLY: this is not your result" banner, for demonstrations. It is never stored or shown
   as anyone's result.
+
+## 2026-11-30 — the daily health check (Saad's decision)
+
+The plan's tracker had the symptom log waiting for clinician-written questions and a scale (G2).
+Saad asked for it now, from published sources; the partner doctor can replace it.
+
+- **Questions** (`POST /me/symptoms`, the existing `symptom_logs` table; migration 0010 adds the
+  ranges): wheeze, cough, shortness of breath and chest tightness, each none, mild, moderate or
+  severe (0-3); night waking; activity limitation; times the reliever was used for symptoms
+  (never a dose). Stored once per client event (S24), saved offline first on the phone.
+- **Trend** (`GET /me/symptoms`): the average daily score (0-12) of the last 7 days against the 7
+  before; only the direction is stated, with the averages; no clinical cut-off.
+- **Asthma symptom control**, only for people who report asthma: the four symptom-control
+  questions of the Global Initiative for Asthma over the past 4 weeks (GINA 2026 Strategy Report,
+  cited, not copied: source register S14): daytime symptoms more than twice a week, any night
+  waking, reliever needed for symptoms more than twice a week, any activity limitation; none:
+  well controlled, one or two: partly, three or four: uncontrolled. Weekly rates come from the
+  logged days; fewer than 14 logged days in 4 weeks gives no answer. When not well controlled the
+  app advises seeing the doctor to review treatment and not changing medicines alone.

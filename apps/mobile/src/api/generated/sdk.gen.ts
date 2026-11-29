@@ -6,6 +6,9 @@ import type {
   AddPeakFlowData,
   AddPeakFlowErrors,
   AddPeakFlowResponses,
+  AddSymptomsData,
+  AddSymptomsErrors,
+  AddSymptomsResponses,
   CaregiverLinksData,
   CaregiverLinksResponses,
   ClinicPatientsData,
@@ -81,6 +84,8 @@ import type {
   SubmitData,
   SubmitErrors,
   SubmitResponses,
+  SymptomHistoryData,
+  SymptomHistoryResponses,
   TotpSetupData,
   TotpSetupResponses,
   TotpVerifyData,
@@ -569,6 +574,39 @@ export const revokeShare = <ThrowOnError extends boolean = false>(
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/me/shares/{share_id}',
     ...options,
+  });
+
+/**
+ * Symptom History
+ *
+ * The last 4 weeks of check-ins (newest first), the 7-day trend and, for people who report
+ * asthma, the GINA symptom-control check.
+ */
+export const symptomHistory = <ThrowOnError extends boolean = false>(
+  options?: Options<SymptomHistoryData, ThrowOnError>,
+): RequestResult<SymptomHistoryResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<SymptomHistoryResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/symptoms',
+    ...options,
+  });
+
+/**
+ * Add Symptoms
+ *
+ * Store a daily health check. The same ``client_event_id`` again stores nothing new (200).
+ */
+export const addSymptoms = <ThrowOnError extends boolean = false>(
+  options: Options<AddSymptomsData, ThrowOnError>,
+): RequestResult<AddSymptomsResponses, AddSymptomsErrors, ThrowOnError> =>
+  (options.client ?? client).post<AddSymptomsResponses, AddSymptomsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/me/symptoms',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
   });
 
 /**
