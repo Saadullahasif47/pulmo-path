@@ -15,6 +15,19 @@ Score files from the Kaggle notebook (`runs/*/*.npz`, `run.json`) arrive in
 
    It refuses a file whose hash differs or that the manifest does not list, and prints the runs
    present and the protocol runs still missing.
+
+**All at once.** Once the zip with the test-set scores (code v0.9 or later) is checked and the
+frozen points are committed, one step runs every analysis below (evaluate for all six frozen
+points on the three test sets, RQ1, the report) and writes `summary.md`:
+
+```sh
+uv run --locked python -m xray.analysis.cli run-all \
+  --incoming ml/results_incoming --frozen ml/results/frozen --out ml/results/paper1
+```
+
+It refuses to start, writing nothing, if any score file or frozen point is missing. The steps
+it runs, one by one:
+
 1. **Freeze** each backbone x input on the calibration split. All the backbone's protocol seeds
    are needed and averaged: 5 for DenseNet-121 (13, 42, 2027, 7, 99), 3 for the exploratory
    backbones. The threshold and abstention band use the active-TB definition.
