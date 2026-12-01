@@ -105,7 +105,7 @@ classifier was trained, for the supervisor to see and change if needed:
 - Supervisor: which images the radiologist reads for the zone pilot and RQ3 (2026-11-29
   entry, LungGuard-Zone), before any reading.
 - Supervisor: Paper 1b, the training pool and held-out test sites, and the arms
-  ([protocol draft](../../ml/protocols/paper1b_protocol_v0.md)); Saad: access requests for the
+  ([protocol draft](../../ml/protocols/paper1b_protocol_v1.md)); Saad: access requests for the
   new datasets ([candidates](../data-governance/paper1b_dataset_candidates.md)).
 
 ## 2026-11-28 — DenseNet-121 memory on the Kaggle T4 (implementation, no protocol change)
@@ -296,7 +296,7 @@ Saad asked for it now, from published sources; the partner doctor can replace it
 Saad asked Claude to research and decide the Paper 1b design. The evidence review
 ([report](../research/tb_xray_generalization_evidence_2026-11-30.md), four parallel searches with
 sources) supports these decisions; the university supervisor reviews them before the protocol is
-frozen as v1 ([protocol draft v0.1](../../ml/protocols/paper1b_protocol_v0.md)).
+frozen as v1 ([protocol, now v1](../../ml/protocols/paper1b_protocol_v1.md)).
 
 | ID | Decision | Basis |
 | --- | --- | --- |
@@ -323,3 +323,16 @@ now as a recorded one-time exception: the lockfile pins `cross-spawn` 7.1.2 by i
 integrity hash (verified by `npm ci`), and an override lets `@hey-api/shared`, which asks for
 exactly 7.0.6, use it. The `.npmrc` cut-off itself is unchanged. Same helper dependencies and Node
 range as 7.0.6; generated API client unchanged; app tests pass.
+
+## 2026-12-01 — Paper 1b protocol frozen as v1
+
+[Protocol v1](../../ml/protocols/paper1b_protocol_v1.md) replaces draft v0.1 the same day, before
+any Paper 1b model is trained, and is tagged `paper1b-protocol-v1`. It fixes the arm settings
+(balanced sampling; histogram equalisation of the lung crop with gamma, blur and noise
+augmentation; the TorchXRayVision `densenet121-res224-all` start), seeds 13, 42 and 2027, and the
+arm A comparison on seed-averaged scores. Arm D's condition is met: Apache-2.0 code and no test
+set among the pretraining data. The TorchXRayVision package (1.5.7, published 2026-10-18, older
+than the two-week rule) is installed only in the Kaggle notebook to fetch its weights file, which
+it loads with Python pickling; that file comes from the library's own GitHub release, and our
+models are saved and loaded as plain state dicts. Models trained on the NLM sets are research
+only and are never exported for the app.
