@@ -4,7 +4,7 @@ Score files from the Kaggle notebook (`runs/*/*.npz`, `run.json`) arrive in
 `ml/results_incoming/`, which git ignores. They are analysed with the tested `xray` code only
 (protocol v1 with Amendments 1-4, tag `paper1-protocol-v1.4`).
 
-0. **Check what arrived.** The notebook's section 6 writes one file, `results/lungguard_runs.zip`
+1. **Check what arrived.** The notebook's section 6 writes one file, `results/lungguard_runs.zip`
    (every finished run's `run.json`, `selection.npz` and `calibration.npz`, with a SHA-256
    manifest; no model weights). Verify and unpack it:
 
