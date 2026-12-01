@@ -17,7 +17,7 @@ The label-definition mismatch is built into the data. TBX11K positives are "diag
 The decision depends on three properties: whether the TB label is bacteriological, whether the set shares images or source with another set, and whether a student in Pakistan can obtain it in time.
 
 | Dataset | Size / TB | Label standard | Access | Overlap risk | Recommended role |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | TBX11K | 11,200 imgs; 924 active TB, 212 latent, 54 both; 5,000 sick non-TB ([GitHub](https://github.com/yun-liu/Tuberculosis)) | Microbiology (smear + culture) ([arXiv 2307.02848](https://arxiv.org/html/2307.02848v1)) | CC BY 4.0, free; test labels hidden, scored via Codabench ([mmcheng.net/tb](https://mmcheng.net/tb/)) | Near-duplicates of NLM sets ([arXiv 2609.21763](https://arxiv.org/html/2609.21763v1)); `extra/` folder may hold MC/Shenzhen/DA/DB [UNVERIFIED - prior knowledge] | **Primary training** (train+val, de-duplicated, `extra/` excluded) |
 | Shenzhen | 662 ([arXiv 2307.02848](https://arxiv.org/abs/2307.02848)); 326 normal / 336 TB [UNVERIFIED - prior knowledge] | Bacteriological and/or clinical ([PMC7396903](https://pmc.ncbi.nlm.nih.gov/articles/PMC7396903)) | Free, NLM server ([NLM](https://data.lhncbc.nlm.nih.gov/public/Tuberculosis-Chest-X-ray-Datasets/index.html)) | Inside Rahman compilation, Kaggle mirrors, TBX11K stage-2 weights, Ark+ pretraining | **External test** (different hospital, same country as TBX11K) |
 | Montgomery | 138; 80 normal / 58 TB ([PMC9955202](https://pmc.ncbi.nlm.nih.gov/articles/PMC9955202)) | Not re-verified [UNVERIFIED] | Free, NLM server | Inside Rahman compilation; half used in TBX11K stage-2 | **External test** (true geographic shift, wide CIs) |
@@ -38,7 +38,7 @@ The recommended design has two tiers. **Tier 1, the continuity design:** train o
 ## Interventions ranked by evidence, not by novelty
 
 | Rank | Intervention | Evidence for cross-site effect | Expected value / cost on T4 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 1 | Clean evaluation: test-side de-duplication sensitivity analysis, 5 seeds, marker/text shortcut audit | De-dup moved external AUROC +0.05 to +0.10; external seed SD 0.035–0.075 ([arXiv 2609.21763](https://arxiv.org/html/2609.21763v1)) | Highest; cheap |
 | 2 | Multi-source training with prevalence balanced per source | Indirect: commercial multi-country CADs reach AUC ~0.90 on unseen Dhaka data ([arXiv 2006.05509](https://arxiv.org/abs/2006.05509v3)); caution: pooling raised internal but not unseen-site AUC in Zech ([PMC6219764](https://pmc.ncbi.nlm.nih.gov/articles/PMC6219764)) | High, untested in TB = publishable |
 | 3 | Lung cropping / masking | Ours: +0.064 (CI 0.015–0.111); +0.011 external in COVID ([PMC9628459](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9628459/)); HE + segmentation improved external generalization ([PMC10310063](https://pmc.ncbi.nlm.nih.gov/articles/PMC10310063)); TBX11K-trained lung-region U-Nets generalized better to Shenzhen/Montgomery (p<0.05) ([arXiv 2102.10607](https://arxiv.org/abs/2102.10607)) | Keep; add crop-vs-mask ablation |
