@@ -23,11 +23,17 @@ export const LANGUAGE_NAMES: Record<Locale, string> = {
 };
 
 const en = {
-  'app.name': 'LungGuard AI',
+  'app.name': 'Pulmo Path',
   'app.researchNotice': 'Research prototype. Not a diagnosis and not for clinical use.',
   'translation.draftNotice': 'This translation is a draft and has not been reviewed yet.',
   'language.title': 'Choose your language',
   'welcome.start': 'Get started',
+  'server.title': 'Demo server',
+  'server.hint':
+    'Type the laptop address on this Wi-Fi or hotspot, for example 192.168.43.20:8000.',
+  'server.save': 'Use this server',
+  'server.current': 'Now using {address}',
+  'server.invalid': 'That is not a server address. Type numbers like 192.168.43.20:8000.',
   'emergency.open': 'Emergency',
   'emergency.title': 'Emergency',
   'emergency.call': 'Call Rescue 1122',
@@ -35,11 +41,11 @@ const en = {
     'Emergency guidance approved by the partner doctor will appear here after sign-off.',
   'emergency.callUnavailable': 'This device cannot make calls. Dial 1122 from a phone.',
   'age.title': 'Your age',
-  'age.explanation': 'LungGuard is for adults aged 18 and over.',
+  'age.explanation': 'Pulmo Path is for adults aged 18 and over.',
   'age.birthYear': 'Year of birth',
   'age.confirmAdult': 'I am 18 or older',
   'age.continue': 'Continue',
-  'age.under18': 'LungGuard is for adults aged 18 and over, so an account cannot be created.',
+  'age.under18': 'Pulmo Path is for adults aged 18 and over, so an account cannot be created.',
   'age.invalidYear': 'Enter a valid year of birth.',
   'age.confirmationNeeded': 'Please confirm that you are 18 or older.',
   'signIn.title': 'Sign in with your mobile number',
@@ -65,7 +71,7 @@ const en = {
   'error.rateLimited': 'Too many tries. Please wait a while and try again.',
   'error.birthYearRequired': 'This number has no account yet. Enter your year of birth first.',
   'error.accountUnavailable': 'This account cannot sign in.',
-  'error.network': 'LungGuard could not be reached. Check the internet connection and try again.',
+  'error.network': 'Pulmo Path could not be reached. Check the internet connection and try again.',
   'error.generic': 'Something went wrong. Please try again.',
   'planner.title': 'Smog Planner',
   'planner.intro':
@@ -194,11 +200,16 @@ export type MessageKey = keyof typeof en;
 export type Messages = Record<MessageKey, string>;
 
 const ur: Messages = {
-  'app.name': 'LungGuard AI',
+  'app.name': 'Pulmo Path',
   'app.researchNotice': 'تحقیقی نمونہ۔ یہ تشخیص نہیں ہے اور طبی استعمال کے لیے نہیں ہے۔',
   'translation.draftNotice': 'یہ ترجمہ ابتدائی مسودہ ہے اور ابھی اس کا جائزہ نہیں لیا گیا۔',
   'language.title': 'اپنی زبان منتخب کریں',
   'welcome.start': 'شروع کریں',
+  'server.title': 'ڈیمو سرور',
+  'server.hint': 'اس وائی فائی یا ہاٹ اسپاٹ پر لیپ ٹاپ کا پتہ لکھیں، مثلاً 192.168.43.20:8000۔',
+  'server.save': 'یہ سرور استعمال کریں',
+  'server.current': 'اب استعمال ہو رہا ہے: {address}',
+  'server.invalid': 'یہ سرور کا پتہ نہیں ہے۔ اس طرح کے نمبر لکھیں: 192.168.43.20:8000۔',
   'emergency.open': 'ایمرجنسی',
   'emergency.title': 'ایمرجنسی',
   'emergency.call': 'ریسکیو 1122 کو کال کریں',
@@ -206,12 +217,12 @@ const ur: Messages = {
     'پارٹنر ڈاکٹر کی منظوری کے بعد ایمرجنسی کی ہدایات یہاں دکھائی جائیں گی۔',
   'emergency.callUnavailable': 'یہ ڈیوائس کال نہیں کر سکتی۔ کسی فون سے 1122 ملائیں۔',
   'age.title': 'آپ کی عمر',
-  'age.explanation': 'LungGuard صرف 18 سال یا اس سے زیادہ عمر کے بالغ افراد کے لیے ہے۔',
+  'age.explanation': 'Pulmo Path صرف 18 سال یا اس سے زیادہ عمر کے بالغ افراد کے لیے ہے۔',
   'age.birthYear': 'پیدائش کا سال',
   'age.confirmAdult': 'میری عمر 18 سال یا اس سے زیادہ ہے',
   'age.continue': 'آگے بڑھیں',
   'age.under18':
-    'LungGuard صرف 18 سال یا اس سے زیادہ عمر کے بالغ افراد کے لیے ہے، اس لیے اکاؤنٹ نہیں بنایا جا سکتا۔',
+    'Pulmo Path صرف 18 سال یا اس سے زیادہ عمر کے بالغ افراد کے لیے ہے، اس لیے اکاؤنٹ نہیں بنایا جا سکتا۔',
   'age.invalidYear': 'پیدائش کا درست سال درج کریں۔',
   'age.confirmationNeeded': 'براہ کرم تصدیق کریں کہ آپ کی عمر 18 سال یا اس سے زیادہ ہے۔',
   'signIn.title': 'اپنے موبائل نمبر سے سائن اِن کریں',
@@ -238,7 +249,7 @@ const ur: Messages = {
   'error.birthYearRequired':
     'اس نمبر کا ابھی کوئی اکاؤنٹ نہیں ہے۔ پہلے اپنی پیدائش کا سال درج کریں۔',
   'error.accountUnavailable': 'یہ اکاؤنٹ سائن اِن نہیں کر سکتا۔',
-  'error.network': 'LungGuard سے رابطہ نہیں ہو سکا۔ انٹرنیٹ کنکشن چیک کر کے دوبارہ کوشش کریں۔',
+  'error.network': 'Pulmo Path سے رابطہ نہیں ہو سکا۔ انٹرنیٹ کنکشن چیک کر کے دوبارہ کوشش کریں۔',
   'error.generic': 'کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔',
   'planner.title': 'اسموگ پلانر',
   'planner.intro':
@@ -362,12 +373,18 @@ const ur: Messages = {
 };
 
 const urLatn: Messages = {
-  'app.name': 'LungGuard AI',
+  'app.name': 'Pulmo Path',
   'app.researchNotice':
     'Tehqeeqi namoona. Yeh tashkhees nahin hai aur tibbi istemal ke liye nahin hai.',
   'translation.draftNotice': 'Yeh tarjuma ibtidai masauda hai aur abhi iska jaiza nahin liya gaya.',
   'language.title': 'Apni zabaan chunein',
   'welcome.start': 'Shuru karein',
+  'server.title': 'Demo server',
+  'server.hint': 'Is Wi-Fi ya hotspot par laptop ka address likhein, maslan 192.168.43.20:8000.',
+  'server.save': 'Yeh server istemal karein',
+  'server.current': 'Ab istemal ho raha hai: {address}',
+  'server.invalid':
+    'Yeh server ka address nahi hai. Is tarah ke number likhein: 192.168.43.20:8000.',
   'emergency.open': 'Emergency',
   'emergency.title': 'Emergency',
   'emergency.call': 'Rescue 1122 ko call karein',
@@ -375,12 +392,12 @@ const urLatn: Messages = {
     'Partner doctor ki manzoori ke baad emergency ki hidayaat yahan dikhai jayengi.',
   'emergency.callUnavailable': 'Yeh device call nahin kar sakti. Kisi phone se 1122 milayein.',
   'age.title': 'Aap ki umar',
-  'age.explanation': 'LungGuard sirf 18 saal ya us se zyada umar ke baaligh afraad ke liye hai.',
+  'age.explanation': 'Pulmo Path sirf 18 saal ya us se zyada umar ke baaligh afraad ke liye hai.',
   'age.birthYear': 'Paidaish ka saal',
   'age.confirmAdult': 'Meri umar 18 saal ya us se zyada hai',
   'age.continue': 'Aage barhein',
   'age.under18':
-    'LungGuard sirf 18 saal ya us se zyada umar ke baaligh afraad ke liye hai, is liye account nahin banaya ja sakta.',
+    'Pulmo Path sirf 18 saal ya us se zyada umar ke baaligh afraad ke liye hai, is liye account nahin banaya ja sakta.',
   'age.invalidYear': 'Paidaish ka durust saal darj karein.',
   'age.confirmationNeeded':
     'Barah-e-karam tasdeeq karein ke aap ki umar 18 saal ya us se zyada hai.',
@@ -409,7 +426,7 @@ const urLatn: Messages = {
     'Is number ka abhi koi account nahin hai. Pehle apni paidaish ka saal darj karein.',
   'error.accountUnavailable': 'Yeh account sign in nahin kar sakta.',
   'error.network':
-    'LungGuard se rabta nahin ho saka. Internet connection check kar ke dobara koshish karein.',
+    'Pulmo Path se rabta nahin ho saka. Internet connection check kar ke dobara koshish karein.',
   'error.generic': 'Kuch ghalat ho gaya. Dobara koshish karein.',
   'planner.title': 'Smog Planner',
   'planner.intro':

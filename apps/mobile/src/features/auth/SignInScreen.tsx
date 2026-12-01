@@ -22,7 +22,7 @@ const ERRORS: Record<string, MessageKey> = {
 };
 
 const DEVICE = {
-  label: 'LungGuard app',
+  label: 'Pulmo Path app',
   platform: Platform.OS === 'ios' ? 'ios' : Platform.OS === 'web' ? 'web' : 'android',
 } as const;
 

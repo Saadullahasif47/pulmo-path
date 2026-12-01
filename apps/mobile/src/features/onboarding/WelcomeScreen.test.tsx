@@ -17,6 +17,19 @@ describe('WelcomeScreen', () => {
     expect(screen.getByText(MESSAGES['ur-PK']['translation.draftNotice'])).toBeTruthy();
   });
 
+  it('shows the demo server box only when asked (sandbox builds)', async () => {
+    const en = MESSAGES['en-PK'];
+    await renderScreen(<WelcomeScreen onStart={jest.fn()} onEmergency={jest.fn()} />);
+    expect(screen.queryByText(en['server.hint'])).toBeNull();
+
+    await renderScreen(<WelcomeScreen onStart={jest.fn()} onEmergency={jest.fn()} demoServer />);
+    expect(screen.getByText(en['server.hint'])).toBeTruthy();
+    // This test build is not a sandbox build, so a typed address is refused.
+    await fireEvent.changeText(screen.getByPlaceholderText('192.168.43.20:8000'), '192.168.43.20');
+    await fireEvent.press(screen.getByRole('button', { name: en['server.save'] }));
+    expect(screen.getByText(en['server.invalid'])).toBeTruthy();
+  });
+
   it('always offers the emergency screen and the start', async () => {
     const onStart = jest.fn();
     const onEmergency = jest.fn();

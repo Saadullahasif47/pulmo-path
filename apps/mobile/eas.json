@@ -1,0 +1,18 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "demo": {
+      "distribution": "internal",
+      "node": "24.16.0",
+      "android": { "buildType": "apk" },
+      "env": { "LUNGGUARD_SANDBOX": "1" }
+    },
+    "production": {
+      "node": "24.16.0",
+      "android": { "buildType": "app-bundle" }
+    }
+  }
+}

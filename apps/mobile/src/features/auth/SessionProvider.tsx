@@ -11,6 +11,8 @@ import {
 import { configureApi } from '../../api/config';
 import { call } from '../../api/errors';
 import { refresh, signOut as signOutApi } from '../../api/generated';
+import { restoreServerAddress } from '../../api/serverAddress';
+import { secureKeyValueStore } from '../../storage/secureKeyValueStore';
 import { secureTokenStore } from '../../storage/secureTokenStore';
 import { Session, type TokenPair } from './session';
 
@@ -36,9 +38,12 @@ export function SessionProvider({ children, session }: { children: ReactNode; se
   useEffect(() => {
     configureApi(() => session.accessToken());
     let active = true;
-    void session.restore().then((restored) => {
-      if (active) setStatus(restored ? 'signed_in' : 'signed_out');
-    });
+    // A demo build first goes back to the server typed in on this phone, then restores the session.
+    void restoreServerAddress(secureKeyValueStore)
+      .then(() => session.restore())
+      .then((restored) => {
+        if (active) setStatus(restored ? 'signed_in' : 'signed_out');
+      });
     return () => {
       active = false;
     };
