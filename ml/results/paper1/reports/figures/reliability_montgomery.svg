@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 420" width="520" height="420" role="img" font-family="Helvetica, Arial, sans-serif">
+<title>Reliability, montgomery</title>
+<desc>Reliability, montgomery: Lung crop, Full image</desc>
+<rect x="0" y="0" width="520" height="420" fill="#FFFFFF"/>
+<text x="260.0" y="24" text-anchor="middle" font-size="15" font-weight="bold">Reliability, montgomery</text>
+<line x1="64.0" y1="40" x2="64.0" y2="364" stroke="#E3E7E8"/>
+<text x="64.0" y="382" text-anchor="middle" font-size="11">0.0</text>
+<line x1="64" y1="364.0" x2="504" y2="364.0" stroke="#E3E7E8"/>
+<text x="56" y="368.0" text-anchor="end" font-size="11">0.00</text>
+<line x1="152.0" y1="40" x2="152.0" y2="364" stroke="#E3E7E8"/>
+<text x="152.0" y="382" text-anchor="middle" font-size="11">0.2</text>
+<line x1="64" y1="299.2" x2="504" y2="299.2" stroke="#E3E7E8"/>
+<text x="56" y="303.2" text-anchor="end" font-size="11">0.20</text>
+<line x1="240.0" y1="40" x2="240.0" y2="364" stroke="#E3E7E8"/>
+<text x="240.0" y="382" text-anchor="middle" font-size="11">0.4</text>
+<line x1="64" y1="234.4" x2="504" y2="234.4" stroke="#E3E7E8"/>
+<text x="56" y="238.4" text-anchor="end" font-size="11">0.40</text>
+<line x1="328.0" y1="40" x2="328.0" y2="364" stroke="#E3E7E8"/>
+<text x="328.0" y="382" text-anchor="middle" font-size="11">0.6</text>
+<line x1="64" y1="169.6" x2="504" y2="169.6" stroke="#E3E7E8"/>
+<text x="56" y="173.6" text-anchor="end" font-size="11">0.60</text>
+<line x1="416.0" y1="40" x2="416.0" y2="364" stroke="#E3E7E8"/>
+<text x="416.0" y="382" text-anchor="middle" font-size="11">0.8</text>
+<line x1="64" y1="104.8" x2="504" y2="104.8" stroke="#E3E7E8"/>
+<text x="56" y="108.8" text-anchor="end" font-size="11">0.80</text>
+<line x1="504.0" y1="40" x2="504.0" y2="364" stroke="#E3E7E8"/>
+<text x="504.0" y="382" text-anchor="middle" font-size="11">1.0</text>
+<line x1="64" y1="40.0" x2="504" y2="40.0" stroke="#E3E7E8"/>
+<text x="56" y="44.0" text-anchor="end" font-size="11">1.00</text>
+<rect x="64" y="40" width="440" height="324" fill="none" stroke="#5B686B"/>
+<line x1="64" y1="364.0" x2="504.0" y2="40.0" stroke="#9AA8AB" stroke-dasharray="2 4"/>
+<polyline points="77.6,283.0 106.6,275.6 136.9,328.0 166.1,225.1 198.4,271.4 228.8,234.4 251.3,337.0 286.9,310.0 313.9,225.1 344.3,169.6 377.3,364.0 403.0,283.0 432.1,104.8 463.4,121.0 495.8,40.0" fill="none" stroke="#0F6F74" stroke-width="2"/>
+<circle cx="77.6" cy="283.0" r="3" fill="#0F6F74"/>
+<circle cx="106.6" cy="275.6" r="3" fill="#0F6F74"/>
+<circle cx="136.9" cy="328.0" r="3" fill="#0F6F74"/>
+<circle cx="166.1" cy="225.1" r="3" fill="#0F6F74"/>
+<circle cx="198.4" cy="271.4" r="3" fill="#0F6F74"/>
+<circle cx="228.8" cy="234.4" r="3" fill="#0F6F74"/>
+<circle cx="251.3" cy="337.0" r="3" fill="#0F6F74"/>
+<circle cx="286.9" cy="310.0" r="3" fill="#0F6F74"/>
+<circle cx="313.9" cy="225.1" r="3" fill="#0F6F74"/>
+<circle cx="344.3" cy="169.6" r="3" fill="#0F6F74"/>
+<circle cx="377.3" cy="364.0" r="3" fill="#0F6F74"/>
+<circle cx="403.0" cy="283.0" r="3" fill="#0F6F74"/>
+<circle cx="432.1" cy="104.8" r="3" fill="#0F6F74"/>
+<circle cx="463.4" cy="121.0" r="3" fill="#0F6F74"/>
+<circle cx="495.8" cy="40.0" r="3" fill="#0F6F74"/>
+<polyline points="73.5,277.0 104.5,234.4 138.0,256.0 161.3,161.5 197.1,148.0 225.3,121.0 264.4,40.0 283.3,202.0 308.5,148.0 349.4,40.0 372.9,40.0 423.7,40.0 452.9,40.0 500.8,40.0" fill="none" stroke="#B35C00" stroke-width="2" stroke-dasharray="6 4"/>
+<circle cx="73.5" cy="277.0" r="3" fill="#B35C00"/>
+<circle cx="104.5" cy="234.4" r="3" fill="#B35C00"/>
+<circle cx="138.0" cy="256.0" r="3" fill="#B35C00"/>
+<circle cx="161.3" cy="161.5" r="3" fill="#B35C00"/>
+<circle cx="197.1" cy="148.0" r="3" fill="#B35C00"/>
+<circle cx="225.3" cy="121.0" r="3" fill="#B35C00"/>
+<circle cx="264.4" cy="40.0" r="3" fill="#B35C00"/>
+<circle cx="283.3" cy="202.0" r="3" fill="#B35C00"/>
+<circle cx="308.5" cy="148.0" r="3" fill="#B35C00"/>
+<circle cx="349.4" cy="40.0" r="3" fill="#B35C00"/>
+<circle cx="372.9" cy="40.0" r="3" fill="#B35C00"/>
+<circle cx="423.7" cy="40.0" r="3" fill="#B35C00"/>
+<circle cx="452.9" cy="40.0" r="3" fill="#B35C00"/>
+<circle cx="500.8" cy="40.0" r="3" fill="#B35C00"/>
+<line x1="354" y1="56" x2="382" y2="56" stroke="#0F6F74" stroke-width="2"/>
+<text x="388" y="60" font-size="12">Lung crop</text>
+<line x1="354" y1="74" x2="382" y2="74" stroke="#B35C00" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="388" y="78" font-size="12">Full image</text>
+<text x="284.0" y="406" text-anchor="middle" font-size="12">Mean predicted probability</text>
+<text x="16" y="202.0" text-anchor="middle" font-size="12" transform="rotate(-90 16 202.0)">Observed TB rate</text>
+</svg>

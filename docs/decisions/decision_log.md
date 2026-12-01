@@ -309,4 +309,17 @@ frozen as v1 ([protocol draft v0.1](../../ml/protocols/paper1b_protocol_v0.md)).
 | P1B-7 | WHO terms for any clinical statement: at least 90% sensitivity and 70% specificity against a bacteriological reference, threshold calibrated locally | WHO 2021 Module 2; 2025 CAD policy statement |
 
 Open: the TBX11K licence differs between the register (CC BY-NC-SA 4.0) and the evidence review
-(CC BY 4.0); the official page is re-checked before v1.
+(CC BY 4.0). Re-checked on 2026-12-01: the dataset page states CC BY 4.0 and the code repository
+CC BY-NC-SA 4.0; the register keeps the stricter non-commercial reading.
+
+## 2026-12-01 — security fix allowed before the two-week rule (Saad's decision)
+
+`npm audit` reported a critical advisory in `cross-spawn` 7.0.6 (command injection on Windows when
+spawning batch files; [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)),
+reached only through development tools (the OpenAPI client generator, ESLint, Expo build helpers),
+and failing the required `mobile-quality` check on every pull request. The fixed release, 7.1.2,
+was published on 2026-11-29, newer than the `.npmrc` two-week cut-off. Saad chose to take the fix
+now as a recorded one-time exception: the lockfile pins `cross-spawn` 7.1.2 by its registry
+integrity hash (verified by `npm ci`), and an override lets `@hey-api/shared`, which asks for
+exactly 7.0.6, use it. The `.npmrc` cut-off itself is unchanged. Same helper dependencies and Node
+range as 7.0.6; generated API client unchanged; app tests pass.
