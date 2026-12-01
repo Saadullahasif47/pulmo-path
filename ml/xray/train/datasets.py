@@ -6,6 +6,10 @@ mapped back from the letterboxed mask. For the Pakistani-set check (DEC-22) the 
 be blanked first. Augmentation (training only): rotation up to 10 degrees,
 scale up to 10%, translation up to 5%, brightness and contrast up to 10%; never a flip. The
 photo-augmentation ablation adds perspective, blur, JPEG compression and a glare spot.
+
+Paper 1b (protocol paper1b v1 Section 5) adds three options: histogram equalisation of the lung
+crop before letterboxing (``harmonise``, train and test alike), scanner augmentation in training
+(gamma, blur, noise) and the TorchXRayVision input format (one channel in [-1024, 1024]).
 """
 
 from collections.abc import Callable, Sequence
@@ -18,20 +22,42 @@ from torch import Tensor
 from torch.utils.data import Dataset
 from torchvision.transforms import v2
 
-from xray.data.images import IMAGE_SIZE, Letterbox, blank_border, crop, load_grayscale
-from xray.train import protocol
+from xray.data.images import (
+    IMAGE_SIZE,
+    Letterbox,
+    blank_border,
+    crop,
+    equalise_histogram,
+    load_grayscale,
+)
+from xray.train import protocol, protocol1b
 from xray.train.protocol import InputMode
+from xray.train.protocol1b import Init
 from xray.train.records import Record
 
 
 class Sample(NamedTuple):
-    image: Tensor  # (3, size, size)
+    image: Tensor  # (3, size, size); (1, size, size) for the TorchXRayVision input
     label: Tensor  # () float
     zones: Tensor  # (6,) float
     position: int  # index of the record in the dataset
 
 
-def _augmentation(photo: bool) -> Callable[[Tensor], Tensor]:
+class _Gamma:
+    def __call__(self, image: Tensor) -> Tensor:
+        low, high = protocol1b.GAMMA_RANGE
+        gamma = low + (high - low) * float(torch.rand(()))
+        return torch.clamp(image, 0.0, 1.0) ** gamma
+
+
+class _Noise:
+    def __call__(self, image: Tensor) -> Tensor:
+        if torch.rand(()) >= protocol1b.NOISE_P:
+            return image
+        return torch.clamp(image + protocol1b.NOISE_STD * torch.randn_like(image), 0.0, 1.0)
+
+
+def _augmentation(photo: bool, scanner: bool = False) -> Callable[[Tensor], Tensor]:
     steps: list[Callable[[Tensor], Tensor]] = [
         v2.RandomAffine(
             degrees=protocol.ROTATION_DEGREES,
@@ -46,6 +72,9 @@ def _augmentation(photo: bool) -> Callable[[Tensor], Tensor]:
             v2.RandomApply([v2.GaussianBlur(kernel_size=5, sigma=(0.1, 2.0))], p=0.5),
             _Glare(p=0.3),
         ]
+    if scanner:
+        blur = v2.GaussianBlur(kernel_size=5, sigma=protocol1b.BLUR_SIGMA)
+        steps += [_Gamma(), v2.RandomApply([blur], p=protocol1b.BLUR_P), _Noise()]
 
     def apply(image: Tensor) -> Tensor:
         for step in steps:
@@ -79,7 +108,10 @@ def to_model_input(pixels: np.ndarray, size: int = IMAGE_SIZE) -> Tensor:
     return torch.from_numpy(box.apply(pixels.astype(np.float32)))[None]
 
 
-def normalise(gray: Tensor) -> Tensor:
+def normalise(gray: Tensor, init: Init = "imagenet") -> Tensor:
+    """ImageNet statistics on three channels, or TorchXRayVision's one channel in [-1024, 1024]."""
+    if init == "txv":
+        return (gray.clamp(0.0, 1.0) * 2.0 - 1.0) * 1024.0
     mean = torch.tensor(protocol.IMAGENET_MEAN).view(3, 1, 1)
     std = torch.tensor(protocol.IMAGENET_STD).view(3, 1, 1)
     return (gray.expand(3, -1, -1) - mean) / std
@@ -94,6 +126,9 @@ class ClassificationDataset(Dataset[Sample]):
         photo_augment: bool = False,
         size: int = IMAGE_SIZE,
         border: float = 0.0,
+        harmonise: bool = False,
+        scanner_augment: bool = False,
+        init: Init = "imagenet",
     ) -> None:
         if mode == "crop" and any(r.crop_box is None for r in records):
             raise ValueError("lung-crop inputs need a crop box for every record")
@@ -101,7 +136,9 @@ class ClassificationDataset(Dataset[Sample]):
         self.mode = mode
         self.size = size
         self.border = border  # share of each side blanked before cropping (DEC-22 check)
-        self.transform = _augmentation(photo_augment) if augment else None
+        self.harmonise = harmonise
+        self.init: Init = init
+        self.transform = _augmentation(photo_augment, scanner_augment) if augment else None
 
     def __len__(self) -> int:
         return len(self.records)
@@ -113,11 +150,13 @@ class ClassificationDataset(Dataset[Sample]):
             pixels = blank_border(pixels, self.border)
         if self.mode == "crop" and record.crop_box is not None:
             pixels = crop(pixels, record.crop_box)
+        if self.harmonise:
+            pixels = equalise_histogram(pixels)
         image = to_model_input(pixels, self.size)
         if self.transform is not None:
             image = self.transform(image)
         return Sample(
-            normalise(image),
+            normalise(image, self.init),
             torch.tensor(float(record.label)),
             torch.tensor(record.zones, dtype=torch.float32),
             index,

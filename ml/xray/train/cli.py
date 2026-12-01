@@ -30,6 +30,7 @@ from xray.data import chexmask, manifest, phash, sources, splits
 from xray.data.download import download_nlm
 from xray.data.images import IMAGE_SIZE, Letterbox, load_grayscale
 from xray.data.labels import Category, binary_label, external_category
+from xray.train import protocol1b
 from xray.train.protocol import BACKBONES, INPUT_MODES, PROTOCOL_TAG, seeds_for
 from xray.train.records import Record
 from xray.zones.geometry import Box, check_mask, lung_crop_box, zone_masks
@@ -385,8 +386,12 @@ def _records(split_file: Path, records_file: Path, root: Path, split: str) -> li
             continue  # images failing the mask check are rejected by the quality gate
         z = record["zones"]
         zones = (int(z["RU"]), int(z["RM"]), int(z["RL"]), int(z["LU"]), int(z["LM"]), int(z["LL"]))
+        if not record.get("zones_known", True):
+            zones = (-1, -1, -1, -1, -1, -1)  # a source without TB boxes: zone loss skips it
         category = Category(record["category"])
-        chosen.append(Record(path, root / path, int(label), zones, category, Box(*record["crop"])))
+        box = Box(*record["crop"])
+        source = str(record.get("source", ""))
+        chosen.append(Record(path, root / path, int(label), zones, category, box, source))
     return chosen
 
 
@@ -465,6 +470,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--size", type=int, default=IMAGE_SIZE)
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--no-pretrained", action="store_true", help="tests only")
+    p.add_argument("--arm", choices=tuple(protocol1b.ARMS), help="Paper 1b arm (protocol 1b v1)")
     p.set_defaults(run=cmd_cls_train)
 
     p = steps.add_parser("photo-kit", help="LungGuard-Photo capture kit for RQ2 (Section 7)")
@@ -490,7 +496,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = steps.add_parser("combine-sources", help="Paper 1b: one fold's training sources")
     p.add_argument(
-        "--config", required=True, help="JSON: sources with name, prefix, split_file, records"
+        "--config",
+        required=True,
+        help="JSON: sources with name, prefix, split_file, records and optional zone_labels",
     )
     p.add_argument("--out", required=True, help="folder for splits.tsv and records.json")
     p.set_defaults(run=cmd_combine_sources)
@@ -552,6 +560,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     return int(args.run(args))
 
 
+def _arm_fields(arm: protocol1b.Arm | None) -> dict[str, object]:
+    """run.json fields that say how a Paper 1b model was trained, and so how to feed it."""
+    if arm is None:
+        return {"protocol": PROTOCOL_TAG}
+    return {
+        "protocol": protocol1b.PROTOCOL_TAG,
+        "arm": arm.name,
+        "sampling": "balanced" if arm.balanced else "uniform",
+        "harmonise": arm.harmonise,
+        "scanner_augment": arm.scanner_augment,
+        "init": arm.init,
+    }
+
+
 def cmd_cls_train(args: argparse.Namespace) -> int:
     import torch
 
@@ -559,22 +581,44 @@ def cmd_cls_train(args: argparse.Namespace) -> int:
     from xray.train import loops
     from xray.train.datasets import ClassificationDataset
 
-    if int(args.seed) not in seeds_for(str(args.backbone)):
+    arm = None if args.arm is None else protocol1b.ARMS[args.arm]
+    if arm is not None:
+        if (args.backbone, args.mode) != (protocol1b.BACKBONE, protocol1b.MODE):
+            raise SystemExit("Paper 1b arms train DenseNet-121 on the lung crop only")
+        if int(args.seed) not in protocol1b.SEEDS:
+            raise SystemExit(f"seed {args.seed} is not a Paper 1b seed")
+    elif int(args.seed) not in seeds_for(str(args.backbone)):
         raise SystemExit(f"seed {args.seed} is not a protocol seed for {args.backbone}")
     split_file, records, root = Path(args.split_file), Path(args.records), Path(args.root)
     train = _records(split_file, records, root, "train")
     selection = _records(split_file, records, root, "selection")
+    weights = None
+    if arm is not None and arm.balanced:
+        weights = protocol1b.balanced_weights([r.source for r in train], [r.label for r in train])
+    harmonise = arm is not None and arm.harmonise
+    init: protocol1b.Init = "imagenet" if arm is None else arm.init
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = TbClassifier(args.backbone, pretrained=not args.no_pretrained)
+    model = TbClassifier(args.backbone, pretrained=not args.no_pretrained, init=init)
     result = loops.train_classifier(
         model,
-        ClassificationDataset(train, args.mode, augment=True, size=int(args.size)),
-        ClassificationDataset(selection, args.mode, augment=False, size=int(args.size)),
+        ClassificationDataset(
+            train,
+            args.mode,
+            augment=True,
+            size=int(args.size),
+            harmonise=harmonise,
+            scanner_augment=arm is not None and arm.scanner_augment,
+            init=init,
+        ),
+        ClassificationDataset(
+            selection, args.mode, augment=False, size=int(args.size), harmonise=harmonise, init=init
+        ),
         device,
         seed=int(args.seed),
         max_epochs=int(args.epochs),
         workers=int(args.workers),
         log=lambda entry: print(json.dumps(entry)),
+        sample_weights=weights,
     )
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -584,13 +628,14 @@ def cmd_cls_train(args: argparse.Namespace) -> int:
     _write_json(
         out / "run.json",
         {
-            "protocol": PROTOCOL_TAG,
+            **_arm_fields(arm),
             "step": "cls-train",
             "backbone": args.backbone,
             "mode": args.mode,
             "seed": int(args.seed),
             "split_file_sha256": manifest.sha256_file(split_file),
             "records_sha256": manifest.sha256_file(records),
+            "sources": json.loads(records.read_text(encoding="utf-8")).get("sources", []),
             "best_epoch": result.best_epoch,
             "selection_auroc": result.best_score,
             "history": result.history,
@@ -665,6 +710,7 @@ def cmd_combine_sources(args: argparse.Namespace) -> int:
             str(entry["prefix"]),
             multisource.read_rows(Path(entry["split_file"]).read_text(encoding="utf-8")),
             json.loads(Path(entry["records"]).read_text(encoding="utf-8"))["records"],
+            zone_labels=bool(entry.get("zone_labels", False)),
         )
         for entry in config["sources"]
     ]
@@ -719,11 +765,18 @@ def cmd_cls_predict(args: argparse.Namespace) -> int:
         raise SystemExit("the model's run.json names another backbone or input")
     chosen = _records(split_file, records, root, str(args.split))
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = TbClassifier(args.backbone, pretrained=False)
+    init = run.get("init", "imagenet")  # a Paper 1b model is fed as it was trained
+    model = TbClassifier(args.backbone, pretrained=False, init=init)
     model.load_state_dict(torch.load(Path(args.model), map_location=device, weights_only=True))
     model.to(device)
     data = ClassificationDataset(
-        chosen, args.mode, augment=False, size=int(args.size), border=float(args.border)
+        chosen,
+        args.mode,
+        augment=False,
+        size=int(args.size),
+        border=float(args.border),
+        harmonise=bool(run.get("harmonise", False)),
+        init=init,
     )
     scores = loops.predict(model, data, device, workers=0)
     order = scores.indices.tolist()
@@ -756,6 +809,8 @@ def cmd_onnx_export(args: argparse.Namespace) -> int:
     run = json.loads((weights.parent / "run.json").read_text(encoding="utf-8"))
     if (run["backbone"], run["mode"]) != (args.backbone, args.mode):
         raise SystemExit("the model's run.json names another backbone or input")
+    if "arm" in run:
+        raise SystemExit("Paper 1b models are research-only and are not exported for the app")
     chosen = _records(Path(args.split_file), Path(args.records), Path(args.root), str(args.split))
     chosen = chosen[: int(args.parity_images)]
     if not chosen:

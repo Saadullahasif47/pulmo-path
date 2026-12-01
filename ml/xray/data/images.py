@@ -122,3 +122,16 @@ def blank_border(pixels: Gray, share: float) -> Gray:
         out[:, :side] = 0
         out[:, cols - side :] = 0
     return out
+
+
+def equalise_histogram(pixels: Gray, bins: int = 256) -> Gray:
+    """Global histogram equalisation of a [0, 1] grayscale image (Paper 1b arms C and D)."""
+    levels = np.clip((pixels * (bins - 1)).round().astype(np.int64), 0, bins - 1)
+    counts = np.bincount(levels.ravel(), minlength=bins)
+    cdf = np.cumsum(counts).astype(np.float64)
+    low = cdf[counts > 0][0]
+    if cdf[-1] == low:
+        return np.zeros_like(pixels, dtype=np.float32)  # one grey level: nothing to spread
+    table = (cdf - low) / (cdf[-1] - low)
+    equalised: Gray = np.clip(table[levels], 0.0, 1.0).astype(np.float32)
+    return equalised

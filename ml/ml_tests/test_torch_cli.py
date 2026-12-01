@@ -135,6 +135,52 @@ def test_classifier_training_and_prediction_steps(tmp_path: Path) -> None:
         )
 
 
+def test_a_paper1b_arm_trains_on_sources_and_records_how_to_feed_the_model(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "imgs"
+    paths = _images(root, 8)
+    lines = [SPLIT_HEADER]
+    records = []
+    for i, path in enumerate(paths):
+        split = "train" if i < 4 else "selection"
+        lines.append(f"{split}\t{i % 2}\t{'0' * 64}\t{path}")
+        records.append(
+            {
+                "path": path,
+                "category": "tb_active" if i % 2 else "healthy",
+                "mask_ok": True,
+                "crop": [5, 5, 90, 75],
+                "zones": {"RU": i % 2, "RM": 0, "RL": 0, "LU": 0, "LM": 0, "LL": 0},
+                "source": "tbx11k" if i < 2 or i >= 4 else "montgomery",
+            }
+        )
+    (tmp_path / "splits.tsv").write_text("\n".join(lines) + "\n")
+    sources = ["tbx11k", "montgomery"]
+    (tmp_path / "records.json").write_text(json.dumps({"sources": sources, "records": records}))
+    common = ["--split-file", str(tmp_path / "splits.tsv")]
+    common += ["--records", str(tmp_path / "records.json"), "--root", str(root)]
+    common += ["--backbone", "densenet121", "--mode", "crop", "--size", "64"]
+    run_dir = tmp_path / "run"
+    train = ["cls-train", *common, "--seed", "13", "--out", str(run_dir), "--epochs", "1"]
+    train += ["--workers", "0", "--no-pretrained", "--arm", "D"]
+
+    with pytest.raises(SystemExit, match="not a Paper 1b seed"):
+        cli.main(["cls-train", *common, "--seed", "7", "--out", str(run_dir), "--arm", "D"])
+    assert cli.main(train) == 0
+    run = json.loads((run_dir / "run.json").read_text())
+    assert run["protocol"] == "paper1b-protocol-v1" and run["arm"] == "D"
+    assert (run["sampling"], run["harmonise"], run["init"]) == ("balanced", True, "txv")
+    assert run["sources"] == sources
+
+    out = tmp_path / "selection.npz"
+    predict = ["cls-predict", *common, "--model", str(run_dir / "model.pt")]
+    assert cli.main([*predict, "--split", "selection", "--out", str(out)]) == 0
+    assert load_scores(out).image_ids.tolist() == paths[4:]
+    with pytest.raises(SystemExit, match="research-only"):
+        cli.main(["onnx-export", *common, "--model", str(run_dir / "model.pt"), "--out", "x.onnx"])
+
+
 def test_the_onnx_export_matches_pytorch_and_writes_a_manifest(tmp_path: Path) -> None:
     pytest.importorskip("onnxruntime")
     root = tmp_path / "imgs"
