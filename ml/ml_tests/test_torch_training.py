@@ -187,3 +187,44 @@ def test_the_service_prepares_images_exactly_like_training() -> None:
     pixels = rng.random((70, 45)).astype(np.float32)
     trained = normalise(to_model_input(pixels, 32)).numpy()[None]
     np.testing.assert_allclose(model_input(pixels, 32), trained, rtol=0, atol=1e-6)
+
+
+def test_the_txv_start_takes_one_channel_and_keeps_the_heads() -> None:
+    model = TbClassifier("densenet121", pretrained=False, init="txv").eval()
+    with torch.no_grad():
+        out = model(torch.zeros(2, 1, SIZE, SIZE))
+
+    assert out.tb_logit.shape == (2,) and out.zone_logits.shape == (2, 6)
+    assert out.embedding.shape == (2, 1024)
+    with pytest.raises(ValueError, match="DenseNet-121 only"):
+        TbClassifier("mobilenet_v3_large", pretrained=False, init="txv")
+
+
+def test_paper1b_dataset_options(tmp_path: Path) -> None:
+    records = _write_images(tmp_path, 2)
+    plain = ClassificationDataset(records, "crop", augment=False, size=SIZE)
+    harmonised = ClassificationDataset(records, "crop", augment=False, size=SIZE, harmonise=True)
+    txv = ClassificationDataset(
+        records, "crop", augment=True, size=SIZE, harmonise=True, scanner_augment=True, init="txv"
+    )
+
+    assert not torch.equal(plain[0].image, harmonised[0].image)
+    image = txv[0].image
+    assert image.shape == (1, SIZE, SIZE)
+    assert image.min() >= -1024.0 and image.max() <= 1024.0
+    assert normalise(torch.ones(1, 4, 4), "txv").max().item() == 1024.0
+
+
+def test_balanced_sampling_draws_with_replacement_and_trains(tmp_path: Path) -> None:
+    records = _write_images(tmp_path, 6)
+    data = ClassificationDataset(records, "full", augment=False, size=SIZE)
+    model = TbClassifier("mobilenet_v3_large", pretrained=False)
+    weights = [0.5, 0.5, 0.0, 0.0, 0.0, 0.0]  # only the first two images can be drawn
+
+    drawn = [int(i) for batch in loops._loader(data, True, 13, 0, weights) for i in batch[3]]
+    result = loops.train_classifier(
+        model, data, data, CPU, seed=13, max_epochs=1, workers=0, sample_weights=weights
+    )
+
+    assert len(drawn) == 6 and set(drawn) <= {0, 1}
+    assert len(result.history) == 1

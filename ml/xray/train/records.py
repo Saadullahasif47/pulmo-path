@@ -15,3 +15,4 @@ class Record:
     zones: tuple[int, int, int, int, int, int]  # active-TB zones (the zone head's target)
     category: Category
     crop_box: Box | None = None  # source-image pixels; required for lung-crop inputs
+    source: str = ""  # training source of a combined Paper 1b fold (balanced sampling)

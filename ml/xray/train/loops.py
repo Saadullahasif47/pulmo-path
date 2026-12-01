@@ -12,7 +12,7 @@ import copy
 import os
 import platform
 import random
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -21,7 +21,7 @@ import torchvision
 from numpy.typing import NDArray
 from torch import Tensor, nn
 from torch.nn import functional
-from torch.utils.data import DataLoader, Dataset
+from torch.utils.data import DataLoader, Dataset, WeightedRandomSampler
 
 from xray.metrics.classification import auroc
 from xray.seg.unet import LungUNet, dice_bce_loss, dice_score
@@ -84,13 +84,26 @@ def classifier_loss(tb_logit: Tensor, zone_logits: Tensor, label: Tensor, zones:
     ) + functional.binary_cross_entropy_with_logits(zone_logits, zones)
 
 
-def _loader[S](dataset: Dataset[S], shuffle: bool, seed: int, workers: int) -> DataLoader[S]:
+def _loader[S](
+    dataset: Dataset[S],
+    shuffle: bool,
+    seed: int,
+    workers: int,
+    weights: Sequence[float] | None = None,
+) -> DataLoader[S]:
+    """Batches in a seeded order; with ``weights``, drawn with replacement (Paper 1b sampling)."""
     generator = torch.Generator()
     generator.manual_seed(seed)
+    sampler = None
+    if weights is not None:
+        sampler = WeightedRandomSampler(
+            list(weights), num_samples=len(weights), replacement=True, generator=generator
+        )
     return DataLoader(
         dataset,
         batch_size=protocol.BATCH_SIZE,
-        shuffle=shuffle,
+        shuffle=shuffle and sampler is None,
+        sampler=sampler,
         num_workers=workers,
         generator=generator,
         pin_memory=torch.cuda.is_available(),
@@ -154,6 +167,7 @@ def train_classifier(
     max_epochs: int = protocol.MAX_EPOCHS,
     workers: int = 2,
     log: Callable[[Mapping[str, float]], None] | None = None,
+    sample_weights: Sequence[float] | None = None,
 ) -> TrainResult:
     set_seed(seed)
     model.to(device)
@@ -163,7 +177,10 @@ def train_classifier(
     for epoch in range(max_epochs):
         model.train()
         total, batches = 0.0, 0
-        for batch in _loader(train, shuffle=True, seed=seed + epoch, workers=workers):
+        epoch_batches = _loader(
+            train, shuffle=True, seed=seed + epoch, workers=workers, weights=sample_weights
+        )
+        for batch in epoch_batches:
             images, labels, zones, _ = batch
             outputs = model(images.to(device))
             loss = classifier_loss(
