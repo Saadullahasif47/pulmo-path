@@ -104,6 +104,9 @@ classifier was trained, for the supervisor to see and change if needed:
   entry), before the gate is frozen and before any external image is scored.
 - Supervisor: which images the radiologist reads for the zone pilot and RQ3 (2026-11-29
   entry, LungGuard-Zone), before any reading.
+- Supervisor: Paper 1b, the training pool and held-out test sites, and the arms
+  ([protocol draft](../../ml/protocols/paper1b_protocol_v0.md)); Saad: access requests for the
+  new datasets ([candidates](../data-governance/paper1b_dataset_candidates.md)).
 
 ## 2026-11-28 — DenseNet-121 memory on the Kaggle T4 (implementation, no protocol change)
 
@@ -287,3 +290,36 @@ Saad asked for it now, from published sources; the partner doctor can replace it
   well controlled, one or two: partly, three or four: uncontrolled. Weekly rates come from the
   logged days; fewer than 14 logged days in 4 weeks gives no answer. When not well controlled the
   app advises seeing the doctor to review treatment and not changing medicines alone.
+
+## 2026-12-01 — Paper 1b design (decided under Saad's delegation)
+
+Saad asked Claude to research and decide the Paper 1b design. The evidence review
+([report](../research/tb_xray_generalization_evidence_2026-11-30.md), four parallel searches with
+sources) supports these decisions; the university supervisor reviews them before the protocol is
+frozen as v1 ([protocol draft v0.1](../../ml/protocols/paper1b_protocol_v0.md)).
+
+| ID | Decision | Basis |
+| --- | --- | --- |
+| P1B-1 | Training sources: TBX11K, Shenzhen, Montgomery, in leave-one-source-out folds | All free and already checked; each has TB and normal images; no published TB study has measured multi-source training on an unseen site with CIs |
+| P1B-2 | Held-out tests: VinDr-CXR (primary new site), the Pakistani set (exploratory), TB Portals (sensitivity only) | Never trained on; different countries |
+| P1B-3 | Not used: Rahman/Kaggle compilations (leakage, source shortcut), TB Portals in training (TB only), IN-CXR (no TB label), PadChest (text-mined labels) | Evidence review, datasets section |
+| P1B-4 | Arms: multi-source training; + histogram equalisation and photometric augmentation (no CLAHE); + TorchXRayVision initialisation (conditional); exploratory frozen RAD-DINO embeddings | Ranked evidence: clean evaluation, multi-source, cropping, CXR pretraining, normalisation; CLAHE harmed external AUROC in one study |
+| P1B-5 | Not done: domain-generalisation algorithms | No consistent gain over plain training on chest X-rays |
+| P1B-6 | Hygiene: test-side duplicate sensitivity analysis, shortcut audit, 3 seeds per arm | The 2026 study's leakage effect (up to +0.10) exceeded our crop effect |
+| P1B-7 | WHO terms for any clinical statement: at least 90% sensitivity and 70% specificity against a bacteriological reference, threshold calibrated locally | WHO 2021 Module 2; 2025 CAD policy statement |
+
+Open: the TBX11K licence differs between the register (CC BY-NC-SA 4.0) and the evidence review
+(CC BY 4.0). Re-checked on 2026-12-01: the dataset page states CC BY 4.0 and the code repository
+CC BY-NC-SA 4.0; the register keeps the stricter non-commercial reading.
+
+## 2026-12-01 — security fix allowed before the two-week rule (Saad's decision)
+
+`npm audit` reported a critical advisory in `cross-spawn` 7.0.6 (command injection on Windows when
+spawning batch files; [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)),
+reached only through development tools (the OpenAPI client generator, ESLint, Expo build helpers),
+and failing the required `mobile-quality` check on every pull request. The fixed release, 7.1.2,
+was published on 2026-11-29, newer than the `.npmrc` two-week cut-off. Saad chose to take the fix
+now as a recorded one-time exception: the lockfile pins `cross-spawn` 7.1.2 by its registry
+integrity hash (verified by `npm ci`), and an override lets `@hey-api/shared`, which asks for
+exactly 7.0.6, use it. The `.npmrc` cut-off itself is unchanged. Same helper dependencies and Node
+range as 7.0.6; generated API client unchanged; app tests pass.

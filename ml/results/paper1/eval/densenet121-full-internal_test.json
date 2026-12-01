@@ -1,0 +1,151 @@
+{
+  "backbone": "densenet121",
+  "border": 0.0,
+  "mode": "full",
+  "protocol": "paper1-protocol-v1.4",
+  "scores_digest": "733a110b2c176a259d01ee701cbf55146749915f1a34b7d7fb3a08274d266a9b",
+  "seeds": [
+    7,
+    13,
+    42,
+    99,
+    2027
+  ],
+  "set": "internal_test",
+  "tpp_comparison": {
+    "note": "Descriptive comparison with the WHO 2014 target product profile for a community-based triage test; not WHO approval, and not against its bacteriological reference standard.",
+    "sensitivity": 0.9,
+    "specificity": 0.7
+  },
+  "views": {
+    "active_tb": {
+      "abstention": {
+        "answered_tb": 86,
+        "coverage": 1.0,
+        "missed_tb": 12,
+        "referral_rate": 0.0,
+        "selective_error": 0.016645326504481434,
+        "selective_fnr": 0.13953488372093023,
+        "selective_fnr_upper_bound": 0.21625367986605737,
+        "sensitivity_referral_positive": 0.8604651162790697,
+        "specificity_referral_positive": 0.9985611510791367
+      },
+      "at_frozen_threshold": {
+        "sensitivity": 0.8604651162790697,
+        "specificity": 0.9985611510791367
+      },
+      "aurc": 0.0016019383782296729,
+      "auroc": {
+        "estimate": 0.9995148067592438,
+        "lower": 0.998661535887569,
+        "upper": 1.0
+      },
+      "brier": 0.006112250918602735,
+      "ece": 0.007133796474993289,
+      "images": 781,
+      "positives": 86,
+      "selective_risk_at_80_coverage": 0.0,
+      "sensitivity_at_70_specificity": 1.0,
+      "specificity_at_90_sensitivity": 0.9985611510791367
+    },
+    "any_tb": {
+      "abstention": {
+        "answered_tb": 103,
+        "coverage": 1.0,
+        "missed_tb": 12,
+        "referral_rate": 0.0,
+        "selective_error": 0.016290726817042606,
+        "selective_fnr": 0.11650485436893204,
+        "selective_fnr_upper_bound": 0.1819208082869069,
+        "sensitivity_referral_positive": 0.883495145631068,
+        "specificity_referral_positive": 0.9985611510791367
+      },
+      "at_frozen_threshold": {
+        "sensitivity": 0.883495145631068,
+        "specificity": 0.9985611510791367
+      },
+      "aurc": 0.0018641072783856264,
+      "auroc": {
+        "estimate": 0.9995948871970385,
+        "lower": 0.9988964168471048,
+        "upper": 1.0
+      },
+      "brier": 0.005986556072688155,
+      "ece": 0.006821097635346503,
+      "images": 798,
+      "positives": 103,
+      "selective_risk_at_80_coverage": 0.0,
+      "sensitivity_at_70_specificity": 1.0,
+      "specificity_at_90_sensitivity": 0.9985611510791367
+    },
+    "healthy_negatives": {
+      "abstention": {
+        "answered_tb": 103,
+        "coverage": 1.0,
+        "missed_tb": 12,
+        "referral_rate": 0.0,
+        "selective_error": 0.028037383177570093,
+        "selective_fnr": 0.11650485436893204,
+        "selective_fnr_upper_bound": 0.1819208082869069,
+        "sensitivity_referral_positive": 0.883495145631068,
+        "specificity_referral_positive": 1.0
+      },
+      "at_frozen_threshold": {
+        "sensitivity": 0.883495145631068,
+        "specificity": 1.0
+      },
+      "aurc": 0.006725921470190911,
+      "auroc": {
+        "estimate": 0.9998805078416729,
+        "lower": 0.9994921583271098,
+        "upper": 1.0
+      },
+      "brier": 0.008973752055390602,
+      "ece": 0.01425646438436914,
+      "images": 428,
+      "positives": 103,
+      "selective_risk_at_80_coverage": 0.03206997084548105,
+      "sensitivity_at_70_specificity": 1.0,
+      "specificity_at_90_sensitivity": 1.0
+    }
+  },
+  "zones": {
+    "LL": {
+      "auroc": 0.9715189873417721,
+      "kappa_vs_weak_labels": 0.0,
+      "pabak_vs_weak_labels": 0.9799498746867168,
+      "positives": 8
+    },
+    "LM": {
+      "auroc": 0.9882800014206059,
+      "kappa_vs_weak_labels": 0.7672875733605514,
+      "pabak_vs_weak_labels": 0.9598997493734336,
+      "positives": 37
+    },
+    "LU": {
+      "auroc": 0.9877680657269601,
+      "kappa_vs_weak_labels": 0.7539042261860708,
+      "pabak_vs_weak_labels": 0.93734335839599,
+      "positives": 51
+    },
+    "RL": {
+      "auroc": 0.9718147164144623,
+      "kappa_vs_weak_labels": 0.0,
+      "pabak_vs_weak_labels": 0.9724310776942355,
+      "positives": 11
+    },
+    "RM": {
+      "auroc": 0.9837686291869558,
+      "kappa_vs_weak_labels": 0.6141842552765832,
+      "pabak_vs_weak_labels": 0.9273182957393484,
+      "positives": 45
+    },
+    "RU": {
+      "auroc": 0.9863973092643051,
+      "kappa_vs_weak_labels": 0.7515456122403593,
+      "pabak_vs_weak_labels": 0.9298245614035088,
+      "positives": 64
+    },
+    "involved_count_mae_vs_weak_labels": 0.12907268170426064
+  }
+}

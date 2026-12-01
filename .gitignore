@@ -91,3 +91,7 @@ desktop.ini
 
 # Score files from Kaggle runs (ml/results/README.md); only frozen points and reports are committed.
 /ml/results_incoming/
+
+# Deep-research working notes and reports (local only)
+/research_notes/
+/reports/
