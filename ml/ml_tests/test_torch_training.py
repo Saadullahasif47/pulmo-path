@@ -228,3 +228,17 @@ def test_balanced_sampling_draws_with_replacement_and_trains(tmp_path: Path) -> 
 
     assert len(drawn) == 6 and set(drawn) <= {0, 1}
     assert len(result.history) == 1
+
+
+def test_unknown_zone_labels_are_left_out_of_the_zone_loss() -> None:
+    tb, label = torch.zeros(2), torch.zeros(2)
+    zone_logits = torch.zeros(2, 6)
+    known = torch.zeros(2, 6)
+    mixed = torch.stack([torch.zeros(6), torch.full((6,), -1.0)])
+
+    full = loops.classifier_loss(tb, zone_logits, label, known)
+    part = loops.classifier_loss(tb, zone_logits, label, mixed)
+
+    assert part.item() == pytest.approx(full.item())  # the mean over known entries only
+    wrong = loops.classifier_loss(tb, zone_logits + 5, label, mixed)
+    assert wrong.item() > part.item()

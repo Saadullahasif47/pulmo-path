@@ -12,7 +12,7 @@ class Record:
     image_id: str
     path: Path
     label: int  # any TB (the training target, Amendment 3 item 3)
-    zones: tuple[int, int, int, int, int, int]  # active-TB zones (the zone head's target)
+    zones: tuple[int, int, int, int, int, int]  # active-TB zones (zone head target; -1 unknown)
     category: Category
     crop_box: Box | None = None  # source-image pixels; required for lung-crop inputs
     source: str = ""  # training source of a combined Paper 1b fold (balanced sampling)

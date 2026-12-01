@@ -79,9 +79,15 @@ class EarlyStopping:
 
 
 def classifier_loss(tb_logit: Tensor, zone_logits: Tensor, label: Tensor, zones: Tensor) -> Tensor:
-    return functional.binary_cross_entropy_with_logits(
-        tb_logit, label
-    ) + functional.binary_cross_entropy_with_logits(zone_logits, zones)
+    """TB loss plus zone loss; zone targets below 0 are unknown (no boxes) and left out."""
+    tb_loss = functional.binary_cross_entropy_with_logits(tb_logit, label)
+    known = zones >= 0
+    if bool(known.all()):
+        return tb_loss + functional.binary_cross_entropy_with_logits(zone_logits, zones)
+    zone_loss = functional.binary_cross_entropy_with_logits(
+        zone_logits, zones.clamp(min=0), weight=known.float(), reduction="sum"
+    )
+    return tb_loss + zone_loss / known.sum().clamp(min=1)
 
 
 def _loader[S](

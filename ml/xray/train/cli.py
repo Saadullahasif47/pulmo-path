@@ -386,6 +386,8 @@ def _records(split_file: Path, records_file: Path, root: Path, split: str) -> li
             continue  # images failing the mask check are rejected by the quality gate
         z = record["zones"]
         zones = (int(z["RU"]), int(z["RM"]), int(z["RL"]), int(z["LU"]), int(z["LM"]), int(z["LL"]))
+        if not record.get("zones_known", True):
+            zones = (-1, -1, -1, -1, -1, -1)  # a source without TB boxes: zone loss skips it
         category = Category(record["category"])
         box = Box(*record["crop"])
         source = str(record.get("source", ""))
@@ -494,7 +496,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = steps.add_parser("combine-sources", help="Paper 1b: one fold's training sources")
     p.add_argument(
-        "--config", required=True, help="JSON: sources with name, prefix, split_file, records"
+        "--config",
+        required=True,
+        help="JSON: sources with name, prefix, split_file, records and optional zone_labels",
     )
     p.add_argument("--out", required=True, help="folder for splits.tsv and records.json")
     p.set_defaults(run=cmd_combine_sources)
@@ -706,6 +710,7 @@ def cmd_combine_sources(args: argparse.Namespace) -> int:
             str(entry["prefix"]),
             multisource.read_rows(Path(entry["split_file"]).read_text(encoding="utf-8")),
             json.loads(Path(entry["records"]).read_text(encoding="utf-8"))["records"],
+            zone_labels=bool(entry.get("zone_labels", False)),
         )
         for entry in config["sources"]
     ]
