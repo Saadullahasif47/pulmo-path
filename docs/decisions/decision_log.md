@@ -104,6 +104,9 @@ classifier was trained, for the supervisor to see and change if needed:
   entry), before the gate is frozen and before any external image is scored.
 - Supervisor: which images the radiologist reads for the zone pilot and RQ3 (2026-11-29
   entry, LungGuard-Zone), before any reading.
+- Supervisor: Paper 1b, the training pool and held-out test sites, and the arms
+  ([protocol draft](../../ml/protocols/paper1b_protocol_v0.md)); Saad: access requests for the
+  new datasets ([candidates](../data-governance/paper1b_dataset_candidates.md)).
 
 ## 2026-11-28 — DenseNet-121 memory on the Kaggle T4 (implementation, no protocol change)
 
