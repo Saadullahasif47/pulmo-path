@@ -1,9 +1,19 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { call } from '../../api/errors';
 import { type LungProfile, lungProfile, setLungProfile } from '../../api/generated';
-import { Body, Button, Screen, Title } from '../../design-system/components';
+import {
+  Badge,
+  Body,
+  Button,
+  Card,
+  Choice,
+  Notice,
+  Screen,
+  Subtitle,
+  Title,
+} from '../../design-system/components';
 import { spacing } from '../../design-system/tokens';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
@@ -77,38 +87,70 @@ export function LungProfileScreen({
     <Screen onEmergency={onEmergency}>
       <Title>{t('profile.title')}</Title>
       {profile?.care_referral_first ? (
-        <Body tone="error">{t('profile.referralPending')}</Body>
+        <Notice icon="hospital-box-outline" tone="danger">
+          {t('profile.referralPending')}
+        </Notice>
       ) : null}
-      <Body>{t('profile.tbQuestion')}</Body>
-      <View style={{ gap: spacing.sm }}>
-        {TB_OPTIONS.map((option) => (
-          <Button
-            key={option.value}
-            label={t(option.text)}
-            variant={option.value === choice ? 'primary' : 'secondary'}
-            onPress={() => setChoice(option.value)}
+      {onAddXray || onMyXrays ? (
+        <View style={styles.row}>
+          {onAddXray ? (
+            <View style={styles.half}>
+              <Button
+                label={xrayText(locale, 'addXray') ?? ''}
+                icon="camera-outline"
+                onPress={onAddXray}
+              />
+            </View>
+          ) : null}
+          {onMyXrays ? (
+            <View style={styles.half}>
+              <Button
+                label={xrayText(locale, 'myXrays') ?? ''}
+                variant="ghost"
+                icon="image-multiple-outline"
+                onPress={onMyXrays}
+              />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+      <Card>
+        <Subtitle>{t('profile.tbQuestion')}</Subtitle>
+        <View style={{ gap: spacing.sm }}>
+          {TB_OPTIONS.map((option) => (
+            <Choice
+              key={option.value}
+              label={t(option.text)}
+              selected={option.value === choice}
+              onPress={() => setChoice(option.value)}
+            />
+          ))}
+        </View>
+        <Button
+          label={t('profile.save')}
+          icon="content-save-outline"
+          onPress={() => void save()}
+          disabled={choice === null}
+        />
+        {message ? <Body tone={message.tone}>{t(message.key)}</Body> : null}
+        {profile ? (
+          <Badge
+            tone={profile.tb_history_source === 'clinician_confirmed' ? 'success' : 'info'}
+            label={t(
+              profile.tb_history_source === 'clinician_confirmed'
+                ? 'profile.clinicianConfirmed'
+                : 'profile.selfReport',
+            )}
           />
-        ))}
-      </View>
-      <Button label={t('profile.save')} onPress={() => void save()} disabled={choice === null} />
-      {message ? <Body tone={message.tone}>{t(message.key)}</Body> : null}
-      {profile ? (
-        <Body tone="muted">
-          {t(
-            profile.tb_history_source === 'clinician_confirmed'
-              ? 'profile.clinicianConfirmed'
-              : 'profile.selfReport',
-          )}
-        </Body>
-      ) : null}
+        ) : null}
+      </Card>
       <RespiratoryProfileForm />
-      {onAddXray ? (
-        <Button label={xrayText(locale, 'addXray') ?? ''} variant="secondary" onPress={onAddXray} />
-      ) : null}
-      {onMyXrays ? (
-        <Button label={xrayText(locale, 'myXrays') ?? ''} variant="secondary" onPress={onMyXrays} />
-      ) : null}
       <Body tone="muted">{t('profile.noTier')}</Body>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: spacing.sm },
+  half: { flex: 1 },
+});

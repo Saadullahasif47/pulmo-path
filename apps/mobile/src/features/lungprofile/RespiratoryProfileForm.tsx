@@ -8,7 +8,7 @@ import {
   respiratoryProfile,
   setRespiratoryProfile,
 } from '../../api/generated';
-import { Body, Button } from '../../design-system/components';
+import { Body, Button, Card, Notice, Pill } from '../../design-system/components';
 import { colors, spacing, type } from '../../design-system/tokens';
 import { useI18n } from '../../i18n/I18nProvider';
 import { type ProfileKey, profileText } from './profileText';
@@ -123,10 +123,10 @@ export function RespiratoryProfileForm() {
   const many = (field: ListField, options: readonly string[], prefix: string) => (
     <View style={styles.choices}>
       {options.map((option) => (
-        <Button
+        <Pill
           key={option}
           label={text(`${prefix}.${option}` as ProfileKey)}
-          variant={(answers[field] as string[]).includes(option) ? 'primary' : 'secondary'}
+          selected={(answers[field] as string[]).includes(option)}
           onPress={() => toggle(field, option)}
         />
       ))}
@@ -136,46 +136,60 @@ export function RespiratoryProfileForm() {
   return (
     <View style={styles.form} testID="respiratory-profile">
       {saved?.tb_test_advised ? (
-        <View style={styles.alert} testID="tb-advice">
+        <Card testID="tb-advice" style={styles.alert}>
           <Body tone="error">{text('tb.advice')}</Body>
           <Body tone="muted">{text('tb.source')}</Body>
-        </View>
+        </Card>
       ) : null}
-      {saved?.sensitive_group ? <Body>{text('sensitive.yes')}</Body> : null}
+      {saved?.sensitive_group ? (
+        <Notice icon="account-heart-outline" tone="info">
+          {text('sensitive.yes')}
+        </Notice>
+      ) : null}
 
-      <Text style={styles.question}>{text('section.conditions')}</Text>
-      <Body tone="muted">{text('hint.multiple')}</Body>
-      {many('conditions', CONDITIONS, 'condition')}
+      <Card>
+        <Text style={styles.question}>{text('section.conditions')}</Text>
+        <Body tone="muted">{text('hint.multiple')}</Body>
+        {many('conditions', CONDITIONS, 'condition')}
+      </Card>
 
-      <Text style={styles.question}>{text('section.smoking')}</Text>
-      <View style={styles.choices}>
-        {SMOKING.map((option) => (
-          <Button
-            key={option}
-            label={text(`smoking.${option}`)}
-            variant={answers.smoking === option ? 'primary' : 'secondary'}
-            onPress={() => {
-              setDone(false);
-              setAnswers((current) => ({ ...current, smoking: option }));
-            }}
-          />
-        ))}
-      </View>
+      <Card>
+        <Text style={styles.question}>{text('section.smoking')}</Text>
+        <View style={styles.choices}>
+          {SMOKING.map((option) => (
+            <Pill
+              key={option}
+              label={text(`smoking.${option}`)}
+              selected={answers.smoking === option}
+              onPress={() => {
+                setDone(false);
+                setAnswers((current) => ({ ...current, smoking: option }));
+              }}
+            />
+          ))}
+        </View>
 
-      <Text style={styles.question}>{text('section.exposure')}</Text>
-      {many('smoke_exposure', EXPOSURE, 'exposure')}
+        <Text style={styles.question}>{text('section.exposure')}</Text>
+        {many('smoke_exposure', EXPOSURE, 'exposure')}
+      </Card>
 
-      <Text style={styles.question}>{text('section.triggers')}</Text>
-      {many('triggers', TRIGGERS, 'trigger')}
+      <Card>
+        <Text style={styles.question}>{text('section.triggers')}</Text>
+        {many('triggers', TRIGGERS, 'trigger')}
+      </Card>
 
-      <Text style={styles.question}>{text('section.inhalers')}</Text>
-      {many('inhalers', INHALERS, 'inhaler')}
+      <Card>
+        <Text style={styles.question}>{text('section.inhalers')}</Text>
+        {many('inhalers', INHALERS, 'inhaler')}
+      </Card>
 
-      <Text style={styles.question}>{text('section.symptoms')}</Text>
-      <Body tone="muted">{text('hint.symptoms')}</Body>
-      {many('symptoms', SYMPTOMS, 'symptom')}
+      <Card>
+        <Text style={styles.question}>{text('section.symptoms')}</Text>
+        <Body tone="muted">{text('hint.symptoms')}</Body>
+        {many('symptoms', SYMPTOMS, 'symptom')}
+      </Card>
 
-      <Button label={text('save')} onPress={() => void save()} />
+      <Button label={text('save')} icon="content-save-outline" onPress={() => void save()} />
       {done ? <Body>{t('profile.saved')}</Body> : null}
       {problem ? <Body tone="error">{t('error.generic')}</Body> : null}
     </View>
@@ -183,14 +197,8 @@ export function RespiratoryProfileForm() {
 }
 
 const styles = StyleSheet.create({
-  form: { gap: spacing.sm },
-  question: { fontSize: type.body, fontWeight: '600', color: colors.text, marginTop: spacing.sm },
+  form: { gap: spacing.md },
+  question: { fontSize: type.body, fontWeight: '700', color: colors.text },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  alert: {
-    gap: spacing.xs,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    padding: spacing.md,
-  },
+  alert: { borderLeftWidth: 6, borderLeftColor: colors.emergency },
 });

@@ -1,11 +1,22 @@
 import { randomUUID } from 'expo-crypto';
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { call } from '../../api/errors';
 import { addPeakFlow, peakFlow, type PeakFlowReading } from '../../api/generated';
-import { Body, Button, Screen, Title } from '../../design-system/components';
-import { colors, MIN_TOUCH, spacing, type } from '../../design-system/tokens';
+import {
+  Body,
+  Button,
+  Card,
+  FadeIn,
+  Field,
+  Icon,
+  Notice,
+  Screen,
+  Subtitle,
+  Title,
+} from '../../design-system/components';
+import { colors, motion, radius, spacing, type } from '../../design-system/tokens';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { Locale, MessageKey } from '../../i18n/messages';
 import { secureKeyValueStore } from '../../storage/secureKeyValueStore';
@@ -111,51 +122,66 @@ export function PeakFlowScreen({
   return (
     <Screen onEmergency={onEmergency}>
       <Title>{t('peakFlow.title')}</Title>
-      <Text style={styles.label}>{t('peakFlow.reading')}</Text>
-      <TextInput
-        accessibilityLabel={t('peakFlow.reading')}
-        inputMode="numeric"
-        keyboardType="number-pad"
-        maxLength={3}
-        value={text}
-        onChangeText={setText}
-        style={styles.input}
-      />
-      <Button label={t('peakFlow.save')} onPress={() => void save()} />
-      {waiting > 0 ? <Body tone="muted">{t('peakFlow.waiting', { count: waiting })}</Body> : null}
+      <Card>
+        <Field
+          label={t('peakFlow.reading')}
+          inputMode="numeric"
+          keyboardType="number-pad"
+          maxLength={3}
+          placeholder="350"
+          value={text}
+          onChangeText={setText}
+          style={styles.big}
+        />
+        <Button label={t('peakFlow.save')} icon="plus-circle-outline" onPress={() => void save()} />
+      </Card>
+      {waiting > 0 ? (
+        <Notice icon="cloud-upload-outline" tone="info">
+          {t('peakFlow.waiting', { count: waiting })}
+        </Notice>
+      ) : null}
       {message ? <Body tone={message.tone}>{t(message.key)}</Body> : null}
       <Body tone="muted">{t('peakFlow.noZones')}</Body>
-      <Title>{t('peakFlow.recent')}</Title>
+      <Subtitle>{t('peakFlow.recent')}</Subtitle>
       {readings.length === 0 ? <Body tone="muted">{t('peakFlow.none')}</Body> : null}
-      {readings.map((reading) => (
-        <View key={reading.id} style={styles.reading}>
-          <Text style={styles.value}>
-            {t('peakFlow.entry', {
-              value: reading.pef_l_min,
-              time: when(reading.measured_at, locale),
-            })}
-          </Text>
-          {reading.pct_personal_best !== null ? (
-            <Text style={styles.label}>
-              {t('peakFlow.pct', { pct: reading.pct_personal_best })}
-            </Text>
-          ) : null}
-        </View>
+      {readings.map((reading, index) => (
+        <FadeIn key={reading.id} delay={index * motion.stagger}>
+          <Card style={styles.reading}>
+            <View style={styles.readingIcon}>
+              <Icon name="speedometer" size={22} color={colors.violet} />
+            </View>
+            <View style={styles.readingText}>
+              <Text style={styles.value}>
+                {t('peakFlow.entry', {
+                  value: reading.pef_l_min,
+                  time: when(reading.measured_at, locale),
+                })}
+              </Text>
+              {reading.pct_personal_best !== null ? (
+                <Text style={styles.label}>
+                  {t('peakFlow.pct', { pct: reading.pct_personal_best })}
+                </Text>
+              ) : null}
+            </View>
+          </Card>
+        </FadeIn>
       ))}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: type.body, color: colors.text },
-  value: { fontSize: type.body, fontWeight: '600', color: colors.text },
-  input: {
-    minHeight: MIN_TOUCH,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    paddingHorizontal: spacing.md,
-    fontSize: type.body,
+  label: { fontSize: type.small, color: colors.muted },
+  value: { fontSize: type.body, fontWeight: '700', color: colors.text },
+  big: { fontSize: type.title, fontWeight: '800', textAlign: 'center' },
+  reading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  readingIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
+    backgroundColor: `${colors.violet}1A`,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  reading: { borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: spacing.sm },
+  readingText: { flex: 1, gap: 2 },
 });
