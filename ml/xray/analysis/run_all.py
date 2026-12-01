@@ -207,6 +207,7 @@ def render_summary(summary: dict[str, object]) -> str:
         )
     sites = summary.get("rq1_sites")
     if isinstance(sites, dict):
+        lines.append("")
         for name, site in sites.items():
             lines.append(f"- {SET_NAMES.get(name, name)}: {_ci(_get(site, 'difference'))}")
     lines += [
