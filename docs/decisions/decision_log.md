@@ -287,3 +287,15 @@ Saad asked for it now, from published sources; the partner doctor can replace it
   well controlled, one or two: partly, three or four: uncontrolled. Weekly rates come from the
   logged days; fewer than 14 logged days in 4 weeks gives no answer. When not well controlled the
   app advises seeing the doctor to review treatment and not changing medicines alone.
+
+## 2026-12-01 — security fix allowed before the two-week rule (Saad's decision)
+
+`npm audit` reported a critical advisory in `cross-spawn` 7.0.6 (command injection on Windows when
+spawning batch files; [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)),
+reached only through development tools (the OpenAPI client generator, ESLint, Expo build helpers),
+and failing the required `mobile-quality` check on every pull request. The fixed release, 7.1.2,
+was published on 2026-11-29, newer than the `.npmrc` two-week cut-off. Saad chose to take the fix
+now as a recorded one-time exception: the lockfile pins `cross-spawn` 7.1.2 by its registry
+integrity hash (verified by `npm ci`), and an override lets `@hey-api/shared`, which asks for
+exactly 7.0.6, use it. The `.npmrc` cut-off itself is unchanged. Same helper dependencies and Node
+range as 7.0.6; generated API client unchanged; app tests pass.
