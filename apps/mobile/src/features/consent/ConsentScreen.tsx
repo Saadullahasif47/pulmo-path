@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { call } from '../../api/errors';
 import { type ConsentDocument, decide, documents, myConsents } from '../../api/generated';
-import { Body, Button, Screen, Title } from '../../design-system/components';
-import { colors, spacing, type } from '../../design-system/tokens';
+import { Body, Button, Card, Loading, Notice, Screen, Title } from '../../design-system/components';
+import { colors, radius, spacing, type } from '../../design-system/tokens';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { type AskedDocument, pendingDocuments, REQUIRED, termsAccepted } from './consents';
@@ -93,14 +93,18 @@ export function ConsentScreen({
   return (
     <Screen onEmergency={onEmergency}>
       <Title>{t('consent.title')}</Title>
-      {state.kind === 'loading' ? <Body tone="muted">{t('common.loading')}</Body> : null}
+      {state.kind === 'loading' ? <Loading label={t('common.loading')} /> : null}
       {state.kind === 'error' ? (
         <>
           <Body tone="error">{t(state.message)}</Body>
-          <Button label={t('common.retry')} onPress={() => void load()} />
+          <Button label={t('common.retry')} icon="refresh" onPress={() => void load()} />
         </>
       ) : null}
-      {state.kind === 'unavailable' ? <Body>{t('consent.unavailable')}</Body> : null}
+      {state.kind === 'unavailable' ? (
+        <Notice icon="file-clock-outline" tone="info">
+          {t('consent.unavailable')}
+        </Notice>
+      ) : null}
       {state.kind === 'declined' ? (
         <>
           <Body>{t('consent.declined')}</Body>
@@ -111,7 +115,7 @@ export function ConsentScreen({
         </>
       ) : null}
       {state.kind === 'ask' ? (
-        <View style={styles.document}>
+        <Card style={styles.document}>
           <Text accessibilityRole="header" style={styles.documentTitle}>
             {state.document.title}
           </Text>
@@ -119,13 +123,17 @@ export function ConsentScreen({
             {t(state.document.consent_type === REQUIRED ? 'consent.required' : 'consent.optional')}
           </Body>
           <Text style={styles.documentBody}>{state.document.body}</Text>
-          <Button label={t('consent.agree')} onPress={() => void answer(state.document, true)} />
+          <Button
+            label={t('consent.agree')}
+            icon="check"
+            onPress={() => void answer(state.document, true)}
+          />
           <Button
             label={t('consent.decline')}
             variant="secondary"
             onPress={() => void answer(state.document, false)}
           />
-        </View>
+        </Card>
       ) : null}
     </Screen>
   );
@@ -133,6 +141,13 @@ export function ConsentScreen({
 
 const styles = StyleSheet.create({
   document: { gap: spacing.md },
-  documentTitle: { fontSize: type.body + 2, fontWeight: '700', color: colors.text },
-  documentBody: { fontSize: type.body, color: colors.text, lineHeight: 24 },
+  documentTitle: { fontSize: type.subtitle, fontWeight: '800', color: colors.text },
+  documentBody: {
+    fontSize: type.body,
+    color: colors.text,
+    lineHeight: 26,
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radius.md,
+    padding: spacing.md,
+  },
 });

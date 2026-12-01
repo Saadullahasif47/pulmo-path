@@ -4,8 +4,18 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { call } from '../../api/errors';
 import { addSymptoms, symptomHistory, type SymptomHistory } from '../../api/generated';
-import { Body, Button, Screen, Title } from '../../design-system/components';
-import { colors, spacing, type } from '../../design-system/tokens';
+import {
+  Badge,
+  Body,
+  Button,
+  Card,
+  FadeIn,
+  IconButton,
+  Pill,
+  Screen,
+  Title,
+} from '../../design-system/components';
+import { colors, motion, spacing, type } from '../../design-system/tokens';
 import { useI18n } from '../../i18n/I18nProvider';
 import { secureKeyValueStore } from '../../storage/secureKeyValueStore';
 import { Outbox, type SendResult } from '../../sync/outbox';
@@ -132,16 +142,8 @@ export function HealthCheckScreen({
 
   const yesNo = (value: boolean, set: (v: boolean) => void) => (
     <View style={styles.choices}>
-      <Button
-        label={text('yes')}
-        variant={value ? 'primary' : 'secondary'}
-        onPress={() => set(true)}
-      />
-      <Button
-        label={text('no')}
-        variant={value ? 'secondary' : 'primary'}
-        onPress={() => set(false)}
-      />
+      <Pill label={text('yes')} selected={value} onPress={() => set(true)} />
+      <Pill label={text('no')} selected={!value} onPress={() => set(false)} />
     </View>
   );
 
@@ -153,122 +155,160 @@ export function HealthCheckScreen({
       <Title>{text('title')}</Title>
       <Body tone="muted">{text('intro')}</Body>
 
-      {SYMPTOMS.map((symptom) => (
-        <View key={symptom} style={styles.block}>
-          <Text style={styles.question}>{text(`symptom.${symptom}`)}</Text>
-          <View style={styles.choices}>
-            {LEVELS.map((level) => (
-              <Button
-                key={level}
-                label={text(`level.${level}`)}
-                variant={levels[symptom] === level ? 'primary' : 'secondary'}
-                onPress={() => setLevels((current) => ({ ...current, [symptom]: level }))}
-              />
-            ))}
-          </View>
-        </View>
+      {SYMPTOMS.map((symptom, index) => (
+        <FadeIn key={symptom} delay={index * motion.stagger}>
+          <Card>
+            <Text style={styles.question}>{text(`symptom.${symptom}`)}</Text>
+            <View style={styles.choices}>
+              {LEVELS.map((level) => (
+                <Pill
+                  key={level}
+                  label={text(`level.${level}`)}
+                  selected={levels[symptom] === level}
+                  onPress={() => setLevels((current) => ({ ...current, [symptom]: level }))}
+                />
+              ))}
+            </View>
+          </Card>
+        </FadeIn>
       ))}
 
-      <Text style={styles.question}>{text('nightWaking')}</Text>
-      {yesNo(nightWaking, setNightWaking)}
-      <Text style={styles.question}>{text('activityLimited')}</Text>
-      {yesNo(activityLimited, setActivityLimited)}
+      <Card>
+        <Text style={styles.question}>{text('nightWaking')}</Text>
+        {yesNo(nightWaking, setNightWaking)}
+        <Text style={styles.question}>{text('activityLimited')}</Text>
+        {yesNo(activityLimited, setActivityLimited)}
+      </Card>
 
-      <Text style={styles.question}>{text('reliever')}</Text>
-      <Body tone="muted">{text('relieverHint')}</Body>
-      <View style={styles.choices}>
-        <Button
-          label="−"
-          variant="secondary"
-          onPress={() => setReliever((n) => Math.max(0, n - 1))}
-        />
-        <Text style={styles.count} testID="reliever-count">
-          {reliever}
-        </Text>
-        <Button
-          label="+"
-          variant="secondary"
-          onPress={() => setReliever((n) => Math.min(50, n + 1))}
-        />
-      </View>
+      <Card>
+        <Text style={styles.question}>{text('reliever')}</Text>
+        <Body tone="muted">{text('relieverHint')}</Body>
+        <View style={styles.stepper}>
+          <IconButton
+            icon="minus"
+            label="−"
+            onPress={() => setReliever((n) => Math.max(0, n - 1))}
+          />
+          <Text style={styles.count} testID="reliever-count">
+            {reliever}
+          </Text>
+          <IconButton
+            icon="plus"
+            label="+"
+            onPress={() => setReliever((n) => Math.min(50, n + 1))}
+          />
+        </View>
+      </Card>
 
-      <Button label={text('save')} onPress={() => void save()} />
+      <Button label={text('save')} icon="content-save-outline" onPress={() => void save()} />
       {message ? <Body tone={message.tone}>{text(message.key)}</Body> : null}
 
       {history ? (
-        <View style={styles.block}>
-          <Text style={styles.heading}>{text('history')}</Text>
-          <View style={styles.chart} testID="chart">
-            {scores.map((score, i) => (
-              <View key={i} style={styles.barSlot}>
-                <View
-                  testID={score === null ? 'bar-empty' : 'bar'}
-                  style={[
-                    styles.bar,
-                    score === null
-                      ? styles.barEmpty
-                      : { height: `${Math.max(4, (score / MAX_SCORE) * 100)}%` },
-                  ]}
-                />
-              </View>
-            ))}
-          </View>
-          <Body tone="muted">{text('chartLegend')}</Body>
-          <Body>{text(`trend.${history.trend.direction}`)}</Body>
-          {history.trend.last_7_days_average !== null &&
-          history.trend.previous_7_days_average !== null ? (
-            <Body tone="muted">
-              {text('trend.averages', {
-                now: history.trend.last_7_days_average,
-                before: history.trend.previous_7_days_average,
-              })}
-            </Body>
-          ) : null}
-        </View>
+        <FadeIn>
+          <Card>
+            <Text style={styles.heading}>{text('history')}</Text>
+            <View style={styles.chart} testID="chart">
+              {scores.map((score, i) => (
+                <View key={i} style={styles.barSlot}>
+                  <View
+                    testID={score === null ? 'bar-empty' : 'bar'}
+                    style={[
+                      styles.bar,
+                      score === null
+                        ? styles.barEmpty
+                        : {
+                            height: `${Math.max(4, (score / MAX_SCORE) * 100)}%`,
+                            backgroundColor: barColour(score),
+                          },
+                    ]}
+                  />
+                </View>
+              ))}
+            </View>
+            <Body tone="muted">{text('chartLegend')}</Body>
+            <Badge
+              label={text(`trend.${history.trend.direction}`)}
+              tone={TREND_TONE[history.trend.direction] ?? 'info'}
+            />
+            {history.trend.last_7_days_average !== null &&
+            history.trend.previous_7_days_average !== null ? (
+              <Body tone="muted">
+                {text('trend.averages', {
+                  now: history.trend.last_7_days_average,
+                  before: history.trend.previous_7_days_average,
+                })}
+              </Body>
+            ) : null}
+          </Card>
+        </FadeIn>
       ) : null}
 
       {control ? (
-        <View style={styles.card} testID="asthma-control">
-          <Text style={styles.heading}>{text('asthma.title')}</Text>
-          <Text style={styles.control}>{text(`asthma.${control.control}`)}</Text>
-          {control.daytime_symptoms_more_than_twice_a_week ? (
-            <Body>{`• ${text('asthma.daytime')}`}</Body>
-          ) : null}
-          {control.any_night_waking ? <Body>{`• ${text('asthma.waking')}`}</Body> : null}
-          {control.reliever_more_than_twice_a_week ? (
-            <Body>{`• ${text('asthma.reliever')}`}</Body>
-          ) : null}
-          {control.any_activity_limitation ? <Body>{`• ${text('asthma.activity')}`}</Body> : null}
-          {control.control !== 'well_controlled' ? <Body>{text('asthma.review')}</Body> : null}
-          <Body tone="muted">{text('asthma.source', { days: control.days_logged })}</Body>
-        </View>
+        <FadeIn>
+          <Card testID="asthma-control">
+            <Text style={styles.heading}>{text('asthma.title')}</Text>
+            <Badge
+              label={text(`asthma.${control.control}`)}
+              tone={CONTROL_TONE[control.control] ?? 'info'}
+            />
+            {control.daytime_symptoms_more_than_twice_a_week ? (
+              <Body>{`• ${text('asthma.daytime')}`}</Body>
+            ) : null}
+            {control.any_night_waking ? <Body>{`• ${text('asthma.waking')}`}</Body> : null}
+            {control.reliever_more_than_twice_a_week ? (
+              <Body>{`• ${text('asthma.reliever')}`}</Body>
+            ) : null}
+            {control.any_activity_limitation ? (
+              <Body>{`• ${text('asthma.activity')}`}</Body>
+            ) : null}
+            {control.control !== 'well_controlled' ? <Body>{text('asthma.review')}</Body> : null}
+            <Body tone="muted">{text('asthma.source', { days: control.days_logged })}</Body>
+          </Card>
+        </FadeIn>
       ) : null}
     </Screen>
   );
 }
 
+type Tone = 'success' | 'warning' | 'danger' | 'info';
+const CONTROL_TONE: Record<string, Tone> = {
+  well_controlled: 'success',
+  partly_controlled: 'warning',
+  uncontrolled: 'danger',
+};
+const TREND_TONE: Record<string, Tone> = {
+  better: 'success',
+  same: 'info',
+  worse: 'warning',
+};
+
+/** Green for a light day, amber for a middling one, red for a heavy one (score out of 12). */
+function barColour(score: number): string {
+  if (score <= 3) return colors.success;
+  if (score <= 7) return colors.accent;
+  return colors.emergency;
+}
+
 const styles = StyleSheet.create({
-  block: { gap: spacing.sm },
-  question: { fontSize: type.body, fontWeight: '600', color: colors.text, marginTop: spacing.sm },
-  heading: { fontSize: type.body, fontWeight: '700', color: colors.text },
+  question: { fontSize: type.body, fontWeight: '700', color: colors.text },
+  heading: { fontSize: type.subtitle - 2, fontWeight: '800', color: colors.text },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   count: {
-    fontSize: type.body + 4,
-    fontWeight: '700',
+    fontSize: type.title,
+    fontWeight: '800',
     color: colors.text,
-    minWidth: 32,
+    minWidth: 44,
     textAlign: 'center',
   },
-  chart: { flexDirection: 'row', height: 96, alignItems: 'flex-end', gap: 3 },
-  barSlot: { flex: 1, height: '100%', justifyContent: 'flex-end' },
-  bar: { backgroundColor: colors.text, borderRadius: 2 },
-  barEmpty: { height: 2, backgroundColor: colors.border },
-  card: {
-    gap: spacing.xs,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    padding: spacing.md,
+  chart: {
+    flexDirection: 'row',
+    height: 120,
+    alignItems: 'flex-end',
+    gap: 4,
+    paddingVertical: spacing.sm,
   },
-  control: { fontSize: type.body + 2, fontWeight: '700', color: colors.text },
+  barSlot: { flex: 1, height: '100%', justifyContent: 'flex-end' },
+  bar: { borderRadius: 4 },
+  barEmpty: { height: 3, backgroundColor: colors.border },
 });
