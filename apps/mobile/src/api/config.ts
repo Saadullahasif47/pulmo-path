@@ -11,7 +11,11 @@ function extra(): Record<string, unknown> {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
 }
 
+// A server address typed in on the device; honoured only in a sandbox build (see below).
+let serverOverride: string | null = null;
+
 export function apiBaseUrl(): string {
+  if (serverOverride !== null && isSandboxBuild()) return serverOverride;
   const url = extra().apiBaseUrl;
   return typeof url === 'string' && url.length > 0 ? url : DEFAULT_API_BASE_URL;
 }
@@ -22,6 +26,17 @@ export function apiBaseUrl(): string {
  */
 export function isSandboxBuild(): boolean {
   return extra().sandbox === true;
+}
+
+/**
+ * Sandbox (demo) builds only: send every request to another server, such as a laptop on a phone
+ * hotspot whose address is known only at the venue. Ordinary builds ignore it and keep app.json's.
+ */
+export function setServerAddress(address: string): boolean {
+  if (!isSandboxBuild()) return false;
+  serverOverride = address;
+  client.setConfig({ baseUrl: address });
+  return true;
 }
 
 /** Point the generated client at the API and give it the session's bearer token. */

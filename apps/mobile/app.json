@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "LungGuard",
-    "slug": "lungguard",
+    "name": "Pulmo Path",
+    "slug": "pulmopath",
     "version": "0.1.0",
-    "scheme": "lungguard",
+    "scheme": "pulmopath",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "plugins": [
@@ -13,20 +13,20 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "LungGuard uses your location, rounded to about 100 m, to find the nearest air-quality forecast when you plan an outdoor activity. It is not stored."
+          "locationWhenInUsePermission": "Pulmo Path uses your location, rounded to about 100 m, to find the nearest air-quality forecast when you plan an outdoor activity. It is not stored."
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "LungGuard uses the camera only in the Research Lab, to photograph a chest X-ray you choose. The photo is cleaned of location and device data before it is stored.",
+          "cameraPermission": "Pulmo Path uses the camera only in the Research Lab, to photograph a chest X-ray you choose. The photo is cleaned of location and device data before it is stored.",
           "recordAudioAndroid": false
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "LungGuard opens your photos only when you choose a chest X-ray image for Lung Check research. Location and device data are removed before it is stored.",
+          "photosPermission": "Pulmo Path opens your photos only when you choose a chest X-ray image for Lung Check research. Location and device data are removed before it is stored.",
           "cameraPermission": false,
           "microphonePermission": false
         }
@@ -37,6 +37,12 @@
       "sandbox": false
     },
     "android": {
+      "package": "org.pulmopath.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0B6E77"
+      },
       "blockedPermissions": [
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -45,6 +51,7 @@
       ]
     },
     "backgroundColor": "#F4F7F8",
-    "primaryColor": "#0B6E77"
+    "primaryColor": "#0B6E77",
+    "icon": "./assets/icon.png"
   }
 }

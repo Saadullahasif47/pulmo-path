@@ -9,16 +9,20 @@ import {
   Screen,
   Subtitle,
 } from '../../design-system/components';
+import { isSandboxBuild } from '../../api/config';
 import { motion, spacing } from '../../design-system/tokens';
 import { useI18n } from '../../i18n/I18nProvider';
 import { LANGUAGE_NAMES, LOCALES } from '../../i18n/messages';
+import { ServerAddressCard } from './ServerAddressCard';
 
 export function WelcomeScreen({
   onStart,
   onEmergency,
+  demoServer = isSandboxBuild(),
 }: {
   onStart: () => void;
   onEmergency: () => void;
+  demoServer?: boolean;
 }) {
   const { t, locale, setLocale } = useI18n();
   return (
@@ -42,6 +46,7 @@ export function WelcomeScreen({
       <FadeIn delay={motion.stagger * 2}>
         <Button label={t('welcome.start')} icon="arrow-right" onPress={onStart} />
       </FadeIn>
+      {demoServer ? <ServerAddressCard /> : null}
     </Screen>
   );
 }
