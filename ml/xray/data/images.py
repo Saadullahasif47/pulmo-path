@@ -133,4 +133,5 @@ def equalise_histogram(pixels: Gray, bins: int = 256) -> Gray:
     if cdf[-1] == low:
         return np.zeros_like(pixels, dtype=np.float32)  # one grey level: nothing to spread
     table = (cdf - low) / (cdf[-1] - low)
-    return np.clip(table[levels], 0.0, 1.0).astype(np.float32)
+    equalised: Gray = np.clip(table[levels], 0.0, 1.0).astype(np.float32)
+    return equalised
