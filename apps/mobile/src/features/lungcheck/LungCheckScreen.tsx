@@ -1,12 +1,22 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
-import { useRef, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
 
 import { call } from '../../api/errors';
 import { type ConsentDocument, decide, documents, uploadXray } from '../../api/generated';
-import { Body, Button, Screen, Title } from '../../design-system/components';
-import { colors, spacing, type } from '../../design-system/tokens';
+import {
+  Body,
+  Button,
+  Card,
+  Icon,
+  Loading,
+  Notice,
+  Screen,
+  Title,
+  useReducedMotion,
+} from '../../design-system/components';
+import { colors, radius, spacing, type } from '../../design-system/tokens';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { xrayText } from './xrayText';
@@ -101,7 +111,8 @@ export function LungCheckScreen({
   const galleryButton = (
     <Button
       label={xrayText(locale, 'gallery') ?? ''}
-      variant="secondary"
+      variant="ghost"
+      icon="image-outline"
       onPress={() => void chooseFromGallery()}
     />
   );
@@ -163,13 +174,17 @@ export function LungCheckScreen({
   };
 
   const body = () => {
-    if (!permission) return <Body tone="muted">{t('common.loading')}</Body>;
+    if (!permission) return <Loading label={t('common.loading')} />;
     if (!permission.granted) {
       return (
         <>
           <Body>{t('lungCheck.permissionNeeded')}</Body>
           {permission.canAskAgain ? (
-            <Button label={t('lungCheck.allowCamera')} onPress={() => void requestPermission()} />
+            <Button
+              label={t('lungCheck.allowCamera')}
+              icon="camera-outline"
+              onPress={() => void requestPermission()}
+            />
           ) : (
             <Body tone="error">{t('lungCheck.cameraDenied')}</Body>
           )}
@@ -183,10 +198,16 @@ export function LungCheckScreen({
           <>
             <View style={styles.viewfinder}>
               <CameraView ref={camera} style={StyleSheet.absoluteFill} facing="back" />
-              <View pointerEvents="none" style={styles.guide} />
+              <ScanGuide />
             </View>
-            <Body>{t('lungCheck.guide')}</Body>
-            <Button label={t('lungCheck.take')} onPress={() => void takePhoto()} />
+            <Notice icon="information-outline" tone="info">
+              {t('lungCheck.guide')}
+            </Notice>
+            <Button
+              label={t('lungCheck.take')}
+              icon="camera-iris"
+              onPress={() => void takePhoto()}
+            />
             {galleryButton}
           </>
         );
@@ -200,13 +221,18 @@ export function LungCheckScreen({
               accessibilityLabel={t('lungCheck.previewLabel')}
             />
             {step.kind === 'sending' ? (
-              <Body tone="muted">{t('lungCheck.sending')}</Body>
+              <Loading label={t('lungCheck.sending')} />
             ) : (
               <>
-                <Button label={t('lungCheck.send')} onPress={() => void send(step.photo)} />
+                <Button
+                  label={t('lungCheck.send')}
+                  icon="cloud-upload-outline"
+                  onPress={() => void send(step.photo)}
+                />
                 <Button
                   label={t('lungCheck.retake')}
-                  variant="secondary"
+                  variant="ghost"
+                  icon="camera-retake-outline"
                   onPress={() => setStep({ kind: 'camera' })}
                 />
               </>
@@ -217,13 +243,14 @@ export function LungCheckScreen({
         return step.document === null ? (
           <Body>{t('lungCheck.consentUnavailable')}</Body>
         ) : (
-          <View style={styles.document}>
+          <Card style={styles.document}>
             <Text accessibilityRole="header" style={styles.documentTitle}>
               {step.document.title}
             </Text>
             <Text style={styles.documentBody}>{step.document.body}</Text>
             <Button
               label={t('consent.agree')}
+              icon="check"
               onPress={() => {
                 if (step.document) void answerConsent(step.photo, step.document, true);
               }}
@@ -235,18 +262,28 @@ export function LungCheckScreen({
                 if (step.document) void answerConsent(step.photo, step.document, false);
               }}
             />
-          </View>
+          </Card>
         );
       case 'received':
         return (
           <>
-            <Body>{t('lungCheck.received')}</Body>
+            <Card style={styles.received}>
+              <View style={styles.doneIcon}>
+                <Icon name="check-bold" size={34} color={colors.onPrimary} />
+              </View>
+              <Body>{t('lungCheck.received')}</Body>
+            </Card>
             {onOpenMyXrays ? (
-              <Button label={xrayText(locale, 'myXrays') ?? ''} onPress={onOpenMyXrays} />
+              <Button
+                label={xrayText(locale, 'myXrays') ?? ''}
+                icon="image-multiple-outline"
+                onPress={onOpenMyXrays}
+              />
             ) : null}
             <Button
               label={t('lungCheck.another')}
-              variant="secondary"
+              variant="ghost"
+              icon="camera-plus-outline"
               onPress={() => setStep({ kind: 'camera' })}
             />
           </>
@@ -257,33 +294,120 @@ export function LungCheckScreen({
   return (
     <Screen onEmergency={onEmergency}>
       <Title>{t('lungCheck.title')}</Title>
-      <Body tone="error">{t('research.notice')}</Body>
+      <Notice icon="alert-circle-outline" tone="danger">
+        {t('research.notice')}
+      </Notice>
       {body()}
       {problem ? <Body tone="error">{t(problem)}</Body> : null}
     </Screen>
   );
 }
 
+/** Four corner brackets and a slow scan line: where the film should sit in the frame. */
+function ScanGuide() {
+  const reduced = useReducedMotion();
+  const sweep = useState(() => new Animated.Value(0))[0];
+  useEffect(() => {
+    if (reduced) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(sweep, {
+          toValue: 1,
+          duration: 2200,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(sweep, {
+          toValue: 0,
+          duration: 2200,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [reduced, sweep]);
+  const [height, setHeight] = useState(0);
+  const translateY = sweep.interpolate({ inputRange: [0, 1], outputRange: [0, height] });
+  return (
+    <View
+      pointerEvents="none"
+      style={styles.guide}
+      onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
+    >
+      <View style={[styles.corner, styles.topLeft]} />
+      <View style={[styles.corner, styles.topRight]} />
+      <View style={[styles.corner, styles.bottomLeft]} />
+      <View style={[styles.corner, styles.bottomRight]} />
+      {reduced ? null : (
+        <Animated.View style={[styles.scanLine, { transform: [{ translateY }] }]} />
+      )}
+    </View>
+  );
+}
+
+const CORNER = 36;
+
 const styles = StyleSheet.create({
   viewfinder: {
     aspectRatio: 3 / 4,
     width: '100%',
     overflow: 'hidden',
-    borderRadius: 8,
+    borderRadius: radius.lg,
     backgroundColor: '#000000',
   },
-  guide: {
-    position: 'absolute',
-    top: '8%',
-    bottom: '8%',
-    left: '8%',
-    right: '8%',
-    borderWidth: 3,
-    borderColor: colors.onPrimary,
-    borderRadius: 6,
+  guide: { position: 'absolute', top: '8%', bottom: '8%', left: '8%', right: '8%' },
+  corner: { position: 'absolute', width: CORNER, height: CORNER, borderColor: colors.onPrimary },
+  topLeft: { top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 12 },
+  topRight: { top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 12 },
+  bottomLeft: {
+    bottom: 0,
+    left: 0,
+    borderBottomWidth: 4,
+    borderLeftWidth: 4,
+    borderBottomLeftRadius: 12,
   },
-  preview: { aspectRatio: 3 / 4, width: '100%', borderRadius: 8, resizeMode: 'contain' },
+  bottomRight: {
+    bottom: 0,
+    right: 0,
+    borderBottomWidth: 4,
+    borderRightWidth: 4,
+    borderBottomRightRadius: 12,
+  },
+  scanLine: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    height: 2,
+    backgroundColor: colors.accent,
+    opacity: 0.9,
+  },
+  preview: {
+    aspectRatio: 3 / 4,
+    width: '100%',
+    borderRadius: radius.lg,
+    resizeMode: 'contain',
+    backgroundColor: colors.text,
+  },
   document: { gap: spacing.md },
-  documentTitle: { fontSize: type.body + 2, fontWeight: '700', color: colors.text },
-  documentBody: { fontSize: type.body, color: colors.text, lineHeight: 24 },
+  documentTitle: { fontSize: type.subtitle, fontWeight: '800', color: colors.text },
+  documentBody: {
+    fontSize: type.body,
+    color: colors.text,
+    lineHeight: 26,
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radius.md,
+    padding: spacing.md,
+  },
+  received: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.lg },
+  doneIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: colors.success,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

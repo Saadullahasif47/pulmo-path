@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, TextInput } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
 import { call } from '../../api/errors';
 import { requestOtp, signInWithOtp } from '../../api/generated';
-import { Body, Button, Screen, Title } from '../../design-system/components';
-import { colors, MIN_TOUCH, spacing, type } from '../../design-system/tokens';
+import { Body, Button, Card, Field, Screen, Title } from '../../design-system/components';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { useOnboarding } from '../onboarding/OnboardingProvider';
@@ -87,60 +86,63 @@ export function SignInScreen({
   return (
     <Screen onEmergency={onEmergency}>
       <Title>{t('signIn.title')}</Title>
-      {phone === null ? (
-        <>
-          <Text style={styles.label}>{t('signIn.phone')}</Text>
-          <TextInput
-            accessibilityLabel={t('signIn.phone')}
-            autoComplete="tel"
-            inputMode="tel"
-            keyboardType="phone-pad"
-            value={phoneText}
-            onChangeText={setPhoneText}
-            style={styles.input}
-          />
-          <Body tone="muted">{t('signIn.phoneHint')}</Body>
-          <Button label={t('signIn.sendCode')} onPress={() => void sendCode()} disabled={busy} />
-        </>
-      ) : (
-        <>
-          <Text style={styles.label}>{t('signIn.code')}</Text>
-          <TextInput
-            accessibilityLabel={t('signIn.code')}
-            autoComplete="sms-otp"
-            inputMode="numeric"
-            keyboardType="number-pad"
-            maxLength={6}
-            textContentType="oneTimeCode"
-            value={code}
-            onChangeText={setCode}
-            style={styles.input}
-          />
-          <Button label={t('signIn.verify')} onPress={() => void verify()} disabled={busy} />
-          <Button
-            label={t('signIn.otherNumber')}
-            variant="secondary"
-            onPress={() => {
-              setPhone(null);
-              setCode('');
-              setProblem(null);
-            }}
-          />
-        </>
-      )}
+      <Card>
+        {phone === null ? (
+          <>
+            <Field
+              label={t('signIn.phone')}
+              hint={t('signIn.phoneHint')}
+              autoComplete="tel"
+              inputMode="tel"
+              keyboardType="phone-pad"
+              placeholder="03XX XXXXXXX"
+              value={phoneText}
+              onChangeText={setPhoneText}
+            />
+            <Button
+              label={t('signIn.sendCode')}
+              icon="message-text-outline"
+              onPress={() => void sendCode()}
+              busy={busy}
+            />
+          </>
+        ) : (
+          <>
+            <Field
+              label={t('signIn.code')}
+              autoComplete="sms-otp"
+              inputMode="numeric"
+              keyboardType="number-pad"
+              maxLength={6}
+              textContentType="oneTimeCode"
+              placeholder="••••••"
+              value={code}
+              onChangeText={setCode}
+              style={styles.code}
+            />
+            <Button
+              label={t('signIn.verify')}
+              icon="shield-check-outline"
+              onPress={() => void verify()}
+              busy={busy}
+            />
+            <Button
+              label={t('signIn.otherNumber')}
+              variant="ghost"
+              onPress={() => {
+                setPhone(null);
+                setCode('');
+                setProblem(null);
+              }}
+            />
+          </>
+        )}
+      </Card>
       {problem ? <Body tone="error">{t(problem)}</Body> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: type.body, color: colors.text },
-  input: {
-    minHeight: MIN_TOUCH,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    paddingHorizontal: spacing.md,
-    fontSize: type.body,
-  },
+  code: { fontSize: 24, letterSpacing: 8, textAlign: 'center', fontWeight: '700' },
 });

@@ -3,8 +3,18 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { call } from '../../api/errors';
 import { myXrayUploads, type XrayResult, type XrayUpload } from '../../api/generated';
-import { Body, Button, Screen, Title } from '../../design-system/components';
-import { colors, spacing, type } from '../../design-system/tokens';
+import {
+  Body,
+  Button,
+  Card,
+  FadeIn,
+  Icon,
+  Loading,
+  Notice,
+  Screen,
+  Title,
+} from '../../design-system/components';
+import { colors, motion, radius, spacing, type } from '../../design-system/tokens';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { Locale } from '../../i18n/messages';
 import { XrayResultView } from './XrayResultView';
@@ -60,33 +70,51 @@ export function MyXraysScreen({
   return (
     <Screen onEmergency={onEmergency}>
       <Title>{text('myXrays')}</Title>
-      <Body tone="error">{t('research.notice')}</Body>
-      <Button label={text('addXray')} onPress={onAddXray} />
-      {uploads === null && !problem ? <Body tone="muted">{t('common.loading')}</Body> : null}
+      <Notice icon="alert-circle-outline" tone="danger">
+        {t('research.notice')}
+      </Notice>
+      <Button label={text('addXray')} icon="camera-plus-outline" onPress={onAddXray} />
+      {uploads === null && !problem ? <Loading label={t('common.loading')} /> : null}
       {problem ? <Body tone="error">{t('error.generic')}</Body> : null}
-      {uploads !== null && uploads.length === 0 ? <Body>{text('empty')}</Body> : null}
-      {(uploads ?? []).map((upload) => (
-        <View key={upload.upload_id} style={styles.item}>
-          <Text style={styles.itemTitle}>
-            {text('received', { date: sentOn(upload.received_at, locale) })}
-          </Text>
-          <Body tone="muted">{text(`status.${upload.status}`)}</Body>
-          {upload.result ? (
-            open === upload.upload_id ? (
-              <XrayResultView result={upload.result} locale={locale} />
-            ) : (
-              <Button
-                label={text('open')}
-                variant="secondary"
-                onPress={() => setOpen(upload.upload_id)}
-              />
-            )
-          ) : null}
-        </View>
+      {uploads !== null && uploads.length === 0 ? (
+        <Card style={styles.empty}>
+          <Icon name="image-off-outline" size={40} color={colors.muted} />
+          <Body tone="muted">{text('empty')}</Body>
+        </Card>
+      ) : null}
+      {(uploads ?? []).map((upload, index) => (
+        <FadeIn key={upload.upload_id} delay={index * motion.stagger}>
+          <Card>
+            <View style={styles.itemHeader}>
+              <View style={styles.itemIcon}>
+                <Icon name="file-image-outline" size={22} color={colors.blue} />
+              </View>
+              <View style={styles.itemText}>
+                <Text style={styles.itemTitle}>
+                  {text('received', { date: sentOn(upload.received_at, locale) })}
+                </Text>
+                <Body tone="muted">{text(`status.${upload.status}`)}</Body>
+              </View>
+            </View>
+            {upload.result ? (
+              open === upload.upload_id ? (
+                <XrayResultView result={upload.result} locale={locale} />
+              ) : (
+                <Button
+                  label={text('open')}
+                  variant="ghost"
+                  icon="chevron-down"
+                  onPress={() => setOpen(upload.upload_id)}
+                />
+              )
+            ) : null}
+          </Card>
+        </FadeIn>
       ))}
       <Button
         label={text('example')}
-        variant="secondary"
+        variant="ghost"
+        icon="eye-outline"
         onPress={() => setShowExample((shown) => !shown)}
       />
       {showExample ? <XrayResultView result={EXAMPLE_RESULT} locale={locale} example /> : null}
@@ -95,12 +123,16 @@ export function MyXraysScreen({
 }
 
 const styles = StyleSheet.create({
-  item: {
-    gap: spacing.xs,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    padding: spacing.md,
+  empty: { alignItems: 'center', paddingVertical: spacing.xl },
+  itemHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  itemIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
+    backgroundColor: `${colors.blue}1A`,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  itemTitle: { fontSize: type.body, fontWeight: '600', color: colors.text },
+  itemText: { flex: 1 },
+  itemTitle: { fontSize: type.body, fontWeight: '700', color: colors.text },
 });

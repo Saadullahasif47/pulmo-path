@@ -1,4 +1,7 @@
-import { Button, Screen, Title } from '../../design-system/components';
+import { StyleSheet, View } from 'react-native';
+
+import { Button, FadeIn, Hero, Screen, Subtitle, Tile } from '../../design-system/components';
+import { colors, motion, spacing } from '../../design-system/tokens';
 import { useI18n } from '../../i18n/I18nProvider';
 import { healthText } from '../companion/healthText';
 
@@ -16,21 +19,75 @@ export function HomeScreen({
   onSignOut: () => void;
 }) {
   const { t, locale } = useI18n();
+  const tiles = [
+    {
+      target: 'healthCheck',
+      label: healthText(locale, 'home'),
+      hint: t('home.healthHint'),
+      icon: 'clipboard-pulse-outline',
+      tint: colors.primary,
+    },
+    {
+      target: 'profile',
+      label: t('home.profile'),
+      hint: t('home.profileHint'),
+      icon: 'lungs',
+      tint: colors.blue,
+    },
+    {
+      target: 'planner',
+      label: t('home.planner'),
+      hint: t('home.plannerHint'),
+      icon: 'weather-hazy',
+      tint: colors.amber,
+    },
+    {
+      target: 'peakFlow',
+      label: t('home.peakFlow'),
+      hint: t('home.peakFlowHint'),
+      icon: 'chart-timeline-variant',
+      tint: colors.violet,
+    },
+  ] as const;
   return (
     <Screen onEmergency={onEmergency}>
-      <Title>{t('app.name')}</Title>
-      <Button label={t('home.planner')} onPress={() => onOpen('planner')} />
-      <Button label={t('home.profile')} onPress={() => onOpen('profile')} />
-      <Button label={healthText(locale, 'home')} onPress={() => onOpen('healthCheck')} />
-      <Button label={t('home.peakFlow')} onPress={() => onOpen('peakFlow')} />
-      {researchLab ? (
-        <Button
-          label={t('home.researchLab')}
-          variant="secondary"
-          onPress={() => onOpen('researchLab')}
-        />
-      ) : null}
-      <Button label={t('planner.signOut')} variant="secondary" onPress={onSignOut} />
+      <Hero title={t('home.greeting')} subtitle={t('home.subtitle')} icon="lungs" />
+      <Subtitle>{t('home.tools')}</Subtitle>
+      <View style={styles.grid}>
+        {tiles.map((tile, index) => (
+          <Tile
+            key={tile.target}
+            label={tile.label}
+            hint={tile.hint}
+            icon={tile.icon}
+            tint={tile.tint}
+            delay={index * motion.stagger}
+            onPress={() => onOpen(tile.target)}
+          />
+        ))}
+        {researchLab ? (
+          <Tile
+            label={t('home.researchLab')}
+            hint={t('home.researchHint')}
+            icon="flask-outline"
+            tint={colors.muted}
+            delay={tiles.length * motion.stagger}
+            onPress={() => onOpen('researchLab')}
+          />
+        ) : null}
+      </View>
+      <FadeIn delay={motion.slow}>
+        <Button label={t('planner.signOut')} variant="ghost" icon="logout" onPress={onSignOut} />
+      </FadeIn>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: spacing.md,
+  },
+});

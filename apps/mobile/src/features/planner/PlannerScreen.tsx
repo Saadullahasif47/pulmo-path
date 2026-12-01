@@ -12,8 +12,19 @@ import {
   type OptionOut,
   type PlanComparison,
 } from '../../api/generated';
-import { Body, Button, Screen, Title } from '../../design-system/components';
-import { colors, spacing, type } from '../../design-system/tokens';
+import {
+  Badge,
+  Body,
+  Button,
+  Card,
+  FadeIn,
+  Icon,
+  type IconName,
+  Pill,
+  Screen,
+  Title,
+} from '../../design-system/components';
+import { colors, motion, radius, spacing, type } from '../../design-system/tokens';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { Locale, MessageKey } from '../../i18n/messages';
 import { guidanceText } from './guidance';
@@ -74,7 +85,10 @@ export function GuidanceCard({ guidance, locale }: { guidance: GuidanceOut; loca
   const everyone = lines('action', guidance.everyone_else);
   const tips = lines('tip', guidance.tips);
   return (
-    <View style={styles.guidance} testID="guidance">
+    <Card
+      testID="guidance"
+      style={[styles.guidance, { borderLeftColor: aqiColour(guidance.aqi_category) }]}
+    >
       <Text style={styles.guidanceLevel}>
         {text('level', {
           category: text(`category.${guidance.aqi_category}`) ?? guidance.aqi_category,
@@ -101,8 +115,21 @@ export function GuidanceCard({ guidance, locale }: { guidance: GuidanceOut; loca
       ) : null}
       <Body tone="muted">{text('basis') ?? ''}</Body>
       <Body tone="muted">{text('source') ?? ''}</Body>
-    </View>
+    </Card>
   );
+}
+
+/** The US EPA AQI band colours (darkened for contrast on white); unknown codes stay neutral. */
+function aqiColour(category: string): string {
+  const bands: Record<string, string> = {
+    good: colors.success,
+    moderate: colors.amber,
+    unhealthy_for_sensitive_groups: '#D9731A',
+    unhealthy: colors.emergency,
+    very_unhealthy: colors.violet,
+    hazardous: '#7E1E2E',
+  };
+  return bands[category] ?? colors.border;
 }
 
 function Choices<T extends string | number>({
@@ -119,10 +146,10 @@ function Choices<T extends string | number>({
   return (
     <View style={styles.choices}>
       {options.map((option) => (
-        <Button
+        <Pill
           key={String(option)}
           label={label(option)}
-          variant={option === selected ? 'primary' : 'secondary'}
+          selected={option === selected}
           onPress={() => onSelect(option)}
         />
       ))}
@@ -207,55 +234,62 @@ export function PlannerScreen({
       <Title>{t('planner.title')}</Title>
       <Body tone="muted">{t('planner.intro')}</Body>
 
-      <Text style={styles.question}>{t('planner.when')}</Text>
-      <Choices
-        options={START_IN_HOURS}
-        selected={startIn}
-        label={(h) => (h === 0 ? t('planner.now') : t('planner.inHours', { hours: h }))}
-        onSelect={setStartIn}
-      />
-      <Text style={styles.question}>{t('planner.duration')}</Text>
-      <Choices
-        options={DURATIONS_MIN}
-        selected={duration}
-        label={(m) => t('planner.minutes', { minutes: m })}
-        onSelect={setDuration}
-      />
-      <Text style={styles.question}>{t('planner.activity')}</Text>
-      <Choices
-        options={ACTIVITIES}
-        selected={activity}
-        label={(a) => t(ACTIVITY_TEXT[a])}
-        onSelect={setActivity}
-      />
-      <Text style={styles.question}>{t('planner.where')}</Text>
-      <Button
-        label={t('planner.useLocation')}
-        variant={place !== null && place.label === null ? 'primary' : 'secondary'}
-        onPress={() => void shareLocation()}
-      />
-      <Choices
-        options={CITIES.map((city) => city.key)}
-        selected={place?.label ?? null}
-        label={(key) => t(key)}
-        onSelect={(key) => {
-          const city = CITIES.find((c) => c.key === key);
-          if (city) setPlace({ point: city.point, label: key });
-        }}
-      />
-      <Body tone="muted">{t('planner.locationNote')}</Body>
+      <Card>
+        <Text style={styles.question}>{t('planner.when')}</Text>
+        <Choices
+          options={START_IN_HOURS}
+          selected={startIn}
+          label={(h) => (h === 0 ? t('planner.now') : t('planner.inHours', { hours: h }))}
+          onSelect={setStartIn}
+        />
+        <Text style={styles.question}>{t('planner.duration')}</Text>
+        <Choices
+          options={DURATIONS_MIN}
+          selected={duration}
+          label={(m) => t('planner.minutes', { minutes: m })}
+          onSelect={setDuration}
+        />
+        <Text style={styles.question}>{t('planner.activity')}</Text>
+        <Choices
+          options={ACTIVITIES}
+          selected={activity}
+          label={(a) => t(ACTIVITY_TEXT[a])}
+          onSelect={setActivity}
+        />
+      </Card>
+      <Card>
+        <Text style={styles.question}>{t('planner.where')}</Text>
+        <Button
+          label={t('planner.useLocation')}
+          icon="crosshairs-gps"
+          variant={place !== null && place.label === null ? 'primary' : 'ghost'}
+          onPress={() => void shareLocation()}
+        />
+        <Choices
+          options={CITIES.map((city) => city.key)}
+          selected={place?.label ?? null}
+          label={(key) => t(key)}
+          onSelect={(key) => {
+            const city = CITIES.find((c) => c.key === key);
+            if (city) setPlace({ point: city.point, label: key });
+          }}
+        />
+        <Body tone="muted">{t('planner.locationNote')}</Body>
+      </Card>
       <Button
         label={t('planner.compare')}
+        icon="compare-horizontal"
         onPress={() => void compare()}
-        disabled={busy || place === null}
+        busy={busy}
+        disabled={place === null}
       />
       {problem ? <Body tone="error">{t(problem)}</Body> : null}
 
       {result ? (
-        <View style={styles.result}>
+        <FadeIn style={styles.result}>
           <Title>{t('planner.results')}</Title>
           {result.guidance ? <GuidanceCard guidance={result.guidance} locale={locale} /> : null}
-          <Text style={styles.certainty}>{t(CERTAINTY_TEXT[result.certainty])}</Text>
+          <Badge label={t(CERTAINTY_TEXT[result.certainty])} tone="info" />
           {result.certainty_reasons.map((reason) => (
             <Body key={reason} tone="muted">
               {t(REASON_TEXT[reason])}
@@ -264,10 +298,17 @@ export function PlannerScreen({
           {result.options.map((option, index) => {
             const value = optionValue(option);
             return (
-              <View key={`${option.kind}-${index}`} style={styles.option}>
-                <Text style={styles.optionTitle}>{optionTitle(option)}</Text>
-                {value ? <Text style={styles.optionValue}>{value}</Text> : null}
-              </View>
+              <FadeIn key={`${option.kind}-${index}`} delay={index * motion.stagger}>
+                <Card style={styles.option}>
+                  <View style={styles.optionIcon}>
+                    <Icon name={OPTION_ICON[option.kind]} size={22} color={colors.primary} />
+                  </View>
+                  <View style={styles.optionText}>
+                    <Text style={styles.optionTitle}>{optionTitle(option)}</Text>
+                    {value ? <Text style={styles.optionValue}>{value}</Text> : null}
+                  </View>
+                </Card>
+              </FadeIn>
             );
           })}
           {result.limitations.map((limitation) => (
@@ -285,45 +326,45 @@ export function PlannerScreen({
               {t('planner.source', { attribution: result.source.attribution })}
             </Body>
           ) : null}
-        </View>
+        </FadeIn>
       ) : null}
 
-      <Button label={t('planner.signOut')} variant="secondary" onPress={onSignOut} />
+      <Button label={t('planner.signOut')} variant="ghost" icon="logout" onPress={onSignOut} />
     </Screen>
   );
 }
 
+// One neutral icon per kind of option; no option is coloured as better (AQ-001, G2).
+const OPTION_ICON: Record<OptionOut['kind'], IconName> = {
+  planned: 'calendar-check-outline',
+  later: 'clock-outline',
+  shorter: 'timer-sand',
+  lighter: 'walk',
+  stay_in: 'home-outline',
+};
+
 const styles = StyleSheet.create({
-  question: { fontSize: type.body, fontWeight: '600', color: colors.text },
+  question: { fontSize: type.body, fontWeight: '700', color: colors.text },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  result: {
-    gap: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingTop: spacing.md,
-  },
-  certainty: { fontSize: type.body, fontWeight: '700', color: colors.text },
-  guidance: {
-    gap: spacing.xs,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    padding: spacing.md,
-  },
-  guidanceLevel: { fontSize: type.body, fontWeight: '700', color: colors.text },
+  result: { gap: spacing.md },
+  guidance: { borderLeftWidth: 6 },
+  guidanceLevel: { fontSize: type.subtitle - 2, fontWeight: '800', color: colors.text },
   guidanceHeading: {
     fontSize: type.body,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.text,
     marginTop: spacing.sm,
   },
-  option: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    padding: spacing.md,
-    gap: spacing.xs,
+  option: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  optionIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  optionTitle: { fontSize: type.body, fontWeight: '600', color: colors.text },
-  optionValue: { fontSize: type.body, color: colors.text },
+  optionText: { flex: 1, gap: 2 },
+  optionTitle: { fontSize: type.body, fontWeight: '700', color: colors.text },
+  optionValue: { fontSize: type.small, color: colors.muted },
 });
