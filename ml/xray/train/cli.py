@@ -483,6 +483,18 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", required=True)
     p.set_defaults(run=cmd_zone_reading_kit)
 
+    p = steps.add_parser("partition-source", help="Paper 1b: an external set as a training source")
+    p.add_argument("--split-file", required=True, help="external split file (one set)")
+    p.add_argument("--out", required=True, help="the partitioned split file (.tsv)")
+    p.set_defaults(run=cmd_partition_source)
+
+    p = steps.add_parser("combine-sources", help="Paper 1b: one fold's training sources")
+    p.add_argument(
+        "--config", required=True, help="JSON: sources with name, prefix, split_file, records"
+    )
+    p.add_argument("--out", required=True, help="folder for splits.tsv and records.json")
+    p.set_defaults(run=cmd_combine_sources)
+
     p = steps.add_parser("quality-measures", help="blur and glare per image of one split")
     p.add_argument("--split-file", required=True)
     p.add_argument("--records", required=True, help="records.json from seg-predict (mask status)")
@@ -626,6 +638,42 @@ def cmd_zone_reading_kit(args: argparse.Namespace) -> int:
         chosen, Path(args.out), zone_reading.PROPOSED_COUNTS, digests, root
     )
     print(json.dumps({"images": found["images"], "status": found["status"]}))
+    return 0
+
+
+def cmd_partition_source(args: argparse.Namespace) -> int:
+    from xray.data import multisource
+
+    rows = multisource.partition(
+        multisource.read_rows(Path(args.split_file).read_text(encoding="utf-8"))
+    )
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(multisource.render(rows), encoding="utf-8", newline="\n")
+    counts = {name: sum(r.split == name for r in rows) for name in multisource.FIT_PARTITIONS}
+    print(json.dumps(counts))
+    return 0
+
+
+def cmd_combine_sources(args: argparse.Namespace) -> int:
+    from xray.data import multisource
+
+    config = json.loads(Path(args.config).read_text(encoding="utf-8"))
+    sources = [
+        multisource.Source(
+            str(entry["name"]),
+            str(entry["prefix"]),
+            multisource.read_rows(Path(entry["split_file"]).read_text(encoding="utf-8")),
+            json.loads(Path(entry["records"]).read_text(encoding="utf-8"))["records"],
+        )
+        for entry in config["sources"]
+    ]
+    split_text, records_text = multisource.combine(sources)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "splits.tsv").write_text(split_text, encoding="utf-8", newline="\n")
+    (out / "records.json").write_text(records_text, encoding="utf-8", newline="\n")
+    print(f"{len(split_text.splitlines()) - 1} images from {', '.join(s.name for s in sources)}")
     return 0
 
 
