@@ -68,10 +68,12 @@ def _relative(path: Path, start: Path) -> str:
 
 
 def _arms(incoming: Path, backbone: str, dataset: str, base: Path | None) -> dict[str, list[str]]:
-    """Per-input score files: relative to ``base`` (report config) or absolute (rq1 config)."""
+    """Per-input score files: relative to ``base`` (the report config reads them so) or, for the
+    rq1 config, relative to the working directory (``rq1`` reads them as given); never absolute,
+    so no local folder names end up in a committed file."""
     return {
         mode: [
-            _relative(p, base) if base is not None else p.resolve().as_posix()
+            _relative(p, base if base is not None else Path.cwd())
             for p in score_files(incoming, backbone, mode, dataset)
         ]
         for mode in MODES
