@@ -28,7 +28,17 @@ from typing import Final
 from xray.data.manifest import sha256_file
 
 ARCHIVES: Final = {"tbx11k.tar": "tbx11k_raw", "nlm.tar": "nlm"}  # archive -> folder in scratch
-RESULTS: Final = ("seg", "splits", "external", "records", "runs", "quality")  # small, in working
+# Small results in working: Paper 1's, then the NLM sets' lung records (section 5c) and Paper 1b.
+RESULTS: Final = (
+    "seg",
+    "splits",
+    "external",
+    "records",
+    "runs",
+    "quality",
+    "external_records",
+    "p1b",
+)
 OLD_BULKY: Final = ("nlm", "tbx11k_raw")  # moved out of working by ``tidy_old_layout``
 OLD_DISPOSABLE: Final = ("nih", "seg_data", "splits", "records", "external")
 MAX_DEPTH: Final = 4

@@ -91,6 +91,11 @@ class FakeKaggle:
             _write(out / "seg_eval.json", '{"target_met": true}')
         elif name == "seg-predict":
             _write(out / "records.json")
+        elif name == "partition-source":
+            _write(out)
+        elif name == "combine-sources":
+            for file in ("splits.tsv", "records.json"):
+                _write(out / file)
         elif name == "cls-train":
             _write(out / "model.pt")
             _write(out / "run.json", "{}")
@@ -348,3 +353,60 @@ def test_test_sets_are_scored_only_by_code_holding_the_frozen_points(
             assert (work / "runs" / run / f"{name}.npz").is_file(), (run, name)
     packed = check_and_extract(work / "results" / "lungguard_runs.zip", tmp_path / "incoming")
     assert packed.files == 66 + 5 + 1 + 22 * 3
+
+
+P1B_ORDER = [
+    f"{fold}-{arm}-{seed}"
+    for arm in ("B", "C", "D")
+    for fold in ("F-S", "F-M", "F-all")
+    for seed in (13, 42, 2027)
+]
+
+
+def test_paper1b_trains_after_paper1_only_with_the_frozen_protocol(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    inputs = tmp_path / "input"
+    _nih(inputs)
+
+    def save_and_attach(session: str, name: str) -> None:
+        for old in (inputs / "notebooks").glob("*"):
+            old.rename(tmp_path / f"detached-{old.name}")
+        (inputs / "notebooks" / name).mkdir(parents=True)
+        os.replace(tmp_path / session / "working", inputs / "notebooks" / name / "lungguard")
+
+    _run_notebook(tmp_path / "s1", inputs, FakeKaggle(), monkeypatch)
+    save_and_attach("s1", "v1")
+    paper1 = FakeKaggle()
+    _run_notebook(tmp_path / "s2", inputs, paper1, monkeypatch)
+    assert not any(step in paper1.steps for step in ("partition-source", "combine-sources"))
+    save_and_attach("s2", "v2")
+
+    # Code holding protocol 1b v1: the folds are built, then the 27 runs in protocol order.
+    _write(tmp_path / "s3" / "scratch" / "repo" / "ml" / "protocols" / "paper1b_protocol_v1.md")
+    p1b = FakeKaggle()
+    namespace = _run_notebook(tmp_path / "s3", inputs, p1b, monkeypatch)
+
+    assert p1b.steps[:7] == ["seg-predict", "partition-source"] * 2 + ["combine-sources"] * 3
+    assert p1b.steps[7:] == ["cls-train", "cls-predict", "cls-predict"] * 27
+    assert p1b.trained == P1B_ORDER
+    work = tmp_path / "s3" / "working"
+    fold = json.loads((work / "p1b" / "folds" / "F-S" / "fold.json").read_text(encoding="utf-8"))
+    assert [(s["name"], s["prefix"], s["zone_labels"]) for s in fold["sources"]] == [
+        ("tbx11k", "tbx11k", True),
+        ("montgomery", "nlm", False),
+    ]
+    assert namespace["p1b_remaining"] == []
+    with zipfile.ZipFile(work / "results" / "lungguard_p1b_runs.zip") as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        assert manifest["protocol"] == "paper1b-protocol-v1"
+        assert manifest["runs"] == sorted(P1B_ORDER)
+        assert not [n for n in archive.namelist() if n.endswith("model.pt")]
+        assert "folds/F-all/fold.json" in archive.namelist()
+
+    # The next session carries the lung records, folds and runs: nothing is done twice.
+    save_and_attach("s3", "v3")
+    _write(tmp_path / "s4" / "scratch" / "repo" / "ml" / "protocols" / "paper1b_protocol_v1.md")
+    again = FakeKaggle()
+    _run_notebook(tmp_path / "s4", inputs, again, monkeypatch)
+    assert again.steps == []

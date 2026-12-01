@@ -2,7 +2,7 @@
 
 The notebook [`engine_x_kaggle.ipynb`](engine_x_kaggle.ipynb) runs Stage 2 ML-1 and ML-2 on
 Kaggle's free GPU, using **public datasets only** (plan Section 10.4). It clones the reviewed code
-at the tag `engine-x-code-v0.9` and runs `python -m xray.train.cli` step by step. Every result
+at the tag `engine-x-code-v1.0` and runs `python -m xray.train.cli` step by step. Every result
 file records the protocol tag (`paper1-protocol-v1.4`) and the software versions.
 
 ## One-time setup (Saad)
@@ -52,9 +52,9 @@ version holds only the results and two data archives in `carry/` (about 8 GB, un
 
 A version saved with an older code tag can be resumed with a newer one when the decision log says
 the data steps did not change (for example `engine-x-code-v0.5` to `v0.6`, which only lowers the
-classifier's GPU memory, or `v0.6` to `v0.8`, which adds section 5b's quality gate inputs, or `v0.8` to `v0.9`, which
-adds section 5c's test-set scoring); the
-notebook prints a note when the tags differ. To move to a newer notebook, *File*, *Import
+classifier's GPU memory, or `v0.6` to `v0.8`, which adds section 5b's quality gate inputs, or
+`v0.8` to `v0.9`, which adds section 5c's test-set scoring, or `v0.9` to `v1.0`, which adds
+section 7, Paper 1b); the notebook prints a note when the tags differ. To move to a newer notebook, *File*, *Import
 Notebook* with the new `engine_x_kaggle.ipynb`, then attach the latest saved version as usual.
 
 1. Open the notebook, then *Add Input*, *Your Work*, and pick this notebook's **latest**
@@ -95,3 +95,24 @@ internal test and both external sets. With an older code tag it prints that the 
 and does nothing, so the order (freeze, commit, then score) is enforced by the code itself. The
 next `lungguard_runs.zip` then also holds each run's `internal_test.npz`, `shenzhen.npz` and
 `montgomery.npz`.
+
+## Paper 1b (section 7, code v1.0)
+
+Section 7 runs only once all 22 Paper 1 runs are finished and the code holds the frozen
+[Paper 1b protocol](../protocols/paper1b_protocol_v1.md) (tag `paper1b-protocol-v1`). Nothing
+needs setting: attach the latest saved version, import the v1.0 notebook, *Save & Run All*.
+
+1. Once: it finds the lungs in the Shenzhen and Montgomery images (unless section 5c already
+   did), divides each set 70/15/15 into training, selection and calibration (`partition-source`),
+   and builds the three folds (`combine-sources`): F-S (TBX11K + Montgomery), F-M (TBX11K +
+   Shenzhen) and F-all (all three). These are carried to later sessions.
+2. Then the 27 runs, arm B on every fold first, then C, then D, seeds 13, 42 and 2027, as many as
+   fit in the session (same time rule as section 5; about six per session, so about five
+   sessions). Arm D installs `torchxrayvision==1.5.7` to fetch its starting weights, so Internet
+   must be on.
+3. Download `results/lungguard_p1b_runs.zip` (scores, run files and fold definitions; never the
+   weights) and share it, as with Paper 1.
+
+Section 7 scores only the selection and calibration partitions. The left-out sets (Shenzhen for
+F-S, Montgomery for F-M) and the never-used sets are scored in a later code version, after each
+fold's operating points are frozen and committed, as in Paper 1.
