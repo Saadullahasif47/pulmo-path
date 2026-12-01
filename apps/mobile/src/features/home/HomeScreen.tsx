@@ -77,12 +77,7 @@ export function HomeScreen({
         ) : null}
       </View>
       <FadeIn delay={motion.slow}>
-        <Button
-          label={t('planner.signOut')}
-          variant="ghost"
-          icon="logout"
-          onPress={onSignOut}
-        />
+        <Button label={t('planner.signOut')} variant="ghost" icon="logout" onPress={onSignOut} />
       </FadeIn>
     </Screen>
   );

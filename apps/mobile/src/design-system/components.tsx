@@ -1,7 +1,7 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -82,7 +82,7 @@ export function FadeIn({
   style?: StyleProp<ViewStyle>;
 }) {
   const reduced = useReducedMotion();
-  const progress = useRef(new Animated.Value(0)).current;
+  const progress = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
     const animation = Animated.timing(progress, {
       toValue: 1,
@@ -123,7 +123,7 @@ function PressScale({
   haptic?: 'light' | 'heavy';
   selected?: boolean;
 }) {
-  const scale = useRef(new Animated.Value(1)).current;
+  const scale = useState(() => new Animated.Value(1))[0];
   const to = (value: number) =>
     Animated.spring(scale, {
       toValue: value,
@@ -484,9 +484,15 @@ export function Loading({ label }: { label: string }) {
 }
 
 /** Soft rings that keep spreading from behind the child (the emergency call). */
-export function Pulse({ children, color = colors.emergency }: { children: ReactNode; color?: string }) {
+export function Pulse({
+  children,
+  color = colors.emergency,
+}: {
+  children: ReactNode;
+  color?: string;
+}) {
   const reduced = useReducedMotion();
-  const wave = useRef(new Animated.Value(0)).current;
+  const wave = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
     if (reduced) return;
     const loop = Animated.loop(

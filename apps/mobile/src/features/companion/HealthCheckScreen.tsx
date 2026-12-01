@@ -258,9 +258,7 @@ export function HealthCheckScreen({
             {control.reliever_more_than_twice_a_week ? (
               <Body>{`• ${text('asthma.reliever')}`}</Body>
             ) : null}
-            {control.any_activity_limitation ? (
-              <Body>{`• ${text('asthma.activity')}`}</Body>
-            ) : null}
+            {control.any_activity_limitation ? <Body>{`• ${text('asthma.activity')}`}</Body> : null}
             {control.control !== 'well_controlled' ? <Body>{text('asthma.review')}</Body> : null}
             <Body tone="muted">{text('asthma.source', { days: control.days_logged })}</Body>
           </Card>

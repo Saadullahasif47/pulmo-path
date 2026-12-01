@@ -1,4 +1,4 @@
-import { Body, Button, Screen, Title } from '../../design-system/components';
+import { Body, Button, Notice, Screen, Title } from '../../design-system/components';
 import { useI18n } from '../../i18n/I18nProvider';
 
 /**
@@ -18,9 +18,12 @@ export function ResearchLabScreen({
   return (
     <Screen onEmergency={onEmergency}>
       <Title>{t('research.title')}</Title>
-      <Body tone="error">{t('research.notice')}</Body>
+      <Notice icon="flask-outline" tone="danger">
+        {t('research.notice')}
+      </Notice>
       <Button
         label={t('research.lungCheck')}
+        icon="lungs"
         onPress={onOpenLungCheck}
         disabled={!lungCheckAvailable}
       />
