@@ -1,0 +1,146 @@
+{
+  "combined": {
+    "estimate": 0.06397319048834504,
+    "lower": 0.014600354880766745,
+    "p_value": 0.013748370627616887,
+    "standard_error": 0.025965552835091995,
+    "upper": 0.11085875022780363
+  },
+  "difference_in_differences": {
+    "combined": {
+      "estimate": 0.06542392871992991,
+      "lower": 0.016377169869890122,
+      "p_value": 0.011782948462003631,
+      "standard_error": 0.025976525488229728,
+      "upper": 0.1121954239720454
+    },
+    "definition": "(internal - external AUROC) full minus the same for crop",
+    "sites": {
+      "montgomery": {
+        "estimate": 0.07956283191233333,
+        "lower": 0.02663076256970763,
+        "standard_error": 0.02747028400552785,
+        "upper": 0.13218605652944185,
+        "weight": 0.8942023841913274
+      },
+      "shenzhen": {
+        "estimate": -0.05407820606694021,
+        "lower": -0.18642484541671972,
+        "standard_error": 0.07986254039267453,
+        "upper": 0.12026278690155315,
+        "weight": 0.10579761580867274
+      }
+    }
+  },
+  "estimand": "paired AUROC difference, lung crop minus full image (Amendment 3 item 1)",
+  "resamples": 2000,
+  "seeds": [
+    7,
+    13,
+    42,
+    99,
+    2027
+  ],
+  "sites": {
+    "montgomery": {
+      "difference": {
+        "estimate": 0.07806251760067588,
+        "lower": 0.02528583497606309,
+        "standard_error": 0.02745298646269355,
+        "upper": 0.13067445789918328
+      },
+      "images": 120,
+      "per_seed_delong": [
+        {
+          "difference": 0.05660377358490565,
+          "p_value": 0.08242552160669224,
+          "seed": 7.0,
+          "standard_error": 0.03259116487829221
+        },
+        {
+          "difference": 0.10137989298789074,
+          "p_value": 0.006935596180398599,
+          "seed": 13.0,
+          "standard_error": 0.03754920843759677
+        },
+        {
+          "difference": 0.08898901717825969,
+          "p_value": 0.024541826180240433,
+          "seed": 42.0,
+          "standard_error": 0.03957636842452382
+        },
+        {
+          "difference": 0.07997747113489173,
+          "p_value": 0.0375613204412676,
+          "seed": 99.0,
+          "standard_error": 0.03845791842208768
+        },
+        {
+          "difference": 0.06336243311743162,
+          "p_value": 0.0850279748635527,
+          "seed": 2027.0,
+          "standard_error": 0.03679093731357801
+        }
+      ],
+      "per_seed_difference": [
+        0.05660377358490565,
+        0.10137989298789074,
+        0.08898901717825969,
+        0.07997747113489162,
+        0.06336243311743173
+      ],
+      "positives": 53,
+      "weight": 0.8945733486856338
+    },
+    "shenzhen": {
+      "difference": {
+        "estimate": -0.05557852037859765,
+        "lower": -0.18776101023758934,
+        "standard_error": 0.0799691293161523,
+        "upper": 0.11954915974502588
+      },
+      "images": 644,
+      "per_seed_delong": [
+        {
+          "difference": -0.2141298049063164,
+          "p_value": 6.233117789312628e-28,
+          "seed": 7.0,
+          "standard_error": 0.019544896243845908
+        },
+        {
+          "difference": -0.1526076878501062,
+          "p_value": 2.276762421703933e-14,
+          "seed": 13.0,
+          "standard_error": 0.019990670410687746
+        },
+        {
+          "difference": -0.14564419548000784,
+          "p_value": 1.039443832107775e-11,
+          "seed": 42.0,
+          "standard_error": 0.021415328459416533
+        },
+        {
+          "difference": -0.036227544910179765,
+          "p_value": 0.047957235466283596,
+          "seed": 99.0,
+          "standard_error": 0.018317581422286212
+        },
+        {
+          "difference": 0.2707166312536219,
+          "p_value": 1.7875262927794603e-44,
+          "seed": 2027.0,
+          "standard_error": 0.019350362024421225
+        }
+      ],
+      "per_seed_difference": [
+        -0.2141298049063164,
+        -0.15260768785010626,
+        -0.14564419548000773,
+        -0.036227544910179654,
+        0.2707166312536218
+      ],
+      "positives": 334,
+      "weight": 0.10542665131436615
+    }
+  }
+}
