@@ -57,7 +57,7 @@ def test_combine_keeps_fit_partitions_prefixes_paths_and_names_the_source() -> N
     shenzhen = multisource.partition(multisource.read_rows(_external("shenzhen", 10, 10)))
     split_text, records_text = multisource.combine(
         [
-            Source("tbx11k", "tbx11k", tbx, _records(tbx)),
+            Source("tbx11k", "tbx11k", tbx, _records(tbx), zone_labels=True),
             Source("shenzhen", "nlm", shenzhen, _records(shenzhen)),
         ]
     )
@@ -71,6 +71,8 @@ def test_combine_keeps_fit_partitions_prefixes_paths_and_names_the_source() -> N
     assert records["sources"] == ["tbx11k", "shenzhen"]
     by_path = {r["path"]: r for r in records["records"]}
     assert by_path["tbx11k/tb/t1.png"]["source"] == "tbx11k"
+    assert by_path["tbx11k/tb/t1.png"]["zones_known"] is True
+    assert by_path["nlm/shenzhen/img000_1.png"]["zones_known"] is False  # no TB boxes
     assert set(by_path) == set(paths)
 
 

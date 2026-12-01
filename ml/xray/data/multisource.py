@@ -10,7 +10,9 @@ Two steps, both deterministic:
   prefix, reaches every image; only the training, selection and calibration partitions are
   kept, so no test image of any source can enter a fold's training.
 
-Each combined record also names its ``source``, which balanced sampling reads. Two NLM sets may
+Each combined record also names its ``source``, which balanced sampling reads, and says whether
+its zone labels are known: only TBX11K has TB boxes, so for the other sources the zone head's
+loss leaves the image out (``zones_known``). Two NLM sets may
 share the ``nlm`` prefix: their paths differ below it, and a path in two sources is refused.
 """
 
@@ -87,6 +89,7 @@ class Source:
     prefix: str  # first folder of the combined path; the root holds a link with this name
     rows: Sequence[Row]
     records: Sequence[Mapping[str, object]]
+    zone_labels: bool = False  # True only for a source with TB boxes (TBX11K)
 
 
 def combine(sources: Sequence[Source]) -> tuple[str, str]:
@@ -106,7 +109,8 @@ def combine(sources: Sequence[Source]) -> tuple[str, str]:
             rows.append(Row(row.split, row.label, row.sha256, path))
             record = by_path.get(row.path)
             if record is not None:
-                records.append({**record, "path": path, "source": source.name})
+                extra = {"path": path, "source": source.name, "zones_known": source.zone_labels}
+                records.append({**record, **extra})
     if not rows:
         raise ValueError("no training images in these sources")
     records_text = json.dumps({"sources": [s.name for s in sources], "records": records}, indent=1)
