@@ -6,6 +6,7 @@ operating points (calibration only). Any-TB view; AUROC with its 95% bootstrap C
 ## RQ1 (confirmatory): lung crop minus full image, DenseNet-121, external sites
 
 Combined paired AUROC difference: 0.064 (0.015-0.111); two-sided p = 0.0137.
+
 - Montgomery: 0.078 (0.025-0.131)
 - Shenzhen: -0.056 (-0.188-0.120)
 
