@@ -1,0 +1,52 @@
+{
+  "sites": {
+    "shenzhen": {
+      "crop": [
+        "ml/results_incoming/densenet121-crop-13/shenzhen.npz",
+        "ml/results_incoming/densenet121-crop-42/shenzhen.npz",
+        "ml/results_incoming/densenet121-crop-2027/shenzhen.npz",
+        "ml/results_incoming/densenet121-crop-7/shenzhen.npz",
+        "ml/results_incoming/densenet121-crop-99/shenzhen.npz"
+      ],
+      "full": [
+        "ml/results_incoming/densenet121-full-13/shenzhen.npz",
+        "ml/results_incoming/densenet121-full-42/shenzhen.npz",
+        "ml/results_incoming/densenet121-full-2027/shenzhen.npz",
+        "ml/results_incoming/densenet121-full-7/shenzhen.npz",
+        "ml/results_incoming/densenet121-full-99/shenzhen.npz"
+      ]
+    },
+    "montgomery": {
+      "crop": [
+        "ml/results_incoming/densenet121-crop-13/montgomery.npz",
+        "ml/results_incoming/densenet121-crop-42/montgomery.npz",
+        "ml/results_incoming/densenet121-crop-2027/montgomery.npz",
+        "ml/results_incoming/densenet121-crop-7/montgomery.npz",
+        "ml/results_incoming/densenet121-crop-99/montgomery.npz"
+      ],
+      "full": [
+        "ml/results_incoming/densenet121-full-13/montgomery.npz",
+        "ml/results_incoming/densenet121-full-42/montgomery.npz",
+        "ml/results_incoming/densenet121-full-2027/montgomery.npz",
+        "ml/results_incoming/densenet121-full-7/montgomery.npz",
+        "ml/results_incoming/densenet121-full-99/montgomery.npz"
+      ]
+    }
+  },
+  "internal": {
+    "crop": [
+      "ml/results_incoming/densenet121-crop-13/internal_test.npz",
+      "ml/results_incoming/densenet121-crop-42/internal_test.npz",
+      "ml/results_incoming/densenet121-crop-2027/internal_test.npz",
+      "ml/results_incoming/densenet121-crop-7/internal_test.npz",
+      "ml/results_incoming/densenet121-crop-99/internal_test.npz"
+    ],
+    "full": [
+      "ml/results_incoming/densenet121-full-13/internal_test.npz",
+      "ml/results_incoming/densenet121-full-42/internal_test.npz",
+      "ml/results_incoming/densenet121-full-2027/internal_test.npz",
+      "ml/results_incoming/densenet121-full-7/internal_test.npz",
+      "ml/results_incoming/densenet121-full-99/internal_test.npz"
+    ]
+  }
+}

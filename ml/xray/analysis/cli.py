@@ -18,6 +18,8 @@
                  any external image is scored (``xray.analysis.gate_fit``).
 8. ``zone-agreement`` the radiologist's zone reading against the weak labels (pilot) or the
                  model (main reading; RQ3, ``xray.analysis.zone_agreement``).
+9. ``run-all``   every pre-specified Paper 1 analysis from the checked results and frozen
+                 points, with one summary (``xray.analysis.run_all``).
 
 Plain NumPy: no PyTorch and no GPU needed (ADR-004).
 """
@@ -28,7 +30,7 @@ from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
 
-from xray.analysis import gate_fit, incoming, power, shortcut, zone_agreement
+from xray.analysis import gate_fit, incoming, power, run_all, shortcut, zone_agreement
 from xray.analysis import report as paper_report
 from xray.analysis.evaluate import evaluate, site_recalibrated, zone_predictions
 from xray.analysis.freeze import FrozenPoint, freeze, sha256_text
@@ -119,6 +121,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--zip", required=True, help="lungguard_runs.zip from the notebook's section 6")
     p.add_argument("--out", required=True, help="for example ml/results_incoming")
 
+    p = steps.add_parser("run-all")
+    p.add_argument("--incoming", required=True, help="checked results, e.g. ml/results_incoming")
+    p.add_argument("--frozen", required=True, help="ml/results/frozen")
+    p.add_argument("--out", required=True, help="e.g. ml/results/paper1")
+
     p = steps.add_parser("zone-agreement")
     p.add_argument("--key", required=True, help="key.csv from zone-reading-kit")
     p.add_argument("--sheet", required=True, help="the radiologist's filled sheet")
@@ -171,6 +178,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("runs:", ", ".join(found.runs) or "none")
         print("still missing:", ", ".join(found.missing) or "none")
         print("quality measures:", ", ".join(found.quality) or "none (code before v0.8)")
+    elif args.step == "run-all":
+        run_all.run_all(Path(args.incoming), Path(args.frozen), out, main)
+        print(f"wrote {out / 'summary.md'}")
     elif args.step == "zone-agreement":
         _write(out, _json(_zone_agreement(args)))
     elif args.step == "freeze-gate":
