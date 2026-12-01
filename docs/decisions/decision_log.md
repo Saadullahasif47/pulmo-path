@@ -290,3 +290,23 @@ Saad asked for it now, from published sources; the partner doctor can replace it
   well controlled, one or two: partly, three or four: uncontrolled. Weekly rates come from the
   logged days; fewer than 14 logged days in 4 weeks gives no answer. When not well controlled the
   app advises seeing the doctor to review treatment and not changing medicines alone.
+
+## 2026-12-01 — Paper 1b design (decided under Saad's delegation)
+
+Saad asked Claude to research and decide the Paper 1b design. The evidence review
+([report](../research/tb_xray_generalization_evidence_2026-11-30.md), four parallel searches with
+sources) supports these decisions; the university supervisor reviews them before the protocol is
+frozen as v1 ([protocol draft v0.1](../../ml/protocols/paper1b_protocol_v0.md)).
+
+| ID | Decision | Basis |
+| --- | --- | --- |
+| P1B-1 | Training sources: TBX11K, Shenzhen, Montgomery, in leave-one-source-out folds | All free and already checked; each has TB and normal images; no published TB study has measured multi-source training on an unseen site with CIs |
+| P1B-2 | Held-out tests: VinDr-CXR (primary new site), the Pakistani set (exploratory), TB Portals (sensitivity only) | Never trained on; different countries |
+| P1B-3 | Not used: Rahman/Kaggle compilations (leakage, source shortcut), TB Portals in training (TB only), IN-CXR (no TB label), PadChest (text-mined labels) | Evidence review, datasets section |
+| P1B-4 | Arms: multi-source training; + histogram equalisation and photometric augmentation (no CLAHE); + TorchXRayVision initialisation (conditional); exploratory frozen RAD-DINO embeddings | Ranked evidence: clean evaluation, multi-source, cropping, CXR pretraining, normalisation; CLAHE harmed external AUROC in one study |
+| P1B-5 | Not done: domain-generalisation algorithms | No consistent gain over plain training on chest X-rays |
+| P1B-6 | Hygiene: test-side duplicate sensitivity analysis, shortcut audit, 3 seeds per arm | The 2026 study's leakage effect (up to +0.10) exceeded our crop effect |
+| P1B-7 | WHO terms for any clinical statement: at least 90% sensitivity and 70% specificity against a bacteriological reference, threshold calibrated locally | WHO 2021 Module 2; 2025 CAD policy statement |
+
+Open: the TBX11K licence differs between the register (CC BY-NC-SA 4.0) and the evidence review
+(CC BY 4.0); the official page is re-checked before v1.

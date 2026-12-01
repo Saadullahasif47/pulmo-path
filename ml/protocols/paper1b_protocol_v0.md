@@ -1,113 +1,114 @@
-# Paper 1b protocol: TB screening that holds across hospitals (draft v0)
+# Paper 1b protocol: TB screening that holds across hospitals (draft v0.1)
 
 | Field | Value |
 | --- | --- |
-| Status | **Draft v0, 2026-11-30, for the supervisor. Not frozen.** It becomes v1, tagged `paper1b-protocol-v1` and deposited, before any Paper 1b model is trained. After that, changes are dated amendments |
+| Status | **Draft v0.1, 2026-12-01.** Design decided under Saad's delegation from the evidence review ([evidence](../../docs/research/tb_xray_generalization_evidence_2026-11-30.md); decision log 2026-12-01). The university supervisor reviews it; it becomes v1, tagged `paper1b-protocol-v1` and deposited, before any Paper 1b model is trained |
 | Follows | Paper 1 ([protocol](paper1_protocol_v1.md), [results](../results/paper1/summary.md)). Paper 1's results are final and are not re-analysed or replaced |
-| Datasets | [Candidate list](../../docs/data-governance/paper1b_dataset_candidates.md) |
-| Claims | Research only. No model from this study screens patients; that needs the clinical and regulatory steps in Section 9 |
-
-Items marked **[proposed]** are suggestions for the supervisor; **[pending]** items need someone
-named in Section 10.
+| Claims | Research only. No model from this study screens patients (Section 9) |
 
 ## 1. Why
 
-In Paper 1, every model was near-perfect on TBX11K's own internal test but much weaker on Shenzhen
-and Montgomery, and the TB score was poorly calibrated there. Lung cropping helped
-(RQ1: +0.064 AUROC, 95% CI 0.015-0.111), but a large gap between hospitals remained. Paper 1b asks
-whether training on many sources and removing scanner differences closes that gap on hospitals
-the model has never seen.
+Paper 1's models were near-perfect on TBX11K's internal test (AUROC about 0.999) and much weaker
+on Shenzhen (0.65) and Montgomery (0.79); lung cropping helped (+0.064, 95% CI 0.015-0.111). An
+independent 2026 study trained on TBX11K and found the same gap (0.997 internal, about 0.63 on
+both NLM sets), so the drop is the known behaviour of single-source TB models, not an error.
+No published TB study has measured, with confidence intervals, whether training on several
+sources closes the gap on an unseen site. Paper 1b does that.
 
 ## 2. Questions
 
 | | Question | Primary measure |
 | --- | --- | --- |
-| **RQ1b (primary)** | Does the multi-source model, with harmonisation, have a higher AUROC than the Paper 1 model on held-out sites? | Paired AUROC difference (new minus Paper 1 DenseNet-121 lung crop), each held-out site, combined as in Paper 1 |
-| RQ2b | Does it reach the WHO triage target (sensitivity at least 90%, specificity at least 70%) at the frozen threshold on held-out sites? | Sensitivity and specificity with 95% CIs, compared descriptively |
-| RQ3b | Which ingredient helps: more sources, image harmonisation, scanner augmentation, chest X-ray pretraining? | Leave-one-source-out AUROC per pre-specified arm (Section 5) |
-| RQ4b | Does calibration and the abstention band hold on new sites? | ECE, selective error, referral rate per held-out site |
+| **RQ1b (primary)** | Does adding a second source to training improve AUROC on a site left out of training? | Paired AUROC difference on the left-out site, multi-source model (arm B) minus the Paper 1 single-source model (DenseNet-121 lung crop, TBX11K only), each fold, combined as in Paper 1 |
+| RQ2b | Do image harmonisation and augmentation (arm C), and chest X-ray pretraining (arm D), add to that? | Paired AUROC differences C - B and D - C per fold |
+| RQ3b | How do the final models do on sites never used at all, against the WHO triage target? | AUROC; sensitivity and specificity at the frozen threshold, against at least 90% and 70% |
+| RQ4b | Do calibration, the abstention band and the quality gate hold on new sites? | As Paper 1 RQ4 |
 
-## 3. Data
+## 3. Data (decided)
 
-- **Training pool [proposed]:** TBX11K, Shenzhen, Montgomery, TB Portals, PadChest (TB, TB
-  sequelae and a sample of normal and other-disease images).
-- **Held-out test sites [proposed]:** VinDr-CXR (tuberculosis against normal), IN-CXR, and the
-  Pakistani set if its licence reply allows. They are **never** used for training, selection,
-  calibration or any threshold, and are scored once, after the frozen points are committed (the
-  Paper 1 rule, enforced in the notebook the same way).
-- **Duplicates:** perceptual-hash search across every source, as in Paper 1; a duplicate between
-  the training pool and a test site is removed from the training pool.
-- **Labels:** each source's own TB definition is recorded; where active and inactive TB are
-  told apart, the active-TB definition is primary, as in Paper 1. **[pending]** How each new
-  source defines TB (bacteriological, clinical or radiological) once access is granted.
-- **Partitions:** each training source is split by patient where patient IDs exist, otherwise
-  by image, into training, model selection and calibration, at seed 2027.
+| Role | Sets | Why |
+| --- | --- | --- |
+| **Training sources (leave-one-source-out)** | TBX11K (train and selection partitions as in Paper 1), Shenzhen, Montgomery | Free, already downloaded and checked, both TB and normal images in each; TBX11K's TB is bacteriologically confirmed |
+| **Never trained on (held-out tests)** | VinDr-CXR (tuberculosis against no finding; radiologist labels; Vietnam) | A different country and hospitals; needs PhysioNet credentialing by Saad |
+| | The Pakistani set (Mendeley, as listed in DEC-22) | Exploratory only: labelling method undocumented; DEC-22 checks first |
+| | TB Portals (if access is granted) | Sensitivity only: it has TB patients and no healthy controls |
+| **Not used** | Rahman/Kaggle "TB Chest X-ray Database" and other Kaggle compilations | They re-use NLM, Belarus and TB Portals images and take normals from another source: test leakage and a source-equals-label shortcut |
+| | TB Portals in training | TB-only images would teach "this source means TB" |
+| | IN-CXR | Labelled normal/abnormal, not TB |
+| | PadChest | Labels mostly text-mined from reports; large download; may be added in a later study |
 
-## 4. Pre-processing (fixed for every arm)
+Duplicates: perceptual-hash search (Hamming 4) across every set used, as in Paper 1. A pair
+between a training source and a test set removes the **training** image; in addition, a
+sensitivity analysis drops the matching **test** image too (the independent 2026 study did both).
+The Paper 1 partitions of TBX11K are kept; Shenzhen and Montgomery are split by patient where
+possible, otherwise by image, into training, selection and calibration (70/15/15, stratified by
+label, seed 2027) when they are training sources.
 
-The Paper 1 lung mask and lung crop; letterbox to 512 x 512. **Harmonisation [proposed]:**
-histogram equalisation within the lung mask, then intensity standardisation, so that scanner
-brightness and contrast differences are removed before the model sees the image.
+Labels: TB against normal for every set; TBX11K's "sick but not TB" images stay as negatives in
+training (hard negatives) and are reported separately. The task difference (Shenzhen and
+Montgomery have no sick-but-not-TB class) is stated as a limitation.
 
-## 5. Arms (RQ3b) [proposed]
+## 4. Folds and arms (decided)
 
-| Arm | Training sources | Harmonisation | Scanner augmentation | Initial weights |
-| --- | --- | --- | --- | --- |
-| A (Paper 1 recipe) | TBX11K only | No | No | ImageNet |
-| B | Training pool | No | No | ImageNet |
-| C | Training pool | Yes | No | ImageNet |
-| D | Training pool | Yes | Yes (brightness, contrast, gamma, blur, noise) | ImageNet |
-| E (full) | Training pool | Yes | Yes | Chest X-ray pretrained (TorchXRayVision DenseNet-121) |
+**Folds** (leave one source out):
 
-DenseNet-121, lung crop, 5 seeds per arm, otherwise the Paper 1 training settings. Arm E is the
-**primary** new model for RQ1b. The pretrained weights must not have seen any held-out test
-site's images; **[pending]** check their training sets.
+- **F-S:** train on TBX11K + Montgomery; test on Shenzhen.
+- **F-M:** train on TBX11K + Shenzhen; test on Montgomery.
+- **F-all:** train on all three; test on the never-used sets (Section 3).
 
-## 6. Leave-one-source-out (RQ3b)
+**Arms** (DenseNet-121, lung crop, 512 x 512, Paper 1 training settings, **3 seeds** each):
 
-For each arm, each training source in turn is left out, the model is trained on the rest, and
-the left-out source is scored. This estimates performance on an unseen hospital without
-touching the held-out test sites.
+| Arm | Change from the arm above |
+| --- | --- |
+| A | The Paper 1 model (TBX11K only); already trained, used for comparison only |
+| B | Multi-source training: each source contributes equally per epoch (sampling weights), TB prevalence balanced within each source |
+| C | + histogram equalisation inside the lung mask and z-scoring; photometric augmentation (brightness, contrast, gamma, mild blur and noise). CLAHE is **not** used (it lowered external AUROC from 0.92 to 0.71 in one study) |
+| D | + initial weights from the TorchXRayVision DenseNet-121, only if its licence is confirmed and its pretraining data do not include a test set of the same fold; otherwise arm D is dropped and reported as such |
 
-## 7. Operating point, calibration, abstention and quality gate
+**Exploratory arm E:** a frozen chest X-ray foundation encoder (RAD-DINO; research licence) with a
+small logistic head on cached embeddings, same folds. Cheap; reported as exploratory.
 
-The Paper 1 rules unchanged: temperature scaling, the highest threshold with at least 90%
-sensitivity, the Learn-then-Test abstention band with its pre-specified fallback, all fitted on
-the pooled calibration partition and frozen before any held-out site is scored. The quality and
-out-of-distribution gate is fitted as decided for Paper 1 and applied; results are reported
-with and without it.
+**Not done, and why:** domain-generalisation algorithms (DANN, IRM, MixStyle, SWAD) did not beat
+plain training on chest X-rays in published comparisons; the Rahman compilation (above);
+CLAHE (above).
 
-## 8. Analysis
+Compute: 3 folds x 3 arms (B, C, D) x 3 seeds = 27 runs, about 35 hours on a Kaggle T4, so about
+four sessions with the existing scheduler; arm E adds about one hour.
 
-- **RQ1b:** per held-out site, the paired AUROC difference averaged over seeds, with a two-level
-  bootstrap (2,000 resamples, seed 2027); sites combined by a fixed-effect inverse-variance
-  mean. A non-significant result is read only through its CI.
-- **RQ2b:** sensitivity and specificity at the frozen threshold with Wilson 95% CIs.
-- **RQ3b:** leave-one-source-out AUROC per arm, descriptive, with CIs.
-- **RQ4b:** as Paper 1 RQ4.
-- **Shortcut audit:** the lungs-masked-out test and a border-and-intensity probe, as in
-  Paper 1, per held-out site.
-- **Power [pending]:** a simulation like Paper 1's, once the held-out sites' sizes are known.
+## 5. Operating point, calibration, abstention, quality gate
+
+The Paper 1 rules unchanged, fitted on the pooled calibration partitions of the training sources
+of each fold, frozen and committed before that fold's test set is scored (the notebook enforces
+it as in Paper 1). The threshold is reported as is on each test site; per-site recalibration is a
+secondary analysis, because WHO requires a locally calibrated threshold before any deployment.
+
+## 6. Analysis
+
+- **RQ1b, RQ2b:** per fold, the paired AUROC difference averaged over seeds, with the Paper 1
+  two-level bootstrap (2,000 resamples, seed 2027); F-S and F-M combined by fixed-effect
+  inverse-variance mean. Read through the CI; Holm across the RQ2b comparisons.
+- **RQ3b:** AUROC with 95% CI; sensitivity and specificity at the frozen threshold with Wilson
+  CIs; specificity at 90% sensitivity, against the WHO triage target (descriptive; the WHO target
+  assumes a bacteriological reference, which VinDr-CXR and the Pakistani set do not have).
+- **Hygiene:** the test-side duplicate sensitivity analysis; the lungs-masked-out test and the
+  border-and-intensity probe per test site; at least 3 seeds everywhere, seed spread reported.
+- **Power:** simulated as in Paper 1 once VinDr-CXR's TB count is known.
 - Every result is reported as it is.
 
-## 9. What this study does not do
+## 7. What this study does not do
 
-It does not make the model ready for patients. That needs, at least:
+It does not make the model ready for patients. Before any clinical use (WHO 2021 Module 2; the
+2025 CAD policy statement): a prospective study in Pakistan against culture or Xpert using the
+WHO/TDR generic calibration protocol (the Indus Hospital Karachi study, Khan et al. 2020, is the
+template), comparison with a WHO-assessed CAD product on the same images, ethics approval, the
+pulmonologist's sign-off, and registration under DRAP's Medical Devices Rules.
 
-- prospective validation in Pakistan against a bacteriological reference (such as GeneXpert);
-- comparison with WHO-recognised TB screening software on the same images;
-- ethics approval;
-- the pulmonologist's sign-off;
-- DRAP's classification of the software.
-
-## 10. To settle before v1 is frozen
+## 8. Still open
 
 | Item | Who |
 | --- | --- |
-| Training pool and held-out test sites | Supervisor |
-| Access to TB Portals, PadChest, VinDr-CXR (with CITI training) and IN-CXR | Saad |
-| Each new source's TB definition and patient IDs | From the data, after access |
-| Harmonisation method and augmentation ranges | Supervisor ([proposed] in Sections 4-5) |
-| Whether the pretrained weights saw any test site | Check of the weights' training data |
-| Kaggle time: 5 arms x 5 seeds plus leave-one-source-out runs | Saad (sessions); a reduced design if too many |
-| Power simulation | After the test-site sizes are known |
+| Supervisor review of this design | University supervisor |
+| PhysioNet credentialing (CITI course) for VinDr-CXR; TB Portals request | Saad |
+| TorchXRayVision licence and pretraining data (arm D condition) | Check before v1 |
+| TBX11K licence: the register says CC BY-NC-SA 4.0, the 2026 evidence review found CC BY 4.0 | Re-check the official page before v1 |
+| VinDr-CXR TB count (for power) | After access |

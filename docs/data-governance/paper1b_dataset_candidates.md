@@ -1,5 +1,11 @@
 # Extra chest X-ray datasets for Paper 1b (candidates, 2026-11-30)
 
+**Decided 2026-12-01** (decision log, P1B-1 to P1B-3): training on TBX11K, Shenzhen and
+Montgomery; VinDr-CXR, the Pakistani set and TB Portals (sensitivity only) as held-out tests;
+TB Portals in training, IN-CXR, PadChest and the compilations not used. The evidence review
+found that IN-CXR is labelled normal/abnormal (not TB) and that TB Portals holds TB patients
+only; see [the evidence review](../research/tb_xray_generalization_evidence_2026-11-30.md).
+
 Why: Paper 1's models are near-perfect on TBX11K's own internal test but much weaker on Shenzhen
 and Montgomery ([summary](../../ml/results/paper1/summary.md)), the pattern of a model that
 learned one source's image style as well as TB. More sources in training, and new sources kept
