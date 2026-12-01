@@ -34,7 +34,15 @@
     ],
     "extra": {
       "apiBaseUrl": "http://10.0.2.2:8000",
-      "sandbox": false
+      "sandbox": false,
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "f3c96c94-b380-476e-a978-e10138b170d0"
+      }
     },
     "android": {
       "package": "org.pulmopath.app",
@@ -52,6 +60,7 @@
     },
     "backgroundColor": "#F4F7F8",
     "primaryColor": "#0B6E77",
-    "icon": "./assets/icon.png"
+    "icon": "./assets/icon.png",
+    "owner": "saadullahasif"
   }
 }
