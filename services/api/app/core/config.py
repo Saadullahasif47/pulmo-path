@@ -66,6 +66,10 @@ class Settings(BaseSettings):
     tb_feature_enabled: bool = False
     # Sandbox image folder for Lung Check uploads (encrypted files); the R2 bucket replaces it.
     research_upload_dir: str | None = None
+    # The released research model for Lung Check (a verified bundle folder, xray.inference.bundle)
+    # and the approved alias it must carry. Without it every upload waits for the model.
+    tb_model_bundle_dir: str | None = None
+    tb_model_alias: str = "research-current"
 
     @property
     def is_production(self) -> bool:
@@ -81,6 +85,8 @@ class Settings(BaseSettings):
         ):
             if enabled and not self.sandbox_mode:
                 raise ValueError(f"{name} needs SANDBOX_MODE (research is sandbox-only before G9)")
+        if self.tb_model_bundle_dir and not self.tb_feature_enabled:
+            raise ValueError("TB_MODEL_BUNDLE_DIR needs TB_FEATURE_ENABLED (sandbox only)")
         return self
 
     @model_validator(mode="after")
