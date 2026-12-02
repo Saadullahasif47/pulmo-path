@@ -261,3 +261,82 @@ def test_uploads_are_listed_for_their_owner_and_wait_for_the_model(
 def test_the_list_does_not_exist_outside_a_research_sandbox(app: FastAPI, tmp_path: Path) -> None:
     client = _client(app, tmp_path, enabled=False)
     assert client.get(URL).status_code == 404
+
+
+# --- scoring with the released model ---
+
+
+class FixtureScorer:
+    """Stands in for the bundle: returns a fixed, labelled fixture result (not a real model)."""
+
+    def __init__(self, fail: bool = False) -> None:
+        self.fail = fail
+        self.seen: list[bytes] = []
+
+    def score(self, png: bytes) -> dict[str, object]:
+        self.seen.append(png)
+        if self.fail:
+            raise RuntimeError("fixture failure")
+        return {
+            "decision_state": "screen-negative-research",
+            "quality_reasons": [],
+            "calibrated_score": 0.12,
+            "zone_probabilities": {
+                "RU": 0.1,
+                "RM": 0.1,
+                "RL": 0.1,
+                "LU": 0.1,
+                "LM": 0.1,
+                "LL": 0.1,
+            },
+            "involved_zone_count": 0,
+            "model_version": "fixture-model",
+        }
+
+
+def _scoring_client(app: FastAPI, tmp_path: Path, scorer: FixtureScorer) -> TestClient:
+    app.state.research = ResearchService(
+        enabled=True,
+        consents=Consents(True),
+        store=EncryptedFileStore(tmp_path, KEY),
+        uploads=MemoryLog(),
+        scorer=scorer,
+    )
+    app.dependency_overrides[current_principal] = lambda: PRINCIPAL
+    return TestClient(app)
+
+
+def test_a_released_model_scores_the_cleaned_image_and_the_result_is_listed(
+    app: FastAPI, tmp_path: Path
+) -> None:
+    scorer = FixtureScorer()
+    client = _scoring_client(app, tmp_path, scorer)
+
+    receipt = client.post(URL, content=_image(exif=True), headers={"Content-Type": "image/jpeg"})
+    (only,) = client.get(URL).json()
+
+    assert receipt.status_code == 201
+    assert scorer.seen and scorer.seen[0].startswith(b"\x89PNG")  # the cleaned PNG, no EXIF
+    assert b"FixturePhone" not in scorer.seen[0]
+    assert only["status"] == "result_ready"
+    assert only["result"]["decision_state"] == "screen-negative-research"
+    assert only["result"]["model_version"] == "fixture-model"
+    stored = next(tmp_path.glob("*.result.bin")).read_bytes()
+    assert b"screen-negative" not in stored  # encrypted at rest
+
+
+def test_a_scoring_failure_keeps_the_upload_waiting(app: FastAPI, tmp_path: Path) -> None:
+    client = _scoring_client(app, tmp_path, FixtureScorer(fail=True))
+
+    receipt = client.post(URL, content=_image(), headers={"Content-Type": "image/jpeg"})
+    (only,) = client.get(URL).json()
+
+    assert receipt.status_code == 201
+    assert only["status"] == "awaiting_model" and only["result"] is None
+
+
+def test_a_model_bundle_needs_the_tb_feature() -> None:
+    from app.core.config import Settings
+
+    with pytest.raises(ValueError, match="TB_MODEL_BUNDLE_DIR"):
+        Settings(tb_model_bundle_dir="/models/bundle")
