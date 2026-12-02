@@ -299,3 +299,40 @@ def test_the_pack_command(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
     assert "densenet121-crop-5seeds-" in capsys.readouterr().out
     with pytest.raises(SystemExit):
         bundles.main(["--segmenter", "s", "--classifier", "x", "--frozen", "f", "--gate", "g"])
+
+
+# --- serving one upload ---------------------------------------------------------------------------
+
+
+def test_score_png_decodes_a_cleaned_upload_and_returns_the_contract() -> None:
+    import io
+
+    from PIL import Image
+
+    from xray.inference import serve
+
+    pixels = (_image() * 255).astype(np.uint8)
+    buffer = io.BytesIO()
+    Image.fromarray(pixels, mode="L").save(buffer, format="PNG")
+    bundle, _ = _bundle()
+
+    result = serve.score_png(bundle, buffer.getvalue())
+
+    assert np.allclose(serve.decode(buffer.getvalue()), pixels / 255.0, atol=1e-6)
+    assert result["model_version"] == bundle.model_version
+    assert result["decision_state"] in {
+        "screen-positive-research",
+        "screen-negative-research",
+        "abstain",
+    }
+    assert 0.0 <= result["calibrated_score"] <= 1.0
+    assert set(result["zone_probabilities"]) == {"RU", "RM", "RL", "LU", "LM", "LL"}
+    assert result["quality_reasons"] == []
+
+
+def test_load_bundle_uses_the_given_runner(tmp_path: Path) -> None:
+    from xray.inference import serve
+
+    folder = _pack(tmp_path, _files(tmp_path))
+    loaded = serve.load_bundle(folder, "research-current", _runner)
+    assert sorted(loaded.classifiers) == sorted(PRIMARY_SEEDS)

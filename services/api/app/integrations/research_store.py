@@ -16,6 +16,10 @@ def _associated_data(upload_id: uuid.UUID) -> bytes:
     return f"research-upload:{upload_id}".encode()
 
 
+def _result_associated_data(upload_id: uuid.UUID) -> bytes:
+    return f"research-result:{upload_id}".encode()
+
+
 class EncryptedFileStore:
     def __init__(self, root: Path, key: bytes) -> None:
         self._root = root
@@ -34,3 +38,15 @@ class EncryptedFileStore:
     def get(self, upload_id: uuid.UUID) -> bytes:
         stored = self._path(upload_id).read_bytes()
         return crypto.decrypt(self._key, stored, _associated_data(upload_id))
+
+    def put_result(self, upload_id: uuid.UUID, data: bytes) -> None:
+        """The model's result for one upload, encrypted like the image and bound to its ID."""
+        self._root.mkdir(parents=True, exist_ok=True)
+        path = self._root / f"{upload_id}.result.bin"
+        path.write_bytes(crypto.encrypt(self._key, data, _result_associated_data(upload_id)))
+
+    def get_result(self, upload_id: uuid.UUID) -> bytes | None:
+        path = self._root / f"{upload_id}.result.bin"
+        if not path.exists():
+            return None
+        return crypto.decrypt(self._key, path.read_bytes(), _result_associated_data(upload_id))
