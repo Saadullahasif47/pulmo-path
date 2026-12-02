@@ -4,16 +4,24 @@ import { Button, FadeIn, Hero, Screen, Subtitle, Tile } from '../../design-syste
 import { colors, motion, spacing } from '../../design-system/tokens';
 import { useI18n } from '../../i18n/I18nProvider';
 import { healthText } from '../companion/healthText';
+import { xrayText } from '../lungcheck/xrayText';
+import type { LungHealth } from '../summary/lungHealth';
+import { LungHealthCard } from '../summary/LungHealthCard';
 
-export type HomeTarget = 'planner' | 'profile' | 'healthCheck' | 'peakFlow' | 'researchLab';
+export type HomeTarget =
+  'planner' | 'profile' | 'healthCheck' | 'peakFlow' | 'researchLab' | 'myXrays';
 
 export function HomeScreen({
   onOpen,
   onEmergency,
   onSignOut,
   researchLab = false,
+  lungCheck = false,
+  health = null,
 }: {
   researchLab?: boolean;
+  lungCheck?: boolean;
+  health?: LungHealth | null;
   onOpen: (target: HomeTarget) => void;
   onEmergency: () => void;
   onSignOut: () => void;
@@ -52,6 +60,12 @@ export function HomeScreen({
   return (
     <Screen onEmergency={onEmergency}>
       <Hero title={t('home.greeting')} subtitle={t('home.subtitle')} icon="lungs" />
+      <LungHealthCard
+        health={health}
+        compact
+        onDetails={() => onOpen('profile')}
+        onCreateProfile={() => onOpen('profile')}
+      />
       <Subtitle>{t('home.tools')}</Subtitle>
       <View style={styles.grid}>
         {tiles.map((tile, index) => (
@@ -65,6 +79,16 @@ export function HomeScreen({
             onPress={() => onOpen(tile.target)}
           />
         ))}
+        {lungCheck ? (
+          <Tile
+            label={xrayText(locale, 'myXrays') ?? ''}
+            hint={t('home.xrayHint')}
+            icon="radiology-box-outline"
+            tint={colors.emergency}
+            delay={tiles.length * motion.stagger}
+            onPress={() => onOpen('myXrays')}
+          />
+        ) : null}
         {researchLab ? (
           <Tile
             label={t('home.researchLab')}

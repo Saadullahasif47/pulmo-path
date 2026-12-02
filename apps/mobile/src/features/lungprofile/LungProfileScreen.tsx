@@ -1,23 +1,34 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { call } from '../../api/errors';
-import { type LungProfile, lungProfile, setLungProfile } from '../../api/generated';
+import {
+  type LungProfile,
+  lungProfile,
+  type RespiratoryProfile,
+  setLungProfile,
+  type XrayResult,
+} from '../../api/generated';
 import {
   Badge,
   Body,
   Button,
   Card,
   Choice,
-  Notice,
+  Icon,
   Screen,
   Subtitle,
   Title,
 } from '../../design-system/components';
-import { spacing } from '../../design-system/tokens';
+import { colors, spacing, type } from '../../design-system/tokens';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
+import { XrayResultView } from '../lungcheck/XrayResultView';
 import { xrayText } from '../lungcheck/xrayText';
+import type { LungHealth } from '../summary/lungHealth';
+import { LungHealthCard } from '../summary/LungHealthCard';
+import { summaryText } from '../summary/summaryText';
+import { type ProfileKey, profileText } from './profileText';
 import { RespiratoryProfileForm } from './RespiratoryProfileForm';
 
 type TbHistory = LungProfile['tb_history'];
@@ -32,23 +43,35 @@ const TB_OPTIONS: { value: TbHistory; text: MessageKey }[] = [
 ];
 
 /**
- * TB history, self-reported. On TB treatment, the care and referral message comes first
- * (REF-001, S49); until the doctor signs its wording, a notice says where it will appear.
- * No tier is calculated until the rule table is signed (S47).
+ * My lung profile. The person's results come first: the Lung Health Summary (built from the
+ * profile, check-ins, peak flow and the latest X-ray), the latest Lung Check result with its
+ * visuals, then what the profile says. "Update profile" (or "Create your lung profile" when there
+ * is none yet) opens the questions; saving closes them and scrolls back to the new summary.
  */
 export function LungProfileScreen({
   onEmergency,
   onAddXray,
   onMyXrays,
+  health = null,
+  respiratory = null,
+  latestXray = null,
+  onChanged,
 }: {
   onEmergency: () => void;
   onAddXray?: () => void;
   onMyXrays?: () => void;
+  health?: LungHealth | null;
+  respiratory?: RespiratoryProfile | null;
+  latestXray?: XrayResult | null;
+  onChanged?: () => void;
 }) {
   const { t, locale } = useI18n();
+  const ptext = (key: ProfileKey) => profileText(locale, key);
   const [profile, setProfile] = useState<LungProfile | null>(null);
   const [choice, setChoice] = useState<TbHistory | null>(null);
   const [message, setMessage] = useState<{ key: MessageKey; tone?: 'error' } | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [saves, setSaves] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -69,7 +92,7 @@ export function LungProfileScreen({
     };
   }, []);
 
-  const save = async () => {
+  const saveTb = async () => {
     if (choice === null) return;
     const result = await call(() => setLungProfile({ body: { tb_history: choice } }));
     if (!result.ok) {
@@ -81,76 +104,160 @@ export function LungProfileScreen({
     }
     setProfile(result.data);
     setMessage({ key: 'profile.saved' });
+    onChanged?.();
   };
 
+  const finished = () => {
+    setEditing(false);
+    setSaves((n) => n + 1);
+    onChanged?.();
+  };
+
+  const hasProfile = respiratory !== null && respiratory.updated_at !== null;
+  const chips: string[] = hasProfile
+    ? [
+        ...respiratory.conditions.map((c) => ptext(`condition.${c}` as ProfileKey)),
+        ptext(`smoking.${respiratory.smoking}` as ProfileKey),
+        ...respiratory.smoke_exposure.map((e) => ptext(`exposure.${e}` as ProfileKey)),
+        ...respiratory.inhalers.map((i) => ptext(`inhaler.${i}` as ProfileKey)),
+      ]
+    : [];
+  const triggers = hasProfile
+    ? respiratory.triggers.map((x) => ptext(`trigger.${x}` as ProfileKey))
+    : [];
+  const symptoms = hasProfile
+    ? respiratory.symptoms.map((x) => ptext(`symptom.${x}` as ProfileKey))
+    : [];
+
   return (
-    <Screen onEmergency={onEmergency}>
+    <Screen onEmergency={onEmergency} scrollTopKey={saves}>
       <Title>{t('profile.title')}</Title>
-      {profile?.care_referral_first ? (
-        <Notice icon="hospital-box-outline" tone="danger">
-          {t('profile.referralPending')}
-        </Notice>
-      ) : null}
+      <LungHealthCard health={health} onCreateProfile={() => setEditing(true)} />
+
       {onAddXray || onMyXrays ? (
-        <View style={styles.row}>
-          {onAddXray ? (
-            <View style={styles.half}>
-              <Button
-                label={xrayText(locale, 'addXray') ?? ''}
-                icon="camera-outline"
-                onPress={onAddXray}
-              />
-            </View>
-          ) : null}
-          {onMyXrays ? (
-            <View style={styles.half}>
-              <Button
-                label={xrayText(locale, 'myXrays') ?? ''}
-                variant="ghost"
-                icon="image-multiple-outline"
-                onPress={onMyXrays}
-              />
-            </View>
-          ) : null}
-        </View>
+        <Card testID="xray-section">
+          <View style={styles.head}>
+            <Icon name="radiology-box-outline" size={22} color={colors.primary} />
+            <Text style={styles.heading}>{xrayText(locale, 'myXrays') ?? ''}</Text>
+          </View>
+          {latestXray === null ? <Body tone="muted">{t('profile.noXray')}</Body> : null}
+          <View style={styles.row}>
+            {onAddXray ? (
+              <View style={styles.half}>
+                <Button
+                  label={xrayText(locale, 'addXray') ?? ''}
+                  icon="camera-outline"
+                  compact
+                  onPress={onAddXray}
+                />
+              </View>
+            ) : null}
+            {onMyXrays ? (
+              <View style={styles.half}>
+                <Button
+                  label={xrayText(locale, 'myXrays') ?? ''}
+                  variant="secondary"
+                  icon="image-multiple-outline"
+                  compact
+                  onPress={onMyXrays}
+                />
+              </View>
+            ) : null}
+          </View>
+        </Card>
       ) : null}
-      <Card>
-        <Subtitle>{t('profile.tbQuestion')}</Subtitle>
-        <View style={{ gap: spacing.sm }}>
-          {TB_OPTIONS.map((option) => (
-            <Choice
-              key={option.value}
-              label={t(option.text)}
-              selected={option.value === choice}
-              onPress={() => setChoice(option.value)}
-            />
-          ))}
-        </View>
-        <Button
-          label={t('profile.save')}
-          icon="content-save-outline"
-          onPress={() => void save()}
-          disabled={choice === null}
-        />
-        {message ? <Body tone={message.tone}>{t(message.key)}</Body> : null}
-        {profile ? (
-          <Badge
-            tone={profile.tb_history_source === 'clinician_confirmed' ? 'success' : 'info'}
-            label={t(
-              profile.tb_history_source === 'clinician_confirmed'
-                ? 'profile.clinicianConfirmed'
-                : 'profile.selfReport',
-            )}
+      {latestXray ? <XrayResultView result={latestXray} locale={locale} /> : null}
+
+      {!editing ? (
+        <Card testID="profile-overview">
+          <View style={styles.head}>
+            <Icon name="account-heart-outline" size={22} color={colors.primary} />
+            <Text style={styles.heading}>{t('profile.overview')}</Text>
+          </View>
+          {profile ? (
+            <View style={styles.line}>
+              <Text style={styles.label}>{t('profile.tbQuestion')}</Text>
+              <Badge
+                tone={profile.tb_history === 'on_treatment' ? 'warning' : 'info'}
+                label={t(`tb.${profile.tb_history}`)}
+              />
+            </View>
+          ) : null}
+          {hasProfile ? (
+            <>
+              <View style={styles.chips}>
+                {chips.map((chip) => (
+                  <View key={chip} style={styles.chip}>
+                    <Text style={styles.chipText}>{chip}</Text>
+                  </View>
+                ))}
+              </View>
+              {triggers.length > 0 ? (
+                <Body tone="muted">{`${ptext('section.triggers')} ${triggers.join(', ')}`}</Body>
+              ) : null}
+              {symptoms.length > 0 ? (
+                <Body tone="muted">{`${ptext('section.symptoms')} ${symptoms.join(', ')}`}</Body>
+              ) : null}
+            </>
+          ) : (
+            <Body tone="muted">{summaryText(locale, 'createProfileHint')}</Body>
+          )}
+          <Button
+            label={summaryText(locale, hasProfile ? 'updateProfile' : 'createProfile')}
+            icon={hasProfile ? 'pencil-outline' : 'account-plus-outline'}
+            variant={hasProfile ? 'secondary' : 'primary'}
+            onPress={() => setEditing(true)}
           />
-        ) : null}
-      </Card>
-      <RespiratoryProfileForm />
-      <Body tone="muted">{t('profile.noTier')}</Body>
+        </Card>
+      ) : (
+        <>
+          <Card>
+            <Subtitle>{t('profile.tbQuestion')}</Subtitle>
+            <View style={{ gap: spacing.sm }}>
+              {TB_OPTIONS.map((option) => (
+                <Choice
+                  key={option.value}
+                  label={t(option.text)}
+                  selected={option.value === choice}
+                  onPress={() => setChoice(option.value)}
+                />
+              ))}
+            </View>
+            <Button
+              label={t('profile.save')}
+              icon="content-save-outline"
+              onPress={() => void saveTb()}
+              disabled={choice === null}
+            />
+          </Card>
+          <RespiratoryProfileForm onSaved={finished} />
+          <Button
+            label={t('profile.close')}
+            variant="ghost"
+            icon="chevron-up"
+            onPress={() => setEditing(false)}
+          />
+        </>
+      )}
+      {message ? <Body tone={message.tone}>{t(message.key)}</Body> : null}
+      <Body tone="muted">{summaryText(locale, 'screeningNote')}</Body>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  heading: { fontSize: type.body, fontWeight: '800', color: colors.text, flexShrink: 1 },
   row: { flexDirection: 'row', gap: spacing.sm },
   half: { flex: 1 },
+  line: { gap: spacing.xs },
+  label: { fontSize: type.small, color: colors.muted, fontWeight: '700' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  chip: {
+    backgroundColor: colors.primarySoft,
+    borderRadius: 999,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+  },
+  chipText: { color: colors.primary, fontWeight: '700', fontSize: type.small },
 });

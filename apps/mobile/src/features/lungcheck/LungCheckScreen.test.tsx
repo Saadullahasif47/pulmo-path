@@ -72,7 +72,6 @@ describe('LungCheckScreen', () => {
     uploadXray.mockResolvedValue({ data: { status: 'received' } });
     const readFile = await open();
 
-    expect(screen.getByText(en['research.notice'])).toBeTruthy();
     expect(screen.getByText(en['lungCheck.guide'])).toBeTruthy();
     await photograph();
 

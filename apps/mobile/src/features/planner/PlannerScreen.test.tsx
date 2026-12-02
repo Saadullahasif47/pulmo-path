@@ -115,7 +115,7 @@ describe('PlannerScreen', () => {
     expect(screen.getByText('Exposure index 62 (your plan = 100)')).toBeTruthy();
     expect(screen.getByText(en['option.stayIn'])).toBeTruthy();
     expect(screen.getByText(en['option.noIndex.indoor_not_measured'])).toBeTruthy();
-    expect(screen.getByText(en['reason.no_signed_profile'])).toBeTruthy();
+    expect(screen.queryByText(en['reason.no_signed_profile'])).toBeNull(); // not shown any more
     expect(screen.getByText(en['limitation.relative_comparison_not_a_dose'])).toBeTruthy();
     expect(screen.getByText('Air data: Fixture attribution')).toBeTruthy();
     expect(screen.queryByText(/safe/i)).toBeNull();

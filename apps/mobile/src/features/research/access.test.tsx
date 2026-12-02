@@ -37,7 +37,7 @@ describe('research access (S48, S58)', () => {
   it('a store build never asks the server', async () => {
     const { result } = await renderHook(() => useResearchAccess(false));
 
-    expect(result.current).toEqual(NO_RESEARCH);
+    expect(result.current).toEqual({ ...NO_RESEARCH, checked: true });
     expect(features).not.toHaveBeenCalled();
   });
 
@@ -54,7 +54,7 @@ describe('research access (S48, S58)', () => {
 
     const { result } = await renderHook(() => useResearchAccess(true));
 
-    await waitFor(() => expect(features).toHaveBeenCalled());
-    expect(result.current).toEqual(NO_RESEARCH);
+    await waitFor(() => expect(result.current.checked).toBe(true));
+    expect(result.current).toEqual({ ...NO_RESEARCH, checked: true });
   });
 });

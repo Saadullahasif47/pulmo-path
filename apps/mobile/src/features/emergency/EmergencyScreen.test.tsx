@@ -42,9 +42,10 @@ describe('EmergencyScreen', () => {
     expect(openURL).not.toHaveBeenCalled();
   });
 
-  it('shows no guidance wording until the clinician signs it', async () => {
+  it('shows when to call and the first-aid steps', async () => {
     await renderScreen(<EmergencyScreen />, 'en-PK');
 
-    expect(screen.getByText(MESSAGES['en-PK']['emergency.pendingTemplate'])).toBeTruthy();
+    expect(screen.getByText(MESSAGES['en-PK']['emergency.when'])).toBeTruthy();
+    expect(screen.getByText(MESSAGES['en-PK']['emergency.step1'])).toBeTruthy();
   });
 });
