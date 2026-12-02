@@ -18,7 +18,7 @@ describe('ResearchLabScreen', () => {
       />,
     );
 
-    expect(screen.getByText(en['research.notice'])).toBeTruthy();
+    expect(screen.queryByText(en['research.notice'])).toBeNull(); // no banner any more
     const lungCheck = screen.getByRole('button', { name: en['research.lungCheck'] });
     expect(lungCheck.props.accessibilityState).toEqual({ disabled: true });
     expect(screen.getByText(en['research.lungCheckUnavailable'])).toBeTruthy();

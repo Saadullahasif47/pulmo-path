@@ -6,15 +6,15 @@ import { renderScreen } from '../../testing/render';
 import { WelcomeScreen } from './WelcomeScreen';
 
 describe('WelcomeScreen', () => {
-  it('shows the research label and switches language, marking Urdu as a draft', async () => {
+  it('shows no banners and switches language', async () => {
     await renderScreen(<WelcomeScreen onStart={jest.fn()} onEmergency={jest.fn()} />);
-    expect(screen.getByText(MESSAGES['en-PK']['app.researchNotice'])).toBeTruthy();
-    expect(screen.queryByText(MESSAGES['en-PK']['translation.draftNotice'])).toBeNull();
+    expect(screen.queryByText(MESSAGES['en-PK']['app.researchNotice'])).toBeNull();
+    expect(screen.getByText(MESSAGES['en-PK']['welcome.start'])).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: LANGUAGE_NAMES['ur-PK'] }));
 
-    expect(screen.getByText(MESSAGES['ur-PK']['app.researchNotice'])).toBeTruthy();
-    expect(screen.getByText(MESSAGES['ur-PK']['translation.draftNotice'])).toBeTruthy();
+    expect(screen.getByText(MESSAGES['ur-PK']['welcome.start'])).toBeTruthy();
+    expect(screen.queryByText(MESSAGES['ur-PK']['translation.draftNotice'])).toBeNull();
   });
 
   it('shows the demo server box only when asked (sandbox builds)', async () => {

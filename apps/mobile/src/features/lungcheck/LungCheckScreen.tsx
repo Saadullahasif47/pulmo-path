@@ -294,9 +294,6 @@ export function LungCheckScreen({
   return (
     <Screen onEmergency={onEmergency}>
       <Title>{t('lungCheck.title')}</Title>
-      <Notice icon="alert-circle-outline" tone="danger">
-        {t('research.notice')}
-      </Notice>
       {body()}
       {problem ? <Body tone="error">{t(problem)}</Body> : null}
     </Screen>
