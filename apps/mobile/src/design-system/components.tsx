@@ -1,7 +1,14 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ComponentRef,
+  type ReactNode,
+} from 'react';
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -278,17 +285,24 @@ export function IconButton({
 }
 
 /**
- * Every screen: the brand bar, the always-visible emergency entry (works offline, Section 12),
- * the research label and, in a draft language, the translation notice. Content fades in.
+ * Every screen: the brand bar and the always-visible emergency entry (works offline, Section 12).
+ * Content fades in and is centred with a readable width on tablets. Changing `scrollTopKey`
+ * scrolls back to the top (for example after saving, so the new result is in view).
  */
 export function Screen({
   children,
   onEmergency,
+  scrollTopKey,
 }: {
   children: ReactNode;
   onEmergency?: () => void;
+  scrollTopKey?: string | number;
 }) {
-  const { rtl, t, isDraftTranslation } = useI18n();
+  const { rtl, t } = useI18n();
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (scrollTopKey !== undefined) scroller.current?.scrollTo({ y: 0, animated: true });
+  }, [scrollTopKey]);
   return (
     <SafeAreaView style={[styles.safe, { direction: rtl ? 'rtl' : 'ltr' }]}>
       <View style={styles.header}>
@@ -318,19 +332,24 @@ export function Screen({
         ) : null}
       </View>
       <ScrollView
+        ref={scroller}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <FadeIn style={styles.stack}>
-          <Notice icon="flask-outline">{t('app.researchNotice')}</Notice>
-          {isDraftTranslation ? (
-            <Notice icon="translate">{t('translation.draftNotice')}</Notice>
-          ) : null}
-          {children}
-        </FadeIn>
+        <FadeIn style={styles.stack}>{children}</FadeIn>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** A whole screen that waits (for example while the server says which features are on). */
+export function WaitingScreen() {
+  const { t } = useI18n();
+  return (
+    <Screen>
+      <Loading label={t('common.loading')} />
+    </Screen>
   );
 }
 
@@ -600,7 +619,7 @@ const styles = StyleSheet.create({
   },
   sosText: { color: colors.onEmergency, fontWeight: '700', fontSize: type.small },
   content: { padding: spacing.md, paddingBottom: spacing.xl * 2 },
-  stack: { gap: spacing.md },
+  stack: { gap: spacing.md, width: '100%', maxWidth: 640, alignSelf: 'center' },
   notice: {
     flexDirection: 'row',
     alignItems: 'flex-start',

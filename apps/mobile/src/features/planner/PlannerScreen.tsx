@@ -27,7 +27,15 @@ import {
 import { colors, motion, radius, spacing, type } from '../../design-system/tokens';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { Locale, MessageKey } from '../../i18n/messages';
+import type { AirSensitivity } from '../summary/lungHealth';
 import { guidanceText } from './guidance';
+import {
+  lowestExposure,
+  type PersonalKey,
+  type PersonalRisk,
+  personalRisk,
+  personalText,
+} from './personal';
 import { roundedDeviceLocation } from './location';
 import {
   ACTIVITIES,
@@ -72,6 +80,38 @@ const LIMITATION_TEXT: Record<Limitation, MessageKey> = {
 export function clockTime(iso: string, locale: Locale): string {
   return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(
     new Date(iso),
+  );
+}
+
+const RISK_TONE: Record<PersonalRisk, 'success' | 'info' | 'warning' | 'danger'> = {
+  low: 'success',
+  some: 'info',
+  high: 'warning',
+  very_high: 'danger',
+};
+
+/** The personal risk for this plan and what to do about it (personal.ts). */
+export function ForYouCard({
+  category,
+  air,
+  locale,
+}: {
+  category: GuidanceOut['aqi_category'];
+  air: AirSensitivity | null;
+  locale: Locale;
+}) {
+  const text = (key: PersonalKey) => personalText(locale, key);
+  const risk = personalRisk(category, air ?? 'normal');
+  return (
+    <Card testID="for-you" style={[styles.forYou, { borderLeftColor: aqiColour(category) }]}>
+      <View style={styles.forYouHead}>
+        <Icon name="account-heart-outline" size={22} color={colors.primary} />
+        <Text style={styles.guidanceLevel}>{text('title')}</Text>
+      </View>
+      <Badge tone={RISK_TONE[risk]} label={text(`risk.${risk}`)} />
+      <Text style={styles.forYouDo}>{text(`do.${risk}`)}</Text>
+      <Body tone="muted">{air === null ? text('unknown') : text(`because.${air}`)}</Body>
+    </Card>
   );
 }
 
@@ -158,17 +198,20 @@ function Choices<T extends string | number>({
 }
 
 /**
- * Shows the options in the server's display order. Nothing is highlighted, ranked as best or
- * called safe: which option to highlight for a person is the clinician's band (AQ-001, G2).
+ * Shows the options in the server's display order, with a "For you" card that turns the EPA
+ * level into a personal risk using the person's lung health, and marks the option with the
+ * lowest exposure (a plain fact from the numbers). Nothing is ever called safe.
  */
 export function PlannerScreen({
   onEmergency,
   onSignOut,
   now = () => new Date(),
+  air = null,
 }: {
   onEmergency: () => void;
   onSignOut: () => void;
   now?: () => Date;
+  air?: AirSensitivity | null;
 }) {
   const { t, locale } = useI18n();
   const [startIn, setStartIn] = useState<number>(0);
@@ -288,24 +331,33 @@ export function PlannerScreen({
       {result ? (
         <FadeIn style={styles.result}>
           <Title>{t('planner.results')}</Title>
+          {result.guidance ? (
+            <ForYouCard category={result.guidance.aqi_category} air={air} locale={locale} />
+          ) : null}
           {result.guidance ? <GuidanceCard guidance={result.guidance} locale={locale} /> : null}
           <Badge label={t(CERTAINTY_TEXT[result.certainty])} tone="info" />
-          {result.certainty_reasons.map((reason) => (
-            <Body key={reason} tone="muted">
-              {t(REASON_TEXT[reason])}
-            </Body>
-          ))}
+          {result.certainty_reasons
+            .filter((reason) => reason !== 'no_signed_profile')
+            .map((reason) => (
+              <Body key={reason} tone="muted">
+                {t(REASON_TEXT[reason])}
+              </Body>
+            ))}
           {result.options.map((option, index) => {
             const value = optionValue(option);
+            const lowest = index === lowestExposure(result.options);
             return (
               <FadeIn key={`${option.kind}-${index}`} delay={index * motion.stagger}>
-                <Card style={styles.option}>
+                <Card style={[styles.option, lowest ? styles.optionLowest : null]}>
                   <View style={styles.optionIcon}>
                     <Icon name={OPTION_ICON[option.kind]} size={22} color={colors.primary} />
                   </View>
                   <View style={styles.optionText}>
                     <Text style={styles.optionTitle}>{optionTitle(option)}</Text>
                     {value ? <Text style={styles.optionValue}>{value}</Text> : null}
+                    {lowest ? (
+                      <Badge tone="success" label={personalText(locale, 'lowest')} />
+                    ) : null}
                   </View>
                 </Card>
               </FadeIn>
@@ -348,6 +400,10 @@ const styles = StyleSheet.create({
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   result: { gap: spacing.md },
   guidance: { borderLeftWidth: 6 },
+  forYou: { borderLeftWidth: 6 },
+  forYouHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  forYouDo: { fontSize: type.body, color: colors.text, lineHeight: 24, fontWeight: '600' },
+  optionLowest: { borderWidth: 2, borderColor: colors.success },
   guidanceLevel: { fontSize: type.subtitle - 2, fontWeight: '800', color: colors.text },
   guidanceHeading: {
     fontSize: type.body,

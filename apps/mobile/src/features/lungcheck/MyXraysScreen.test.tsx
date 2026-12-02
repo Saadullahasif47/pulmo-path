@@ -50,7 +50,8 @@ describe('MyXraysScreen', () => {
     await renderScreen(<MyXraysScreen onEmergency={jest.fn()} onAddXray={onAddXray} />);
     await waitFor(() => expect(myXrayUploads).toHaveBeenCalled());
 
-    expect(await screen.findByText(en['status.awaiting_model'])).toBeTruthy();
+    expect(await screen.findByTestId('latest-waiting')).toBeTruthy();
+    expect(screen.getAllByText(en['status.awaiting_model']).length).toBeGreaterThan(0);
     expect(screen.queryByTestId('xray-result')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: en.example }));
     expect(screen.getByTestId('example-banner')).toBeTruthy();
@@ -64,15 +65,15 @@ describe('MyXraysScreen', () => {
     expect(await screen.findByText(en.empty)).toBeTruthy();
   });
 
-  it('opens a real result when the server has one', async () => {
+  it('shows the newest real result first, in full', async () => {
     myXrayUploads.mockResolvedValue({
       data: [
         upload({ status: 'result_ready', result: { ...EXAMPLE_RESULT, model_version: 'v1' } }),
       ],
     });
     await renderScreen(<MyXraysScreen onEmergency={jest.fn()} onAddXray={jest.fn()} />);
-    await fireEvent.press(await screen.findByRole('button', { name: en.open }));
-    expect(screen.getByTestId('xray-result')).toBeTruthy();
+    expect(await screen.findByTestId('xray-result')).toBeTruthy();
+    expect(screen.getByText(en.latestResult)).toBeTruthy();
     expect(screen.queryByTestId('example-banner')).toBeNull();
   });
 });

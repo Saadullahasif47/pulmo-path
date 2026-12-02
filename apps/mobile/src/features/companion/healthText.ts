@@ -46,6 +46,21 @@ export const HEALTH_KEYS = [
   'asthma.source',
   'asthma.notEnough',
   'home',
+  'latestTitle',
+  'firstTitle',
+  'newCheckIn',
+  'recentTitle',
+  'band.light',
+  'band.some',
+  'band.heavy',
+  'advice.light',
+  'advice.some',
+  'advice.heavy',
+  'chip.nightWaking',
+  'chip.activity',
+  'chip.reliever',
+  'axis.start',
+  'axis.today',
 ] as const;
 export type HealthKey = (typeof HEALTH_KEYS)[number];
 
@@ -67,7 +82,7 @@ const en: Record<HealthKey, string> = {
   reliever: 'How many times did you use your reliever inhaler for symptoms today?',
   relieverHint: 'Count the times, not the puffs. Do not count use before exercise.',
   save: 'Save today’s check',
-  saved: 'Saved.',
+  saved: 'Saved. Your new result is at the top.',
   savedOffline: 'Saved on this phone. It will be sent when you are online.',
   outboxFull: 'Too many checks are waiting to be sent. Connect to the internet first.',
   dropped: 'A check could not be saved and was removed. Please check the phone’s date and time.',
@@ -92,6 +107,22 @@ const en: Record<HealthKey, string> = {
     'Based on the four symptom-control questions of the Global Initiative for Asthma (GINA 2026), from {days} days you checked in.',
   'asthma.notEnough': 'Check in on at least 14 days to see your asthma symptom control.',
   home: 'Daily health check',
+  latestTitle: 'Your latest check-in',
+  firstTitle: 'Your first check-in',
+  newCheckIn: 'New check-in',
+  recentTitle: 'Recent check-ins',
+  'band.light': 'Few symptoms',
+  'band.some': 'Some symptoms',
+  'band.heavy': 'Many symptoms',
+  'advice.light': 'Your breathing looks steady. Keep checking in every day.',
+  'advice.some': 'Take it easy today, avoid smoke and dust, and use your medicines as prescribed.',
+  'advice.heavy':
+    'Your symptoms are high. Please see a doctor. If breathing is very hard, press Emergency.',
+  'chip.nightWaking': 'Woke at night',
+  'chip.activity': 'Activity limited',
+  'chip.reliever': 'Reliever {count} time(s)',
+  'axis.start': '2 weeks ago',
+  'axis.today': 'Today',
 };
 
 const ur: Record<HealthKey, string> = {
@@ -112,7 +143,7 @@ const ur: Record<HealthKey, string> = {
   reliever: 'آج علامات کی وجہ سے آپ نے فوری آرام والا انہیلر کتنی بار استعمال کیا؟',
   relieverHint: 'بار گنیں، پف نہیں۔ ورزش سے پہلے کا استعمال نہ گنیں۔',
   save: 'آج کی جانچ محفوظ کریں',
-  saved: 'محفوظ ہو گیا۔',
+  saved: 'محفوظ ہو گیا۔ آپ کا نیا نتیجہ اوپر ہے۔',
   savedOffline: 'اس فون پر محفوظ ہو گیا۔ انٹرنیٹ ملنے پر بھیج دیا جائے گا۔',
   outboxFull: 'بہت سی جانچیں بھیجے جانے کی منتظر ہیں۔ پہلے انٹرنیٹ سے جڑیں۔',
   dropped: 'ایک جانچ محفوظ نہیں ہو سکی اور ہٹا دی گئی۔ براہ کرم فون کی تاریخ اور وقت دیکھیں۔',
@@ -137,6 +168,22 @@ const ur: Record<HealthKey, string> = {
     'گلوبل انیشی ایٹو فار ازما (GINA 2026) کے چار سوالات پر مبنی، آپ کی {days} دن کی جانچ سے۔',
   'asthma.notEnough': 'دمہ پر قابو دیکھنے کے لیے کم از کم 14 دن جانچ کریں۔',
   home: 'روزانہ صحت کی جانچ',
+  latestTitle: 'آپ کی تازہ ترین جانچ',
+  firstTitle: 'آپ کی پہلی جانچ',
+  newCheckIn: 'نئی جانچ',
+  recentTitle: 'حالیہ جانچیں',
+  'band.light': 'کم علامات',
+  'band.some': 'کچھ علامات',
+  'band.heavy': 'زیادہ علامات',
+  'advice.light': 'آپ کی سانس ٹھیک لگتی ہے۔ روزانہ جانچ کرتے رہیں۔',
+  'advice.some': 'آج آرام کریں، دھوئیں اور دھول سے بچیں اور دوائیں ڈاکٹر کے کہنے کے مطابق لیں۔',
+  'advice.heavy':
+    'آپ کی علامات زیادہ ہیں۔ براہ کرم ڈاکٹر کو دکھائیں۔ اگر سانس بہت مشکل ہو تو ایمرجنسی دبائیں۔',
+  'chip.nightWaking': 'رات کو آنکھ کھلی',
+  'chip.activity': 'کام محدود ہوا',
+  'chip.reliever': 'انہیلر {count} بار',
+  'axis.start': '2 ہفتے پہلے',
+  'axis.today': 'آج',
 };
 
 const urLatn: Record<HealthKey, string> = {
@@ -157,7 +204,7 @@ const urLatn: Record<HealthKey, string> = {
   reliever: 'Aaj alamaat ki wajah se aap ne fori aaram wala inhaler kitni baar istemal kiya?',
   relieverHint: 'Baar ginein, puff nahin. Warzish se pehle ka istemal na ginein.',
   save: 'Aaj ki jaanch mehfooz karein',
-  saved: 'Mehfooz ho gaya.',
+  saved: 'Mehfooz ho gaya. Aap ka naya nateeja upar hai.',
   savedOffline: 'Is phone par mehfooz ho gaya. Internet milne par bhej diya jaye ga.',
   outboxFull: 'Bohat si jaanchein bheje jane ki muntazir hain. Pehle internet se juRein.',
   dropped:
@@ -184,6 +231,23 @@ const urLatn: Record<HealthKey, string> = {
     'Global Initiative for Asthma (GINA 2026) ke chaar sawalaat par mabni, aap ki {days} din ki jaanch se.',
   'asthma.notEnough': 'Dama par qaboo dekhne ke liye kam az kam 14 din jaanch karein.',
   home: 'Rozana sehat ki jaanch',
+  latestTitle: 'Aap ki taaza tareen jaanch',
+  firstTitle: 'Aap ki pehli jaanch',
+  newCheckIn: 'Nayi jaanch',
+  recentTitle: 'Haaliya jaanchein',
+  'band.light': 'Kam alamaat',
+  'band.some': 'Kuch alamaat',
+  'band.heavy': 'Zyada alamaat',
+  'advice.light': 'Aap ki saans theek lagti hai. Rozana jaanch karte rahein.',
+  'advice.some':
+    'Aaj aaram karein, dhuein aur dhool se bachein aur dawayein doctor ke kehne ke mutabiq lein.',
+  'advice.heavy':
+    'Aap ki alamaat zyada hain. Barah-e-karam doctor ko dikhayein. Agar saans bohat mushkil ho to Emergency dabayein.',
+  'chip.nightWaking': 'Raat ko aankh khuli',
+  'chip.activity': 'Kaam mehdood hua',
+  'chip.reliever': 'Inhaler {count} baar',
+  'axis.start': '2 hafte pehle',
+  'axis.today': 'Aaj',
 };
 
 export const HEALTH_TEXT: Record<Locale, Record<HealthKey, string>> = {

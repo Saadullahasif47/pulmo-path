@@ -75,7 +75,9 @@ function answersOf(profile: RespiratoryProfile): Answers {
  * symptoms. Shows the EPA sensitive-group note and, for any WHO TB symptom, TB-test advice;
  * it never says that a person has TB (decision log, 2026-11-29).
  */
-export function RespiratoryProfileForm() {
+export function RespiratoryProfileForm({
+  onSaved,
+}: { onSaved?: (profile: RespiratoryProfile) => void } = {}) {
   const { t, locale } = useI18n();
   const text = (key: ProfileKey) => profileText(locale, key);
   const [answers, setAnswers] = useState<Answers>(EMPTY);
@@ -118,6 +120,7 @@ export function RespiratoryProfileForm() {
     setSaved(result.data);
     setAnswers(answersOf(result.data));
     setDone(true);
+    onSaved?.(result.data);
   };
 
   const many = (field: ListField, options: readonly string[], prefix: string) => (
