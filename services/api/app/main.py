@@ -26,6 +26,7 @@ from app.domains.exposure.service import PlannerService
 from app.domains.research.repo import DatabaseUploadLog
 from app.domains.research.service import ResearchService
 from app.integrations.research_store import EncryptedFileStore
+from app.integrations.tb_scorer import BundleScorer
 from app.routers import (
     auth,
     clinics,
@@ -110,6 +111,11 @@ def create_app(
             consents=app.state.consent,
             store=store,
             uploads=DatabaseUploadLog(infrastructure.engine),
+            scorer=(
+                BundleScorer(Path(settings.tb_model_bundle_dir), settings.tb_model_alias)
+                if settings.tb_model_bundle_dir
+                else None
+            ),
         )
         app.state.planner = PlannerService(
             ForecastReader(infrastructure.engine),

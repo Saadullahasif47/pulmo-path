@@ -5,6 +5,9 @@ The feature exists only on a sandbox server with both research flags on; otherwi
 Images are cleaned (``engine.sanitize``), stored encrypted under a random ID and never logged.
 """
 
+import asyncio
+import json
+import logging
 import uuid
 from collections.abc import Mapping, Sequence
 from typing import Final, Protocol
@@ -13,12 +16,13 @@ from app.core.errors import AppError
 from app.core.principal import Principal
 from app.domains.research.engine import MAX_UPLOAD_BYTES, UploadRejection, sanitize
 from app.domains.research.repo import upload_id_of
-from app.domains.research.schemas import UploadReceipt, XrayUpload
+from app.domains.research.schemas import UploadReceipt, XrayResult, XrayUpload
 from app.domains.research.storage import ImageStore
 
 __all__ = ["MAX_UPLOAD_BYTES", "ConsentCheck", "ResearchService", "not_found"]
 
 XRAY_CONSENT: Final = "xray_processing"
+_log = logging.getLogger("lungguard.research")
 
 _REJECTION_TEXT: Final[dict[UploadRejection, str]] = {
     UploadRejection.TOO_LARGE: "The image is larger than 10 MB.",
@@ -32,6 +36,12 @@ _REJECTION_TEXT: Final[dict[UploadRejection, str]] = {
 
 class ConsentCheck(Protocol):
     async def has_active_grant(self, principal: Principal, consent_type: str) -> bool: ...
+
+
+class Scorer(Protocol):
+    """The released research model (a verified bundle): one cleaned PNG in, the contract out."""
+
+    def score(self, png: bytes) -> Mapping[str, object]: ...
 
 
 class UploadLog(Protocol):
@@ -51,11 +61,13 @@ class ResearchService:
         consents: ConsentCheck,
         store: ImageStore | None,
         uploads: UploadLog | None = None,
+        scorer: Scorer | None = None,
     ) -> None:
         self._enabled = enabled
         self._consents = consents
         self._store = store
         self._uploads = uploads
+        self._scorer = scorer
 
     @property
     def enabled(self) -> bool:
@@ -91,18 +103,42 @@ class ResearchService:
         )
         if self._uploads is not None:
             await self._uploads.record(principal, receipt)
+        await self._score(upload_id, result.png)
         return receipt
 
+    async def _score(self, upload_id: uuid.UUID, png: bytes) -> None:
+        """Run the released model once, off the event loop; a failure leaves the upload waiting."""
+        if self._scorer is None or self._store is None:
+            return
+        scorer, store = self._scorer, self._store
+        try:
+            found = await asyncio.to_thread(scorer.score, png)
+            result = XrayResult.model_validate(found)
+            store.put_result(upload_id, result.model_dump_json().encode())
+        except Exception:  # never fail the upload because scoring failed; it stays waiting
+            _log.exception("lung check scoring failed")  # no image, ID or result is logged
+
+    def _result_of(self, upload_id: uuid.UUID) -> XrayResult | None:
+        if self._store is None:
+            return None
+        stored = self._store.get_result(upload_id)
+        return None if stored is None else XrayResult.model_validate(json.loads(stored))
+
     async def my_uploads(self, principal: Principal) -> list[XrayUpload]:
-        """The person's own uploads, newest first. Every one waits for the released research
-        model (ML-4, through the TB service); no result is ever made up here."""
+        """The person's own uploads, newest first, each with the released model's result when
+        it has one (ML-4); no result is ever made up here."""
         if not self._enabled:
             raise not_found()
         if self._uploads is None:
             return []
-        return [
-            XrayUpload.model_validate(
-                {**row, "upload_id": upload_id_of(row), "status": "awaiting_model", "result": None}
+        listed = []
+        for row in await self._uploads.mine(principal):
+            upload_id = upload_id_of(row)
+            result = self._result_of(upload_id)
+            status = "awaiting_model" if result is None else "result_ready"
+            listed.append(
+                XrayUpload.model_validate(
+                    {**row, "upload_id": upload_id, "status": status, "result": result}
+                )
             )
-            for row in await self._uploads.mine(principal)
-        ]
+        return listed
