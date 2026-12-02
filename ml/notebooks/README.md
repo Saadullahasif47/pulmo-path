@@ -116,3 +116,17 @@ needs setting: attach the latest saved version, import the v1.0 notebook, *Save 
 Section 7 scores only the selection and calibration partitions. The left-out sets (Shenzhen for
 F-S, Montgomery for F-M) and the never-used sets are scored in a later code version, after each
 fold's operating points are frozen and committed, as in Paper 1.
+
+## Export the Paper 1 model for the app (`engine_x_export.ipynb`, CPU only)
+
+This needs no GPU quota. It turns the five frozen Paper 1 classifiers (DenseNet-121, lung crop,
+seeds 7, 13, 42, 99, 2027) and the lung model into ONNX files. Each file must pass a parity check
+against the trained model.
+
+1. *File*, *Import Notebook*, then choose `ml/notebooks/engine_x_export.ipynb`.
+2. In the right-hand panel set *Accelerator* to **None** and turn *Internet* **on**. Under *Add-ons*,
+   *Secrets*, attach `GITHUB_TOKEN`.
+3. *Add Input*, *Your Work*, then pick the **latest** saved version of the training notebook.
+4. *Save Version*, then *Save & Run All (Commit)*. It takes about 30 to 60 minutes.
+5. Download `lungguard_model_onnx.zip` from the version's *Output* and give it to the
+   maintainer. It holds the ONNX files and their manifests: no images and no PyTorch weights.
