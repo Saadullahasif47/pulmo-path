@@ -336,3 +336,20 @@ def test_load_bundle_uses_the_given_runner(tmp_path: Path) -> None:
     folder = _pack(tmp_path, _files(tmp_path))
     loaded = serve.load_bundle(folder, "research-current", _runner)
     assert sorted(loaded.classifiers) == sorted(PRIMARY_SEEDS)
+
+
+def test_a_demo_glare_limit_changes_only_glare() -> None:
+    from xray.inference import serve
+
+    bundle, _ = _bundle(gate=GateThresholds(blur_min=0.0, glare_max=0.0001, ood_max=1e6))
+    bright = _image()
+    bright[:20, :] = 1.0  # a white band, like a label or border on a real film
+
+    assert predict(bundle, bright).quality_reasons == ("glare",)
+    looser = serve.with_glare_max(bundle, 0.5)
+    assert looser.gate.glare_max == 0.5
+    assert looser.gate.blur_min == bundle.gate.blur_min
+    assert looser.gate.ood_max == bundle.gate.ood_max
+    assert predict(looser, bright).quality_status == "pass"
+    with pytest.raises(ValueError, match="between 0 and 1"):
+        serve.with_glare_max(bundle, 1.5)

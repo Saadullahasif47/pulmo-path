@@ -340,3 +340,10 @@ def test_a_model_bundle_needs_the_tb_feature() -> None:
 
     with pytest.raises(ValueError, match="TB_MODEL_BUNDLE_DIR"):
         Settings(tb_model_bundle_dir="/models/bundle")
+
+
+def test_a_demo_glare_limit_needs_a_model_bundle() -> None:
+    from app.core.config import Settings
+
+    with pytest.raises(ValueError, match="TB_DEMO_GLARE_MAX"):
+        Settings(tb_demo_glare_max=0.08)

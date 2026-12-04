@@ -5,6 +5,7 @@ file); ``score_png`` decodes a cleaned PNG to the same grayscale the pipeline wa
 returns the output contract as plain JSON values. Research output only, never a diagnosis.
 """
 
+import dataclasses
 import io
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -40,6 +41,18 @@ def load_bundle(
     folder: Path, alias: str, make_runner: Callable[[Path], Runner] = onnx_runner
 ) -> Bundle:
     return bundle_files.load(folder, alias, make_runner)
+
+
+def with_glare_max(bundle: Bundle, glare_max: float) -> Bundle:
+    """The same bundle with a different glare limit (a sandbox demo setting, never the frozen one).
+
+    The frozen limit came from TBX11K, whose images have almost no saturated pixels, so real
+    X-rays from other hospitals (white labels, borders, diaphragm) fail it. Only glare changes:
+    blur and the out-of-distribution check keep their frozen values.
+    """
+    if not 0 < glare_max < 1:
+        raise ValueError("glare_max is a share of pixels, between 0 and 1")
+    return dataclasses.replace(bundle, gate=dataclasses.replace(bundle.gate, glare_max=glare_max))
 
 
 def decode(png: bytes) -> Gray:

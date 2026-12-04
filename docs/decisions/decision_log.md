@@ -336,3 +336,14 @@ than the two-week rule) is installed only in the Kaggle notebook to fetch its we
 it loads with Python pickling; that file comes from the library's own GitHub release, and our
 models are saved and loaded as plain state dicts. Models trained on the NLM sets are research
 only and are never exported for the app.
+
+## 2026-12-04 — demo-only glare limit for the expo (Saad's decision)
+
+All eight Montgomery X-rays tried on the deployed bundle were rejected for glare: the frozen limit
+(0.14% saturated pixels, the 99th percentile on TBX11K's selection split) is far below what real
+films from another hospital show (0.7% to 6.5%, from white labels, borders and the diaphragm).
+For the Venture Spark demo, a sandbox server may set `TB_DEMO_GLARE_MAX` (0.08 on the demo
+laptop), which replaces only the glare limit of the loaded bundle. The frozen gate file, blur and
+out-of-distribution limits, every Paper 1 number and the protocol are unchanged; without the
+setting the server uses the frozen gate. This is itself a finding for Paper 1b: the quality gate
+needs refitting on more than one source before it can serve other hospitals.

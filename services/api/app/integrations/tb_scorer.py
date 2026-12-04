@@ -13,9 +13,12 @@ from typing import Any
 
 
 class BundleScorer:
-    def __init__(self, folder: Path, alias: str) -> None:
+    def __init__(self, folder: Path, alias: str, glare_max: float | None = None) -> None:
         self._serve: Any = importlib.import_module("xray.inference.serve")
-        self._bundle = self._serve.load_bundle(folder, alias)
+        bundle = self._serve.load_bundle(folder, alias)
+        if glare_max is not None:  # sandbox demo setting (TB_DEMO_GLARE_MAX)
+            bundle = self._serve.with_glare_max(bundle, glare_max)
+        self._bundle = bundle
 
     @property
     def model_version(self) -> str:
