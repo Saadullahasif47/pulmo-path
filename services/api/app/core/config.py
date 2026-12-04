@@ -70,6 +70,9 @@ class Settings(BaseSettings):
     # and the approved alias it must carry. Without it every upload waits for the model.
     tb_model_bundle_dir: str | None = None
     tb_model_alias: str = "research-current"
+    # Sandbox demo only: a looser glare limit than the frozen one, which was fitted on TBX11K and
+    # rejects most real X-rays from other hospitals. Unset, the frozen gate is used unchanged.
+    tb_demo_glare_max: float | None = Field(default=None, gt=0, lt=1)
 
     @property
     def is_production(self) -> bool:
@@ -87,6 +90,8 @@ class Settings(BaseSettings):
                 raise ValueError(f"{name} needs SANDBOX_MODE (research is sandbox-only before G9)")
         if self.tb_model_bundle_dir and not self.tb_feature_enabled:
             raise ValueError("TB_MODEL_BUNDLE_DIR needs TB_FEATURE_ENABLED (sandbox only)")
+        if self.tb_demo_glare_max is not None and not self.tb_model_bundle_dir:
+            raise ValueError("TB_DEMO_GLARE_MAX needs TB_MODEL_BUNDLE_DIR (sandbox only)")
         return self
 
     @model_validator(mode="after")

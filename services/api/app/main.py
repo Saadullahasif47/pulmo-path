@@ -112,7 +112,11 @@ def create_app(
             store=store,
             uploads=DatabaseUploadLog(infrastructure.engine),
             scorer=(
-                BundleScorer(Path(settings.tb_model_bundle_dir), settings.tb_model_alias)
+                BundleScorer(
+                    Path(settings.tb_model_bundle_dir),
+                    settings.tb_model_alias,
+                    settings.tb_demo_glare_max,
+                )
                 if settings.tb_model_bundle_dir
                 else None
             ),
