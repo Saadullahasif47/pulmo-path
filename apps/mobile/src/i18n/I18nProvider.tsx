@@ -1,7 +1,26 @@
 import { getLocales } from 'expo-localization';
-import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 
-import { isRtl, type Locale, type MessageKey, MESSAGES, TRANSLATION_STATUS } from './messages';
+import type { KeyValueStore } from '../sync/outbox';
+import {
+  isRtl,
+  type Locale,
+  LOCALES,
+  type MessageKey,
+  MESSAGES,
+  TRANSLATION_STATUS,
+} from './messages';
+
+/** Where the chosen language is kept on the phone, so the app opens in it next time. */
+export const LOCALE_KEY = 'lungguard.locale';
 
 type I18n = {
   locale: Locale;
@@ -33,11 +52,39 @@ export function deviceLocale(): Locale {
 export function I18nProvider({
   children,
   initialLocale,
+  store,
 }: {
   children: ReactNode;
   initialLocale?: Locale;
+  /** Remembers the chosen language between launches (the app passes the keystore). */
+  store?: KeyValueStore;
 }) {
-  const [locale, setLocale] = useState<Locale>(() => initialLocale ?? deviceLocale());
+  const [locale, setLocaleState] = useState<Locale>(() => initialLocale ?? deviceLocale());
+
+  useEffect(() => {
+    if (store === undefined || initialLocale !== undefined) return;
+    let active = true;
+    store
+      .get(LOCALE_KEY)
+      .then((saved) => {
+        if (active && saved !== null && (LOCALES as readonly string[]).includes(saved)) {
+          setLocaleState(saved as Locale);
+        }
+      })
+      .catch(() => undefined); // an unreadable keystore keeps the device language
+    return () => {
+      active = false;
+    };
+  }, [store, initialLocale]);
+
+  const setLocale = useCallback(
+    (next: Locale) => {
+      setLocaleState(next);
+      store?.set(LOCALE_KEY, next).catch(() => undefined);
+    },
+    [store],
+  );
+
   const value = useMemo<I18n>(
     () => ({
       locale,
@@ -46,7 +93,7 @@ export function I18nProvider({
       setLocale,
       t: (key, values) => fill(MESSAGES[locale][key], values),
     }),
-    [locale],
+    [locale, setLocale],
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

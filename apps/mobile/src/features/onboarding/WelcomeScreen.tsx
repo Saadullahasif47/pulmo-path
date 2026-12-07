@@ -18,10 +18,12 @@ import { ServerAddressCard } from './ServerAddressCard';
 export function WelcomeScreen({
   onStart,
   onEmergency,
+  onHaveAccount,
   demoServer = isSandboxBuild(),
 }: {
   onStart: () => void;
   onEmergency: () => void;
+  onHaveAccount?: () => void;
   demoServer?: boolean;
 }) {
   const { t, locale, setLocale } = useI18n();
@@ -44,7 +46,17 @@ export function WelcomeScreen({
         </Card>
       </FadeIn>
       <FadeIn delay={motion.stagger * 2}>
-        <Button label={t('welcome.start')} icon="arrow-right" onPress={onStart} />
+        <View style={{ gap: spacing.sm }}>
+          <Button label={t('welcome.start')} icon="arrow-right" onPress={onStart} />
+          {onHaveAccount ? (
+            <Button
+              label={t('auth.haveAccount')}
+              variant="secondary"
+              icon="login"
+              onPress={onHaveAccount}
+            />
+          ) : null}
+        </View>
       </FadeIn>
       {demoServer ? <ServerAddressCard /> : null}
     </Screen>
