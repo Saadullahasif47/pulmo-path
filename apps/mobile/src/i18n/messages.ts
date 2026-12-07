@@ -224,8 +224,7 @@ const en = {
   'lungCheck.send': 'Send photo',
   'lungCheck.sending': 'Sending...',
   'lungCheck.previewLabel': 'The photo you took',
-  'lungCheck.received':
-    'Photo received. Results need the released research model, which is not available yet.',
+  'lungCheck.received': 'Photo received. See the result in My X-rays.',
   'lungCheck.another': 'Take another photo',
   'lungCheck.consentUnavailable':
     'The X-ray consent text is not published yet, so Lung Check cannot be used.',
@@ -441,8 +440,7 @@ const ur: Messages = {
   'lungCheck.send': 'تصویر بھیجیں',
   'lungCheck.sending': 'بھیجی جا رہی ہے...',
   'lungCheck.previewLabel': 'آپ کی لی ہوئی تصویر',
-  'lungCheck.received':
-    'تصویر موصول ہو گئی۔ نتائج کے لیے تحقیقی ماڈل کا جاری ہونا ضروری ہے، جو ابھی دستیاب نہیں۔',
+  'lungCheck.received': 'تصویر موصول ہو گئی۔ نتیجہ "میرے ایکسرے" میں دیکھیں۔',
   'lungCheck.another': 'ایک اور تصویر لیں',
   'lungCheck.consentUnavailable':
     'ایکسرے کی رضامندی کا متن ابھی شائع نہیں ہوا، اس لیے لنگ چیک استعمال نہیں ہو سکتا۔',
@@ -667,8 +665,7 @@ const urLatn: Messages = {
   'lungCheck.send': 'Tasveer bhejein',
   'lungCheck.sending': 'Bheji ja rahi hai...',
   'lungCheck.previewLabel': 'Aap ki li hui tasveer',
-  'lungCheck.received':
-    'Tasveer mausool ho gayi. Nataij ke liye tehqeeqi model ka jari hona zaroori hai, jo abhi dastiyab nahin.',
+  'lungCheck.received': 'Tasveer mausool ho gayi. Nateeja My X-rays mein dekhein.',
   'lungCheck.another': 'Ek aur tasveer lein',
   'lungCheck.consentUnavailable':
     'X-ray ki razamandi ka matan abhi shaya nahin hua, is liye Lung Check istemal nahin ho sakta.',
