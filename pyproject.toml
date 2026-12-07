@@ -7,7 +7,7 @@ members = ["services/api", "services/tb", "ml"]
 [tool.uv]
 # Supply-chain guard: resolve only package releases published at least two weeks before this
 # date. Move it forward deliberately (in its own PR) when upgrading dependencies.
-exclude-newer = "2026-11-05T00:00:00Z"
+exclude-newer = "2026-11-23T00:00:00Z"
 
 [tool.ruff]
 target-version = "py312"
