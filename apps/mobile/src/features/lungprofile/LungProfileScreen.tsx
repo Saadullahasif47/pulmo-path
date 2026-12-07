@@ -7,6 +7,7 @@ import {
   lungProfile,
   type RespiratoryProfile,
   setLungProfile,
+  setRespiratoryProfile,
   type XrayResult,
 } from '../../api/generated';
 import {
@@ -25,7 +26,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { XrayResultView } from '../lungcheck/XrayResultView';
 import { xrayText } from '../lungcheck/xrayText';
-import type { LungHealth } from '../summary/lungHealth';
+import { hasAnswers, type LungHealth } from '../summary/lungHealth';
 import { LungHealthCard } from '../summary/LungHealthCard';
 import { summaryText } from '../summary/summaryText';
 import { type ProfileKey, profileText } from './profileText';
@@ -72,6 +73,8 @@ export function LungProfileScreen({
   const [message, setMessage] = useState<{ key: MessageKey; tone?: 'error' } | null>(null);
   const [editing, setEditing] = useState(false);
   const [saves, setSaves] = useState(0);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -107,13 +110,46 @@ export function LungProfileScreen({
     onChanged?.();
   };
 
+  /** Clear every profile answer (TB history back to "Not sure"); history and X-rays stay. */
+  const resetProfile = async () => {
+    setResetting(true);
+    const [answers, tb] = await Promise.all([
+      call(() =>
+        setRespiratoryProfile({
+          body: {
+            conditions: [],
+            smoking: 'unknown',
+            smoke_exposure: [],
+            triggers: [],
+            inhalers: [],
+            symptoms: [],
+          },
+        }),
+      ),
+      call(() => setLungProfile({ body: { tb_history: 'unknown' } })),
+    ]);
+    setResetting(false);
+    setConfirmReset(false);
+    if (!answers.ok || !tb.ok) {
+      const code = !answers.ok ? answers.code : !tb.ok ? tb.code : 'generic';
+      setMessage({ key: code === 'network' ? 'error.network' : 'error.generic', tone: 'error' });
+      return;
+    }
+    setProfile(tb.data);
+    setChoice(tb.data.tb_history);
+    setMessage({ key: 'profile.resetDone' });
+    setSaves((n) => n + 1);
+    onChanged?.();
+  };
+
   const finished = () => {
     setEditing(false);
     setSaves((n) => n + 1);
     onChanged?.();
   };
 
-  const hasProfile = respiratory !== null && respiratory.updated_at !== null;
+  const hasProfile = hasAnswers(respiratory);
+  const canReset = hasProfile || (profile !== null && profile.tb_history !== 'unknown');
   const chips: string[] = hasProfile
     ? [
         ...respiratory.conditions.map((c) => ptext(`condition.${c}` as ProfileKey)),
@@ -141,27 +177,24 @@ export function LungProfileScreen({
             <Text style={styles.heading}>{xrayText(locale, 'myXrays') ?? ''}</Text>
           </View>
           {latestXray === null ? <Body tone="muted">{t('profile.noXray')}</Body> : null}
-          <View style={styles.row}>
+          {/* Full width, one under the other: the labels are long in every language. */}
+          <View style={styles.buttons}>
             {onAddXray ? (
-              <View style={styles.half}>
-                <Button
-                  label={xrayText(locale, 'addXray') ?? ''}
-                  icon="camera-outline"
-                  compact
-                  onPress={onAddXray}
-                />
-              </View>
+              <Button
+                label={xrayText(locale, 'addXray') ?? ''}
+                icon="camera-outline"
+                compact
+                onPress={onAddXray}
+              />
             ) : null}
             {onMyXrays ? (
-              <View style={styles.half}>
-                <Button
-                  label={xrayText(locale, 'myXrays') ?? ''}
-                  variant="secondary"
-                  icon="image-multiple-outline"
-                  compact
-                  onPress={onMyXrays}
-                />
-              </View>
+              <Button
+                label={xrayText(locale, 'myXrays') ?? ''}
+                variant="secondary"
+                icon="image-multiple-outline"
+                compact
+                onPress={onMyXrays}
+              />
             ) : null}
           </View>
         </Card>
@@ -208,6 +241,39 @@ export function LungProfileScreen({
             variant={hasProfile ? 'secondary' : 'primary'}
             onPress={() => setEditing(true)}
           />
+          {canReset && !confirmReset ? (
+            <Button
+              label={t('profile.reset')}
+              variant="ghost"
+              icon="restore"
+              onPress={() => setConfirmReset(true)}
+            />
+          ) : null}
+          {confirmReset ? (
+            <View style={styles.confirm} testID="reset-confirm">
+              <Body>{t('profile.resetConfirm')}</Body>
+              <View style={styles.row}>
+                <View style={styles.half}>
+                  <Button
+                    label={t('profile.resetYes')}
+                    variant="emergency"
+                    icon="restore"
+                    compact
+                    busy={resetting}
+                    onPress={() => void resetProfile()}
+                  />
+                </View>
+                <View style={styles.half}>
+                  <Button
+                    label={t('profile.resetCancel')}
+                    variant="secondary"
+                    compact
+                    onPress={() => setConfirmReset(false)}
+                  />
+                </View>
+              </View>
+            </View>
+          ) : null}
         </Card>
       ) : (
         <>
@@ -249,6 +315,13 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   heading: { fontSize: type.body, fontWeight: '800', color: colors.text, flexShrink: 1 },
   row: { flexDirection: 'row', gap: spacing.sm },
+  buttons: { gap: spacing.sm },
+  confirm: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: 12,
+    backgroundColor: colors.emergencySoft,
+  },
   half: { flex: 1 },
   line: { gap: spacing.xs },
   label: { fontSize: type.small, color: colors.muted, fontWeight: '700' },

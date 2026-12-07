@@ -10,6 +10,7 @@ export default function Welcome() {
   return (
     <WelcomeScreen
       onStart={() => router.push('/age')}
+      onHaveAccount={() => router.push('/sign-in?tab=signin')}
       onEmergency={() => router.push('/emergency')}
     />
   );

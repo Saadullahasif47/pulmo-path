@@ -21,6 +21,9 @@ jest.mock('../../api/generated', () => ({
 type Reply = { data?: unknown; error?: unknown };
 const lungProfile = api.lungProfile as unknown as jest.Mock<() => Promise<Reply>>;
 const setLungProfile = api.setLungProfile as unknown as jest.Mock<(o: unknown) => Promise<Reply>>;
+const setRespiratoryProfile = api.setRespiratoryProfile as unknown as jest.Mock<
+  (o: unknown) => Promise<Reply>
+>;
 const en = MESSAGES['en-PK'];
 const summary = SUMMARY_TEXT['en-PK'];
 
@@ -92,5 +95,54 @@ describe('LungProfileScreen', () => {
     await renderScreen(<LungProfileScreen onEmergency={jest.fn()} />);
 
     expect(await screen.findByText(en['error.network'])).toBeTruthy();
+  });
+
+  it('resets the profile after a confirmation and keeps it when cancelled', async () => {
+    lungProfile.mockResolvedValue({ data: profile('never') });
+    setLungProfile.mockResolvedValue({ data: profile('unknown') });
+    setRespiratoryProfile.mockResolvedValue({ data: { ...RESPIRATORY, conditions: [] } });
+    const onChanged = jest.fn();
+    await renderScreen(
+      <LungProfileScreen onEmergency={jest.fn()} respiratory={RESPIRATORY} onChanged={onChanged} />,
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: en['profile.reset'] }));
+    expect(screen.getByText(en['profile.resetConfirm'])).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: en['profile.resetCancel'] }));
+    expect(setRespiratoryProfile).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('button', { name: en['profile.reset'] }));
+    await fireEvent.press(screen.getByRole('button', { name: en['profile.resetYes'] }));
+
+    expect(await screen.findByText(en['profile.resetDone'])).toBeTruthy();
+    expect(setRespiratoryProfile).toHaveBeenCalledWith({
+      body: {
+        conditions: [],
+        smoking: 'unknown',
+        smoke_exposure: [],
+        triggers: [],
+        inhalers: [],
+        symptoms: [],
+      },
+    });
+    expect(setLungProfile).toHaveBeenCalledWith({ body: { tb_history: 'unknown' } });
+    expect(onChanged).toHaveBeenCalled();
+  });
+
+  it('treats a profile with every answer cleared as no profile', async () => {
+    lungProfile.mockResolvedValue({ data: profile('unknown') });
+    const cleared: RespiratoryProfile = {
+      ...RESPIRATORY,
+      conditions: [],
+      smoking: 'unknown',
+      triggers: [],
+      inhalers: [],
+      symptoms: [],
+    };
+    await renderScreen(<LungProfileScreen onEmergency={jest.fn()} respiratory={cleared} />);
+    await waitFor(() => expect(lungProfile).toHaveBeenCalled());
+
+    expect(screen.getByRole('button', { name: summary.createProfile })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: en['profile.reset'] })).toBeNull();
   });
 });

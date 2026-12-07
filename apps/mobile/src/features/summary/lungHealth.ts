@@ -96,6 +96,19 @@ function latest<T>(items: readonly T[], at: (item: T) => string): T | null {
   return best;
 }
 
+/** True when the person has given at least one profile answer (a reset clears them all). */
+export function hasAnswers(profile: RespiratoryProfile | null): profile is RespiratoryProfile {
+  if (profile === null || profile.updated_at === null) return false;
+  return (
+    profile.smoking !== 'unknown' ||
+    profile.conditions.length > 0 ||
+    profile.smoke_exposure.length > 0 ||
+    profile.triggers.length > 0 ||
+    profile.inhalers.length > 0 ||
+    profile.symptoms.length > 0
+  );
+}
+
 export function lungHealth(input: LungHealthInput): LungHealth {
   const { respiratory, lung, symptoms, peakFlow, xray } = input;
   const factors: Factor[] = [];
@@ -106,7 +119,7 @@ export function lungHealth(input: LungHealthInput): LungHealth {
     if (order.indexOf(to) > order.indexOf(level)) level = to;
   };
 
-  const hasProfile = respiratory !== null && respiratory.updated_at !== null;
+  const hasProfile = hasAnswers(respiratory);
   const checkIn = symptoms ? latest(symptoms.entries, (e) => e.logged_at) : null;
   const reading = latest(peakFlow, (r) => r.measured_at);
   const xrayUsable = xray !== null && xray.decision_state !== 'rejected-quality' ? xray : null;
