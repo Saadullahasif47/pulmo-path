@@ -27,6 +27,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useI18n } from '../i18n/I18nProvider';
+import type { Locale } from '../i18n/messages';
 import { colors, gradients, MIN_TOUCH, motion, radius, shadow, spacing, type } from './tokens';
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -319,17 +320,20 @@ export function Screen({
             {t('app.name')}
           </Text>
         </View>
-        {onEmergency ? (
-          <PressScale
-            accessibilityLabel={t('emergency.open')}
-            onPress={onEmergency}
-            haptic="heavy"
-            style={styles.sos}
-          >
-            <Icon name="phone-alert" size={18} color={colors.onEmergency} />
-            <Text style={styles.sosText}>{t('emergency.open')}</Text>
-          </PressScale>
-        ) : null}
+        <View style={styles.headerActions}>
+          <LanguageButton />
+          {onEmergency ? (
+            <PressScale
+              accessibilityLabel={t('emergency.open')}
+              onPress={onEmergency}
+              haptic="heavy"
+              style={styles.sos}
+            >
+              <Icon name="phone-alert" size={18} color={colors.onEmergency} />
+              <Text style={styles.sosText}>{t('emergency.open')}</Text>
+            </PressScale>
+          ) : null}
+        </View>
       </View>
       <ScrollView
         ref={scroller}
@@ -340,6 +344,32 @@ export function Screen({
         <FadeIn style={styles.stack}>{children}</FadeIn>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+const NEXT_LANGUAGE: Record<Locale, Locale> = {
+  'en-PK': 'ur-PK',
+  'ur-PK': 'ur-Latn-PK',
+  'ur-Latn-PK': 'en-PK',
+};
+const LANGUAGE_SHORT: Record<Locale, string> = {
+  'en-PK': 'EN',
+  'ur-PK': 'اردو',
+  'ur-Latn-PK': 'Roman',
+};
+
+/** The language switch in the top bar: shows the current language, a tap moves to the next. */
+export function LanguageButton() {
+  const { t, locale, setLocale } = useI18n();
+  return (
+    <PressScale
+      accessibilityLabel={t('language.change')}
+      onPress={() => setLocale(NEXT_LANGUAGE[locale])}
+      style={styles.language}
+    >
+      <Icon name="translate" size={16} color={colors.primary} />
+      <Text style={styles.languageText}>{LANGUAGE_SHORT[locale]}</Text>
+    </PressScale>
   );
 }
 
@@ -618,6 +648,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.emergency,
   },
   sosText: { color: colors.onEmergency, fontWeight: '700', fontSize: type.small },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  language: {
+    minHeight: MIN_TOUCH - 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+  },
+  languageText: { color: colors.primary, fontWeight: '800', fontSize: type.caption },
   content: { padding: spacing.md, paddingBottom: spacing.xl * 2 },
   stack: { gap: spacing.md, width: '100%', maxWidth: 640, alignSelf: 'center' },
   notice: {
