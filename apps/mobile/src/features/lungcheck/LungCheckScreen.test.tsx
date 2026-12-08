@@ -200,4 +200,22 @@ describe('LungCheckScreen gallery', () => {
     expect(await screen.findByText(en['lungCheck.photoUnreadable'])).toBeTruthy();
     expect(uploadXray).not.toHaveBeenCalled();
   });
+
+  it('sends a gallery photo when the camera was never allowed', async () => {
+    mockPermission.value = { granted: false, canAskAgain: true };
+    uploadXray.mockResolvedValue({ data: { status: 'received' } });
+    const pickImage = jest.fn(async () => ({ uri: 'file:///xray.jpg', mime: 'image/jpeg' }));
+    await renderScreen(
+      <LungCheckScreen onEmergency={jest.fn()} readFile={async () => BLOB} pickImage={pickImage} />,
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Choose from gallery' }));
+    await fireEvent.press(await screen.findByRole('button', { name: en['lungCheck.send'] }));
+
+    expect(uploadXray).toHaveBeenCalledWith({
+      body: BLOB,
+      headers: { 'content-type': 'image/jpeg' },
+    });
+    expect(await screen.findByText(en['lungCheck.received'])).toBeTruthy();
+  });
 });
