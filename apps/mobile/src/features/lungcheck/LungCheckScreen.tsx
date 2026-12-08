@@ -174,8 +174,9 @@ export function LungCheckScreen({
   };
 
   const body = () => {
-    if (!permission) return <Loading label={t('common.loading')} />;
-    if (!permission.granted) {
+    // Only the camera step needs the camera: a gallery photo goes on to the preview without it.
+    if (step.kind === 'camera' && !permission) return <Loading label={t('common.loading')} />;
+    if (step.kind === 'camera' && permission && !permission.granted) {
       return (
         <>
           <Body>{t('lungCheck.permissionNeeded')}</Body>
@@ -188,7 +189,7 @@ export function LungCheckScreen({
           ) : (
             <Body tone="error">{t('lungCheck.cameraDenied')}</Body>
           )}
-          {step.kind === 'camera' ? galleryButton : null}
+          {galleryButton}
         </>
       );
     }
