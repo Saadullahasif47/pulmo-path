@@ -8,26 +8,41 @@ import type { AirSensitivity } from '../summary/lungHealth';
 
 export type PersonalRisk = 'low' | 'some' | 'high' | 'very_high';
 
-const CATEGORY_STEP: Record<GuidanceOut['aqi_category'], number> = {
-  good: 0,
-  moderate: 1,
-  unhealthy_for_sensitive_groups: 2,
-  unhealthy: 3,
-  very_unhealthy: 4,
-  hazardous: 5,
+// Follows the EPA AQI advice for each level. Healthy lungs: nothing to change up to "unhealthy
+// for sensitive groups", "reduce" long or heavy exertion when unhealthy, "avoid" it when very
+// unhealthy, and stay indoors when hazardous. Sensitive groups get each step one level earlier;
+// lungs that need extra care today (see summary/lungHealth.ts) one level earlier again.
+type Category = GuidanceOut['aqi_category'];
+const RISK: Record<AirSensitivity, Record<Category, PersonalRisk>> = {
+  normal: {
+    good: 'low',
+    moderate: 'low',
+    unhealthy_for_sensitive_groups: 'low',
+    unhealthy: 'some',
+    very_unhealthy: 'high',
+    hazardous: 'very_high',
+  },
+  sensitive: {
+    good: 'low',
+    moderate: 'some',
+    unhealthy_for_sensitive_groups: 'some',
+    unhealthy: 'high',
+    very_unhealthy: 'very_high',
+    hazardous: 'very_high',
+  },
+  high: {
+    good: 'low',
+    moderate: 'some',
+    unhealthy_for_sensitive_groups: 'high',
+    unhealthy: 'very_high',
+    very_unhealthy: 'very_high',
+    hazardous: 'very_high',
+  },
 };
-const SHIFT: Record<AirSensitivity, number> = { normal: 0, sensitive: 1, high: 2 };
 
 /** EPA category plus the person's sensitivity, as one of four risk words. */
-export function personalRisk(
-  category: GuidanceOut['aqi_category'],
-  air: AirSensitivity,
-): PersonalRisk {
-  const step = (CATEGORY_STEP[category] ?? 0) + SHIFT[air];
-  if (step <= 1) return 'low';
-  if (step === 2) return 'some';
-  if (step <= 4) return 'high';
-  return 'very_high';
+export function personalRisk(category: Category, air: AirSensitivity): PersonalRisk {
+  return RISK[air]?.[category] ?? 'low';
 }
 
 /** Index of the option with the lowest exposure compared with the plan, if any is lower. */

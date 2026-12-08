@@ -148,6 +148,14 @@ describe('personal air advice', () => {
     expect(personalRisk('moderate', 'sensitive')).toBe('some');
     expect(personalRisk('unhealthy_for_sensitive_groups', 'high')).toBe('high');
     expect(personalRisk('very_unhealthy', 'high')).toBe('very_high');
+    // Healthy lungs follow EPA's advice for everyone: unhealthy air is "some", not "high".
+    expect(personalRisk('unhealthy_for_sensitive_groups', 'normal')).toBe('low');
+    expect(personalRisk('unhealthy', 'normal')).toBe('some');
+    expect(personalRisk('very_unhealthy', 'normal')).toBe('high');
+    expect(personalRisk('hazardous', 'normal')).toBe('very_high');
+    // The same air is a bigger risk for weaker lungs.
+    expect(personalRisk('unhealthy', 'sensitive')).toBe('high');
+    expect(personalRisk('unhealthy', 'high')).toBe('very_high');
   });
 
   it('marks only an option below the plan as the lowest exposure', () => {
