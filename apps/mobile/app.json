@@ -27,7 +27,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Pulmo Path opens your photos only when you choose a chest X-ray image for Lung Check research. Location and device data are removed before it is stored.",
-          "cameraPermission": false,
+          "cameraPermission": "Pulmo Path uses the camera only in the Research Lab, to photograph a chest X-ray you choose. The photo is cleaned of location and device data before it is stored.",
           "microphonePermission": false
         }
       ]
