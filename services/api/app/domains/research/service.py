@@ -14,6 +14,7 @@ from typing import Final, Protocol
 
 from app.core.errors import AppError
 from app.core.principal import Principal
+from app.core.security.crypto import DecryptionError
 from app.domains.research.engine import MAX_UPLOAD_BYTES, UploadRejection, sanitize
 from app.domains.research.repo import upload_id_of
 from app.domains.research.schemas import UploadReceipt, XrayResult, XrayUpload
@@ -134,7 +135,14 @@ class ResearchService:
         listed = []
         for row in await self._uploads.mine(principal):
             upload_id = upload_id_of(row)
-            result = self._result_of(upload_id)
+            try:
+                result = self._result_of(upload_id)
+            except DecryptionError:
+                # Stored under an older encryption key (e.g. a development server's random key
+                # before a restart): the image and its result can no longer be read, so the
+                # upload is left out instead of failing the whole list. No ID is logged.
+                _log.warning("lung check result could not be decrypted; upload left out")
+                continue
             status = "awaiting_model" if result is None else "result_ready"
             listed.append(
                 XrayUpload.model_validate(

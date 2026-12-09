@@ -335,6 +335,40 @@ def test_a_scoring_failure_keeps_the_upload_waiting(app: FastAPI, tmp_path: Path
     assert only["status"] == "awaiting_model" and only["result"] is None
 
 
+def test_a_result_stored_under_an_older_key_does_not_break_the_list(
+    app: FastAPI, tmp_path: Path
+) -> None:
+    # A development server makes a new random key at each start; earlier results then cannot
+    # be decrypted. The list must still answer, with only the uploads it can read.
+    log = MemoryLog()
+    first = ResearchService(
+        enabled=True,
+        consents=Consents(True),
+        store=EncryptedFileStore(tmp_path, b"\x01" * 32),
+        uploads=log,
+        scorer=FixtureScorer(),
+    )
+    app.state.research = first
+    app.dependency_overrides[current_principal] = lambda: PRINCIPAL
+    client = TestClient(app)
+    old = client.post(URL, content=_image(), headers={"Content-Type": "image/jpeg"}).json()
+
+    app.state.research = ResearchService(  # the "restarted" server, with another key
+        enabled=True,
+        consents=Consents(True),
+        store=EncryptedFileStore(tmp_path, b"\x02" * 32),
+        uploads=log,
+        scorer=FixtureScorer(),
+    )
+    new = client.post(URL, content=_image(), headers={"Content-Type": "image/jpeg"}).json()
+    listed = client.get(URL)
+
+    assert listed.status_code == 200
+    (only,) = listed.json()
+    assert only["upload_id"] == new["upload_id"] != old["upload_id"]
+    assert only["status"] == "result_ready"
+
+
 def test_a_model_bundle_needs_the_tb_feature() -> None:
     from app.core.config import Settings
 
