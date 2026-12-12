@@ -1,6 +1,6 @@
 # Pulmo-Path
 
-**An X-ray-Informed AI Framework for Lung Vulnerability Assessment and Smog Exposure Guidance**
+An X-ray-Informed AI Framework for Lung Vulnerability Assessment and Smog Exposure Guidance.
 
 Final Year Project, BS Software Engineering, The Islamia University of Bahawalpur ·
 Supervisor: Dr Sunnia Ikram · Presented at the 4th AFS Venture Spark, MNS University
@@ -8,6 +8,7 @@ Supervisor: Dr Sunnia Ikram · Presented at the 4th AFS Venture Spark, MNS Unive
 Pulmo-Path is a mobile app that reads a chest X-ray with AI, tracks daily lung health and
 gives smog advice based on the user's own lungs, in English, Urdu and Roman Urdu.
 
+<!-- markdownlint-disable MD033 -- screenshot row needs fixed widths -->
 <p>
   <img src="docs/screenshots/home.jpg" width="19%" alt="Home: Lung Health Score with reasons">
   <img src="docs/screenshots/daily-check.jpg" width="19%" alt="Daily health check and 2-week trend">
@@ -15,6 +16,7 @@ gives smog advice based on the user's own lungs, in English, Urdu and Roman Urdu
   <img src="docs/screenshots/emergency.jpg" width="19%" alt="Emergency 1122, works offline">
   <img src="docs/screenshots/language.jpg" width="19%" alt="Roman Urdu interface">
 </p>
+<!-- markdownlint-enable MD033 -->
 
 ## The problem
 
